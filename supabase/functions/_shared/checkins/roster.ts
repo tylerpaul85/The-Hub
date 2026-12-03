@@ -96,7 +96,7 @@ export async function syncRosterFromHub(
     const sisuId = String(sisuAgent.agent_id);
     const sisuFullName = `${sisuAgent.first_name || ""} ${sisuAgent.last_name || ""}`.trim();
 
-    if (roster && (roster.sisu_agent_id !== sisuId || roster.sisu_agent_name !== sisuFullName)) {
+    if (!roster || roster.sisu_agent_id !== sisuId || roster.sisu_agent_name !== sisuFullName) {
       sisuIdUpdates.push({
         toolbox_agent_id: hubAgent.id,
         sisu_agent_id: sisuId,
@@ -133,15 +133,15 @@ export async function syncRosterFromHub(
     }
   }
 
-  // Persist cached sisu_agent_id back onto existing roster rows
-  for (const upd of sisuIdUpdates) {
-    await supabase
+  // Upsert cached sisu_agent_id / sisu_agent_name for all matched hub agents
+  // (only sets those 2 fields on conflict — never touches personal_cell or consent)
+  if (sisuIdUpdates.length > 0) {
+    const { error: upErr } = await supabase
       .from("checkin_agent_roster")
-      .update({
-        sisu_agent_id: upd.sisu_agent_id,
-        sisu_agent_name: upd.sisu_agent_name,
-      })
-      .eq("toolbox_agent_id", upd.toolbox_agent_id);
+      .upsert(sisuIdUpdates, { onConflict: "toolbox_agent_id" });
+    if (upErr) {
+      console.error("Failed to upsert sisu_agent_id cache", upErr.message);
+    }
   }
 
   // Ignore referral / recruiting SISU accounts (same filter as original worker)
