@@ -31,6 +31,7 @@ import {
   FolderOpen,
   FlaskConical,
   ExternalLink,
+  MessageSquare,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -272,6 +273,15 @@ export function CommandPalette({
       },
 
       // Admin
+      {
+        id: "checkins-admin",
+        name: "Appointment Check-ins",
+        description: "SISU appointment check-in scanner, agent texting roster & AI reply reader",
+        group: "Admin",
+        to: "/admin/checkins",
+        icon: MessageSquare,
+        adminOnly: true,
+      },
       {
         id: "playbooks-admin",
         name: "Playbooks Manager",

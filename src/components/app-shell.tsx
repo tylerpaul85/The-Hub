@@ -41,6 +41,7 @@ import {
   Send,
   ExternalLink,
   Radio,
+  MessageSquare,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/hooks/use-auth";
@@ -116,6 +117,7 @@ const NAV_SECTIONS: NavSection[] = [
     code: "04 // ADMIN",
     adminOnly: true,
     items: [
+      { to: "/admin/checkins", label: "Appointment Check-ins", icon: MessageSquare },
       { to: "/admin/swag-credits", label: "Swag Store Credits", icon: ShoppingBag },
       { to: "/admin/playbooks", label: "Playbooks Manager", icon: BookOpen },
       { to: "/users", label: "Team & Roles", icon: Users },
@@ -174,6 +176,7 @@ function getPageTitle(pathname: string): string {
     "/users": "Team Member Directory",
     "/signatures": "Email Signatures",
     "/admin-net-sheets": "Agent Net Sheets",
+    "/admin/checkins": "Appointment Check-ins",
     "/admin/swag-credits": "Swag Store Credits",
     "/audit-log": "Audit Log",
     "/admin/assistant": "FUB AI Assistant",

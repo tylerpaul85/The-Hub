@@ -60,6 +60,7 @@ import { Route as PlaybooksIndexRouteImport } from './routes/playbooks.index'
 import { Route as PlaybooksSlugRouteImport } from './routes/playbooks.$slug'
 import { Route as AuthenticatedAdminAssistantRouteImport } from './routes/_authenticated/admin.assistant'
 import { Route as AuthenticatedAdminAuditRouteImport } from './routes/_authenticated/admin.audit'
+import { Route as AuthenticatedAdminCheckinsRouteImport } from './routes/_authenticated/admin.checkins'
 import { Route as AuthenticatedAdminPlaybooksRouteImport } from './routes/_authenticated/admin.playbooks'
 import { Route as AuthenticatedAdminReferralsRouteImport } from './routes/_authenticated/admin.referrals'
 import { Route as AuthenticatedAdminSwagCreditsRouteImport } from './routes/_authenticated/admin.swag-credits'
@@ -340,6 +341,12 @@ const AuthenticatedAdminAuditRoute = AuthenticatedAdminAuditRouteImport.update({
   path: '/admin/audit',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminCheckinsRoute =
+  AuthenticatedAdminCheckinsRouteImport.update({
+    id: '/admin/checkins',
+    path: '/admin/checkins',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminPlaybooksRoute =
   AuthenticatedAdminPlaybooksRouteImport.update({
     id: '/admin/playbooks',
@@ -495,6 +502,7 @@ export interface FileRoutesByFullPath {
   '/playbooks/': typeof PlaybooksIndexRoute
   '/admin/assistant': typeof AuthenticatedAdminAssistantRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/admin/checkins': typeof AuthenticatedAdminCheckinsRoute
   '/admin/playbooks': typeof AuthenticatedAdminPlaybooksRoute
   '/admin/referrals': typeof AuthenticatedAdminReferralsRoute
   '/admin/swag-credits': typeof AuthenticatedAdminSwagCreditsRoute
@@ -561,6 +569,7 @@ export interface FileRoutesByTo {
   '/playbooks': typeof PlaybooksIndexRoute
   '/admin/assistant': typeof AuthenticatedAdminAssistantRoute
   '/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/admin/checkins': typeof AuthenticatedAdminCheckinsRoute
   '/admin/playbooks': typeof AuthenticatedAdminPlaybooksRoute
   '/admin/referrals': typeof AuthenticatedAdminReferralsRoute
   '/admin/swag-credits': typeof AuthenticatedAdminSwagCreditsRoute
@@ -632,6 +641,7 @@ export interface FileRoutesById {
   '/playbooks/': typeof PlaybooksIndexRoute
   '/_authenticated/admin/assistant': typeof AuthenticatedAdminAssistantRoute
   '/_authenticated/admin/audit': typeof AuthenticatedAdminAuditRoute
+  '/_authenticated/admin/checkins': typeof AuthenticatedAdminCheckinsRoute
   '/_authenticated/admin/playbooks': typeof AuthenticatedAdminPlaybooksRoute
   '/_authenticated/admin/referrals': typeof AuthenticatedAdminReferralsRoute
   '/_authenticated/admin/swag-credits': typeof AuthenticatedAdminSwagCreditsRoute
@@ -704,6 +714,7 @@ export interface FileRouteTypes {
     | '/playbooks/'
     | '/admin/assistant'
     | '/admin/audit'
+    | '/admin/checkins'
     | '/admin/playbooks'
     | '/admin/referrals'
     | '/admin/swag-credits'
@@ -770,6 +781,7 @@ export interface FileRouteTypes {
     | '/playbooks'
     | '/admin/assistant'
     | '/admin/audit'
+    | '/admin/checkins'
     | '/admin/playbooks'
     | '/admin/referrals'
     | '/admin/swag-credits'
@@ -840,6 +852,7 @@ export interface FileRouteTypes {
     | '/playbooks/'
     | '/_authenticated/admin/assistant'
     | '/_authenticated/admin/audit'
+    | '/_authenticated/admin/checkins'
     | '/_authenticated/admin/playbooks'
     | '/_authenticated/admin/referrals'
     | '/_authenticated/admin/swag-credits'
@@ -1246,6 +1259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAuditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/checkins': {
+      id: '/_authenticated/admin/checkins'
+      path: '/admin/checkins'
+      fullPath: '/admin/checkins'
+      preLoaderRoute: typeof AuthenticatedAdminCheckinsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/playbooks': {
       id: '/_authenticated/admin/playbooks'
       path: '/admin/playbooks'
@@ -1453,6 +1473,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedVideosArchiveRoute: typeof AuthenticatedVideosArchiveRoute
   AuthenticatedAdminAssistantRoute: typeof AuthenticatedAdminAssistantRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
+  AuthenticatedAdminCheckinsRoute: typeof AuthenticatedAdminCheckinsRoute
   AuthenticatedAdminPlaybooksRoute: typeof AuthenticatedAdminPlaybooksRoute
   AuthenticatedAdminReferralsRoute: typeof AuthenticatedAdminReferralsRoute
   AuthenticatedAdminSwagCreditsRoute: typeof AuthenticatedAdminSwagCreditsRoute
@@ -1489,6 +1510,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedVideosArchiveRoute: AuthenticatedVideosArchiveRoute,
   AuthenticatedAdminAssistantRoute: AuthenticatedAdminAssistantRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
+  AuthenticatedAdminCheckinsRoute: AuthenticatedAdminCheckinsRoute,
   AuthenticatedAdminPlaybooksRoute: AuthenticatedAdminPlaybooksRoute,
   AuthenticatedAdminReferralsRoute: AuthenticatedAdminReferralsRoute,
   AuthenticatedAdminSwagCreditsRoute: AuthenticatedAdminSwagCreditsRoute,

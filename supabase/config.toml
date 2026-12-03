@@ -1,1 +1,16 @@
 project_id = "jxymjhmbaqstmrttjdib"
+
+[functions.checkin-scan-sisu]
+verify_jwt = false
+
+[functions.checkin-health]
+verify_jwt = false
+
+[functions.checkin-scheduler]
+verify_jwt = false
+
+[functions.checkin-twilio-inbound]
+verify_jwt = false
+
+[functions.checkin-admin]
+verify_jwt = false
