@@ -359,6 +359,11 @@ function AdminCheckinsPage() {
   const [startSendSms, setStartSendSms] = useState(false);
   const [startQueueOnly, setStartQueueOnly] = useState(false);
 
+  // Hand-picked single appointment send modal (from Scan Report)
+  const [pickingCandidate, setPickingCandidate] = useState<ScanCandidate | null>(null);
+  const [pickSendToAgent, setPickSendToAgent] = useState(true);
+  const [pickAllowSisuWrite, setPickAllowSisuWrite] = useState(true);
+
   const [testSuiteResult, setTestSuiteResult] = useState<TestSuiteResponse | null>(null);
   const [customTestsJson, setCustomTestsJson] = useState<any[] | null>(null);
 
@@ -817,11 +822,41 @@ function AdminCheckinsPage() {
       }),
     onSuccess: (res: any) => {
       invalidateAll();
-      toast.success(
-        `Test check-in created for ${res.client_name} (phone ••••${res.phone_last4}${
-          res.sent ? ", SMS sent" : ""
-        })`,
-      );
+      if (res.send_error) {
+        toast.error(`Check-in created, but Twilio failed: ${res.send_error}`);
+      } else {
+        toast.success(
+          `Test check-in created for ${res.client_name} (phone ••••${res.phone_last4}${
+            res.sent ? ", SMS sent!" : ""
+          })`,
+        );
+      }
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
+
+  const sendCandidateMutation = useMutation({
+    mutationFn: (c: ScanCandidate) =>
+      invokeCheckinFunction("checkin-admin", {
+        action: "start",
+        client_id: c.client_id,
+        appt_date: c.fub_appt_date || "unknown",
+        appt_type: c.fub_appt_type || "",
+        to_test_phone: !pickSendToAgent,
+        send: true,
+        queue: false,
+        allow_sisu_write: pickAllowSisuWrite,
+      }),
+    onSuccess: (res: any) => {
+      setPickingCandidate(null);
+      invalidateAll();
+      if (res.send_error) {
+        toast.error(`Check-in created, but Twilio failed: ${res.send_error}`);
+      } else {
+        toast.success(
+          `SMS sent for ${res.client_name} to ••••${res.phone_last4}! Track the thread in the Check-ins tab.`,
+        );
+      }
     },
     onError: (err: Error) => toast.error(err.message),
   });
@@ -1821,6 +1856,7 @@ function AdminCheckinsPage() {
                           <TableHead className="text-xs">First Text</TableHead>
                           <TableHead className="text-xs">Roster</TableHead>
                           <TableHead className="text-xs">Scan Status</TableHead>
+                          <TableHead className="text-xs text-right">Action</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -1877,6 +1913,20 @@ function AdminCheckinsPage() {
                               >
                                 {c.status}
                               </Badge>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-xs"
+                                onClick={() => {
+                                  setPickingCandidate(c);
+                                  setPickSendToAgent(c.roster === "consented");
+                                  setPickAllowSisuWrite(true);
+                                }}
+                              >
+                                <Send className="h-3 w-3 mr-1" /> Send
+                              </Button>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -2733,6 +2783,111 @@ function AdminCheckinsPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      {/* ==================== HAND-PICKED APPOINTMENT SEND MODAL ==================== */}
+      <Dialog
+        open={Boolean(pickingCandidate)}
+        onOpenChange={(o) => !o && setPickingCandidate(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Send Check-in — {pickingCandidate?.client_name}{" "}
+              <span className="text-xs font-mono text-muted-foreground">
+                #{pickingCandidate?.client_id}
+              </span>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Agent: <strong>{pickingCandidate?.agent}</strong> · Appt:{" "}
+              {pickingCandidate?.fub_appt_date
+                ? `scheduled ${pickingCandidate.fub_appt_date} (${pickingCandidate.fub_appt_type || "FUB"})`
+                : `set ${pickingCandidate?.appt_set}`}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2 text-xs">
+            <div className="space-y-2">
+              <Label className="text-xs">Send To</Label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={pickingCandidate?.roster !== "consented"}
+                  onClick={() => setPickSendToAgent(true)}
+                  className={`rounded-lg border p-3 text-left transition-colors ${
+                    pickSendToAgent && pickingCandidate?.roster === "consented"
+                      ? "border-gold bg-gold/10 text-foreground"
+                      : "border-border text-muted-foreground"
+                  } disabled:opacity-40 disabled:cursor-not-allowed`}
+                >
+                  <div className="font-semibold">Agent&apos;s Consented Cell</div>
+                  <div className="text-[11px] mt-0.5">
+                    {pickingCandidate?.roster === "consented"
+                      ? `Text ${pickingCandidate.agent} directly`
+                      : `Blocked (${pickingCandidate?.roster})`}
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickSendToAgent(false)}
+                  className={`rounded-lg border p-3 text-left transition-colors ${
+                    !pickSendToAgent
+                      ? "border-gold bg-gold/10 text-foreground"
+                      : "border-border text-muted-foreground"
+                  }`}
+                >
+                  <div className="font-semibold">TEST_PHONE Only</div>
+                  <div className="text-[11px] mt-0.5">Route to your test cell</div>
+                </button>
+              </div>
+            </div>
+
+            <label className="flex items-start gap-2.5 rounded-lg border p-3 cursor-pointer">
+              <Checkbox
+                checked={pickAllowSisuWrite}
+                onCheckedChange={(v) => setPickAllowSisuWrite(Boolean(v))}
+              />
+              <span className="leading-snug">
+                <span className="font-semibold text-foreground block">
+                  Allow live SISU write when they reply
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  Adds <code className="font-mono">#{pickingCandidate?.client_id}</code> to{" "}
+                  <code className="font-mono">allowed_client_ids</code> so their reply updates SISU
+                  (while keeping the rest of the team untouched).
+                </span>
+              </span>
+            </label>
+
+            <Alert className="border-amber-500/40 bg-amber-500/10">
+              <AlertTriangle className="h-4 w-4 text-amber-400" />
+              <AlertTitle className="text-xs text-amber-200">Inbound Webhook Check</AlertTitle>
+              <AlertDescription className="text-[11px] text-amber-200/80">
+                Make sure Twilio&apos;s inbound webhook for (573) 524-8715 is pointed to{" "}
+                <code className="font-mono">.../functions/v1/checkin-twilio-inbound</code> so their
+                reply comes back to the Hub instead of Cloudflare.
+              </AlertDescription>
+            </Alert>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPickingCandidate(null)}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              disabled={sendCandidateMutation.isPending}
+              onClick={() => pickingCandidate && sendCandidateMutation.mutate(pickingCandidate)}
+            >
+              <Send className="h-3.5 w-3.5 mr-1.5" />
+              {sendCandidateMutation.isPending
+                ? "Sending..."
+                : pickSendToAgent
+                  ? `Send Live SMS to ${pickingCandidate?.agent}`
+                  : "Send SMS to TEST_PHONE"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ==================== CONVERSATION VIEW DIALOG ==================== */}
       <Dialog open={Boolean(viewingCheckin)} onOpenChange={(o) => !o && setViewingCheckin(null)}>

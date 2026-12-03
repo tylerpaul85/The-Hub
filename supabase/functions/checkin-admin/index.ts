@@ -140,6 +140,21 @@ Deno.serve(async (req: Request) => {
             ? `(set ${shortDate(apptSet)})`
             : "";
 
+      // Optionally allow this specific client_id for live SISU writes when piloting specific appointments
+      if (body.allow_sisu_write === true) {
+        const currentList = String(settings.allowed_client_ids || "")
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (!currentList.includes("*") && !currentList.includes(clientId)) {
+          const updatedAllowed = [...currentList, clientId].join(",");
+          await supabase
+            .from("checkin_settings")
+            .update({ allowed_client_ids: updatedAllowed, updated_by: auth.userId })
+            .eq("id", 1);
+        }
+      }
+
       // Remove existing open duplicate for this phone + client
       await supabase
         .from("checkin_pending")
