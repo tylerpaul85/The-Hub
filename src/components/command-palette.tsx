@@ -283,6 +283,15 @@ export function CommandPalette({
         adminOnly: true,
       },
       {
+        id: "vendors-admin",
+        name: "Vendor Directory Management",
+        description: "Manage trusted local vendors, categories, bulk imports & agent requests",
+        group: "Admin",
+        to: "/vendors",
+        icon: Store,
+        adminOnly: true,
+      },
+      {
         id: "playbooks-admin",
         name: "Playbooks Manager",
         description: "Admin SOP library, version history, access groups & acknowledgment reporting",

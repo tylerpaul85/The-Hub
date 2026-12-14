@@ -118,6 +118,7 @@ const NAV_SECTIONS: NavSection[] = [
     adminOnly: true,
     items: [
       { to: "/admin/checkins", label: "Appointment Check-ins", icon: MessageSquare },
+      { to: "/vendors", label: "Vendor Directory", icon: Store },
       { to: "/admin/swag-credits", label: "Swag Store Credits", icon: ShoppingBag },
       { to: "/admin/playbooks", label: "Playbooks Manager", icon: BookOpen },
       { to: "/users", label: "Team & Roles", icon: Users },
