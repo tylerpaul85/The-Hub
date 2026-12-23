@@ -1,11 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
-
-const SyncAgentSchema = z.object({
-  email: z.string().email(),
-  fullName: z.string().optional(),
-  phone: z.string().optional(),
-});
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { provenTeamEmail } from "@/lib/agent-identity";
 
 export interface AgentSyncResponse {
   token: string;
@@ -21,31 +16,45 @@ export interface AgentSyncResponse {
 }
 
 /**
- * Ensures an agent account exists in public.seller_proceeds_accounts
- * and issues a valid 30-day session token in public.seller_sessions.
- * This bridges Google OAuth or Supabase Auth directly into Agent Tools
- * without requiring any admin approval.
+ * Gives an agent who signed in with Google a 30-day Agent Tools session,
+ * creating their account the first time. No admin approval is needed.
+ *
+ * The email always comes from the verified login, never from the request. This
+ * function takes no input on purpose: an email sent by the browser proves nothing.
  */
 export const syncAgentSessionFn = createServerFn({ method: "POST" })
-  .validator((data: unknown) => SyncAgentSchema.parse(data))
-  .handler(async ({ data }): Promise<AgentSyncResponse> => {
-    const cleanEmail = data.email.trim().toLowerCase();
-    if (!cleanEmail.endsWith("@mattsmithrealestategroup.com")) {
-      throw new Error("Accounts are limited to @mattsmithrealestategroup.com email addresses.");
-    }
-
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AgentSyncResponse> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const sb = supabaseAdmin as any;
 
-    let { data: acc } = await sb
+    const { data: found, error: userErr } = await supabaseAdmin.auth.admin.getUserById(
+      context.userId,
+    );
+    const cleanEmail = userErr ? null : provenTeamEmail(context.claims, found.user);
+    if (!cleanEmail) {
+      throw new Error("Sign in with your team Google account to use Agent Tools.");
+    }
+    const meta = found.user?.user_metadata ?? {};
+
+    // ilike because older accounts may have capitals; _ and % are escaped so
+    // one address can never match another.
+    const { data: existing, error: findErr } = await sb
       .from("seller_proceeds_accounts")
       .select("*")
-      .ilike("email", cleanEmail)
+      .ilike("email", cleanEmail.replace(/[\\%_]/g, "\\$&"))
       .maybeSingle();
+    if (findErr) {
+      console.error("[syncAgentSessionFn] Error finding seller_proceeds_account:", findErr);
+      throw new Error("Couldn't open your agent account. Please try again.");
+    }
+    let acc = existing;
 
     if (!acc) {
       const derivedName =
-        data.fullName?.trim() ||
+        (meta.full_name || meta.name || [meta.first_name, meta.last_name].filter(Boolean).join(" "))
+          .toString()
+          .trim() ||
         cleanEmail
           .split("@")[0]
           .split(".")
@@ -57,7 +66,7 @@ export const syncAgentSessionFn = createServerFn({ method: "POST" })
         .insert({
           email: cleanEmail,
           full_name: derivedName || "MSREG Agent",
-          phone: data.phone?.trim() || null,
+          phone: meta.phone?.toString().trim() || null,
           password_hash: "$2a$06$googleOAuthPlaceholderPasswordHashNotUsedDirectly",
         })
         .select()

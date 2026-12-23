@@ -57,16 +57,7 @@ function AuthCallbackPage() {
         // Auto-sync into agent tools / seller proceeds session
         try {
           const { syncAgentSessionFn } = await import("@/lib/agent-auth.functions");
-          const fullName =
-            user.user_metadata?.full_name ||
-            user.user_metadata?.name ||
-            [user.user_metadata?.first_name, user.user_metadata?.last_name].filter(Boolean).join(" ");
-          const res = await syncAgentSessionFn({
-            data: {
-              email: user.email,
-              fullName: fullName || undefined,
-            },
-          });
+          const res = await syncAgentSessionFn();
           if (res?.token) {
             localStorage.setItem("seller_session", res.token);
           }
@@ -106,11 +97,11 @@ function AuthCallbackPage() {
     return (
       <div className="relative min-h-screen flex items-center justify-center bg-background px-4">
         <div className="max-w-md text-center space-y-4">
-          <h1 className="text-xl font-semibold text-destructive">Sign-in failed</h1>
+          <h1 className="text-xl font-semibold text-danger">Sign-in failed</h1>
           <p className="text-sm text-muted-foreground">{errorMsg}</p>
           <a
             href="/auth"
-            className="inline-block mt-4 text-sm text-gold hover:underline"
+            className="inline-block mt-4 text-sm text-accent hover:underline"
           >
             ← Back to sign in
           </a>
@@ -123,7 +114,7 @@ function AuthCallbackPage() {
     <div className="min-h-screen flex items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-3 text-muted-foreground text-sm">
         <svg
-          className="animate-spin h-6 w-6 text-gold"
+          className="animate-spin h-6 w-6 text-accent"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
