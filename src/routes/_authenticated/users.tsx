@@ -23,6 +23,7 @@ import {
   getPendingUsersFn,
   type PendingUserWithAgentStatus,
 } from "@/lib/user-admin.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 type AppRole =
   | "admin"
@@ -34,8 +35,8 @@ type AppRole =
 
 const ROLE_OPTIONS: { value: AppRole; label: string }[] = [
   { value: "admin", label: "Admin" },
-  { value: "marketing_coordinator", label: "Marketing Coordinator" },
-  { value: "video_editor", label: "Video Editor" },
+  { value: "marketing_coordinator", label: "Marketing coordinator" },
+  { value: "video_editor", label: "Video editor" },
   { value: "videographer", label: "Videographer" },
   { value: "client_care", label: "Client Care" },
   { value: "contributor", label: "Contributor" },
@@ -79,9 +80,9 @@ function PendingUserRow({
             {[u.first_name, u.last_name].filter(Boolean).join(" ") || u.email}
           </span>
           {u.isAgent && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/25">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success bg-success-subtle px-2 py-0.5 rounded-md">
               <Calculator className="h-3 w-3" />
-              <span>Agent Tools Active</span>
+              <span>Agent tools active</span>
             </span>
           )}
         </div>
@@ -104,23 +105,23 @@ function PendingUserRow({
         size="sm"
         onClick={() => onApprove(u.id, approveRole)}
         disabled={isPending}
-        className="bg-gold text-gold-foreground hover:bg-gold/90"
+        className="bg-primary text-gold-foreground hover:bg-primary-hover"
       >
-        <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" /> Approve Staff Access
+        <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" /> Approve staff access
       </Button>
       <Button
         size="sm"
         variant="ghost"
-        onClick={() => {
+        onClick={async () => {
           if (
-            confirm(
+            await confirmAction(
               `Reject staff backend access for ${u.email}?\n\nNote: This will only decline access to the internal marketing dashboard. They will still have full access to Seller Net Proceeds and Agent Tools.`,
             )
           ) {
             onRemove(u.id);
           }
         }}
-        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+        className="text-danger hover:text-danger hover:bg-danger-subtle"
         title="Decline internal marketing hub access"
       >
         <Trash2 className="h-4 w-4" />
@@ -349,13 +350,13 @@ function UsersPage() {
   return (
     <div className="p-6 lg:p-8 max-w-5xl mx-auto">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Users</h1>
+        <h1 className="text-2xl font-semibold">Users</h1>
         <p className="text-sm text-muted-foreground">Manage who can access MSREG Content Hub.</p>
       </header>
 
-      <section className="bg-card border border-border rounded-xl p-5 mb-6">
+      <section className="bg-card border border-border rounded-lg p-5 mb-6">
         <h2 className="font-semibold mb-3 flex items-center gap-2">
-          <Mail className="h-4 w-4 text-gold" /> Invite a user
+          <Mail className="h-4 w-4 text-muted-foreground" /> Invite a user
         </h2>
         <form onSubmit={handleInvite} className="flex flex-wrap gap-3 items-end">
           <div className="w-40">
@@ -409,7 +410,7 @@ function UsersPage() {
           <Button
             type="submit"
             disabled={inviting}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
           >
             {inviting ? "Sending..." : "Send invite"}
           </Button>
@@ -422,10 +423,10 @@ function UsersPage() {
 
       {/* ── Pending Invites ── */}
       {pendingInvites.length > 0 && (
-        <section className="bg-card border border-border rounded-xl overflow-hidden mb-6">
+        <section className="bg-card border border-border rounded-lg overflow-hidden mb-6">
           <div className="p-5 border-b border-border flex items-center gap-2">
-            <Clock className="h-4 w-4 text-gold" />
-            <h2 className="font-semibold">Pending Invites ({pendingInvites.filter(i => !i.redeemed_at && !isPast(new Date(i.expires_at))).length})</h2>
+            <Clock className="h-4 w-4 text-muted-foreground" />
+            <h2 className="font-semibold">Pending invites ({pendingInvites.filter(i => !i.redeemed_at && !isPast(new Date(i.expires_at))).length})</h2>
           </div>
           <div className="divide-y divide-border">
             {pendingInvites.map((inv) => {
@@ -441,11 +442,11 @@ function UsersPage() {
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {redeemed ? (
-                      <span className="flex items-center gap-1 text-emerald-400">
+                      <span className="flex items-center gap-1 text-success">
                         <CheckCircle2 className="h-3.5 w-3.5" /> Redeemed {format(new Date(inv.redeemed_at!), "MMM d")}
                       </span>
                     ) : expired ? (
-                      <span className="flex items-center gap-1 text-destructive">
+                      <span className="flex items-center gap-1 text-danger">
                         <XCircle className="h-3.5 w-3.5" /> Expired
                       </span>
                     ) : (
@@ -458,10 +459,10 @@ function UsersPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => {
-                        if (confirm(`Revoke invite for ${inv.email}?`)) revokeInvite.mutate(inv.id);
+                      onClick={async () => {
+                        if (await confirmAction(`Revoke invite for ${inv.email}?`)) revokeInvite.mutate(inv.id);
                       }}
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      className="text-danger hover:text-danger hover:bg-danger-subtle"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -475,19 +476,19 @@ function UsersPage() {
 
       {/* ── Pending Approval Users ── */}
       {pendingUsers.length > 0 && (
-        <section className="bg-card border border-amber-500/30 rounded-xl overflow-hidden mb-6">
-          <div className="p-5 border-b border-amber-500/30 flex items-center justify-between gap-2 flex-wrap">
+        <section className="bg-card border border-warning-line rounded-lg overflow-hidden mb-6">
+          <div className="p-5 border-b border-warning-line flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-2">
-              <UserCheck className="h-4 w-4 text-amber-400" />
-              <h2 className="font-semibold text-amber-300">Staff Backend Access Requests ({pendingUsers.length})</h2>
+              <UserCheck className="h-4 w-4 text-warning" />
+              <h2 className="font-semibold text-warning">Staff backend access requests ({pendingUsers.length})</h2>
             </div>
-            <span className="text-xs text-amber-400/90 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/20 font-medium">
+            <span className="text-xs text-warning bg-warning-subtle px-2.5 py-1 rounded-md font-medium">
               Only required for Marketing Hub Backend
             </span>
           </div>
 
-          <div className="p-4 bg-amber-500/5 border-b border-amber-500/20 text-xs text-muted-foreground leading-relaxed flex items-start gap-2.5">
-            <Info className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-4 bg-warning-subtle border-b border-warning-line text-xs text-muted-foreground leading-relaxed flex items-start gap-2.5">
+            <Info className="h-4 w-4 text-warning shrink-0 mt-0.5" />
             <div className="space-y-0.5">
               <span className="font-medium text-foreground">
                 Real estate agents do NOT need approval for Seller Net Proceeds or Playbooks.
@@ -512,9 +513,9 @@ function UsersPage() {
         </section>
       )}
 
-      <section className="bg-card border border-border rounded-xl overflow-hidden">
+      <section className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="p-5 border-b border-border">
-          <h2 className="font-semibold">All Users ({rows.length})</h2>
+          <h2 className="font-semibold">All users ({rows.length})</h2>
         </div>
         {isLoading ? (
           <div className="p-8 text-center text-muted-foreground text-sm">Loading users...</div>
@@ -533,23 +534,23 @@ function UsersPage() {
                     <div className="text-xs text-muted-foreground">{u.email}</div>
                   </div>
                   <div className="min-w-[180px]">
-                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Last active
                     </div>
                     <div
-                      className={`text-sm ${u.last_active_at ? "text-foreground" : "text-muted-foreground italic"}`}
+                      className={`text-sm ${u.last_active_at ? "text-foreground" : "text-muted-foreground"}`}
                     >
                       {formatLastActive(u.last_active_at)}
                     </div>
                   </div>
                   <div className="min-w-[160px]">
-                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Role
                     </div>
                     <div className="text-sm">{roleLabel(currentRole)}</div>
                   </div>
                   <div className="min-w-[140px]">
-                    <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Created
                     </div>
                     <div className="text-sm">{format(new Date(u.created_at), "MMM d, yyyy")}</div>
@@ -574,10 +575,10 @@ function UsersPage() {
                     size="sm"
                     variant="ghost"
                     disabled={isSelf}
-                    onClick={() => {
-                      if (confirm(`Revoke access for ${u.email}?`)) removeUser.mutate(u.id);
+                    onClick={async () => {
+                      if (await confirmAction(`Revoke access for ${u.email}?`)) removeUser.mutate(u.id);
                     }}
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="text-danger hover:text-danger hover:bg-danger-subtle"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

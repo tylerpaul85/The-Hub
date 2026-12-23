@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { todayKey } from "@/lib/dates";
 import React, { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin/assistant")({
   component: AdminAssistantPage,
-  head: () => ({ meta: [{ title: "Follow Up Boss Reporting Assistant — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Reporting assistant — MSREG Hub" }] }),
 });
 
 interface StructuredReportData {
@@ -107,7 +108,7 @@ function downloadCSV(filename: string, headers: string[], rows: (string | number
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.setAttribute("href", url);
-  link.setAttribute("download", `${filename}-${new Date().toISOString().slice(0, 10)}.csv`);
+  link.setAttribute("download", `${filename}-${todayKey()}.csv`);
   link.style.visibility = "hidden";
   document.body.appendChild(link);
   link.click();
@@ -176,7 +177,7 @@ function parseInline(text: string): React.ReactNode[] {
 
     if (firstMatch.type === "bold") {
       parts.push(
-        <strong key={keyIdx++} className="font-bold text-foreground">
+        <strong key={keyIdx++} className="font-semibold text-foreground">
           {firstMatch.content}
         </strong>,
       );
@@ -184,14 +185,14 @@ function parseInline(text: string): React.ReactNode[] {
       parts.push(
         <code
           key={keyIdx++}
-          className="bg-muted/90 border border-border/80 px-1.5 py-0.5 rounded text-xs font-mono text-gold font-semibold shadow-sm"
+          className="bg-muted border border-border px-1.5 py-0.5 rounded text-xs font-mono text-accent font-semibold"
         >
           {firstMatch.content}
         </code>,
       );
     } else if (firstMatch.type === "italic") {
       parts.push(
-        <em key={keyIdx++} className="italic text-foreground/80">
+        <em key={keyIdx++} className="text-foreground">
           {firstMatch.content}
         </em>,
       );
@@ -229,17 +230,17 @@ function parseMarkdown(text: string): React.ReactNode {
         return (
           <div
             key={idx}
-            className="my-4 border border-border/60 rounded-xl bg-card/60 overflow-hidden shadow-sm backdrop-blur-sm"
+            className="my-4 border border-border rounded-lg bg-card overflow-hidden"
           >
-            <div className="flex justify-between items-center px-4 py-2 bg-muted/30 border-b border-border/60">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                Report Table
+            <div className="flex justify-between items-center px-4 py-2 bg-muted border-b border-border">
+              <span className="text-xs font-semibold text-muted-foreground">
+                Report table
               </span>
               <Button
                 size="sm"
                 variant="ghost"
                 onClick={() => downloadCSV("crm-report", headerRow, bodyRows)}
-                className="h-7 px-2.5 py-1 text-xs flex items-center gap-1.5 hover:bg-gold/10 hover:text-gold border border-border/50 rounded-lg cursor-pointer transition-colors"
+                className="h-7 px-2.5 py-1 text-xs flex items-center gap-1.5 hover:bg-surface-2 hover:text-accent border border-border rounded-lg cursor-pointer transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export CSV
@@ -248,22 +249,22 @@ function parseMarkdown(text: string): React.ReactNode {
             <div className="overflow-x-auto w-full">
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border bg-muted/15">
+                  <tr className="border-b border-border bg-muted">
                     {headerRow.map((cell, cIdx) => (
                       <th
                         key={cIdx}
-                        className="p-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider"
+                        className="p-3 font-semibold text-muted-foreground text-xs"
                       >
                         {parseInline(cell)}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/40">
+                <tbody className="divide-y divide-border">
                   {bodyRows.map((row, rIdx) => (
-                    <tr key={rIdx} className="hover:bg-muted/10 transition-colors">
+                    <tr key={rIdx} className="hover:bg-muted transition-colors">
                       {row.map((cell, cIdx) => (
-                        <td key={cIdx} className="p-3 text-foreground/90 font-medium">
+                        <td key={cIdx} className="p-3 text-foreground font-medium">
                           {parseInline(cell)}
                         </td>
                       ))}
@@ -286,7 +287,7 @@ function parseMarkdown(text: string): React.ReactNode {
       return (
         <pre
           key={idx}
-          className="bg-muted/40 backdrop-blur-sm p-4 rounded-xl overflow-x-auto my-3 border border-border/80 text-xs font-mono text-foreground/95 shadow-inner"
+          className="bg-muted p-4 rounded-lg overflow-x-auto my-3 border border-border text-xs font-mono text-foreground"
         >
           <code>{code}</code>
         </pre>
@@ -297,7 +298,7 @@ function parseMarkdown(text: string): React.ReactNode {
     if (block.startsWith("- ") || block.startsWith("* ") || /^\d+\.\s/.test(block)) {
       const items = block.split(/\n/);
       return (
-        <ul key={idx} className="list-disc pl-6 my-3 space-y-2 text-foreground/90 leading-relaxed">
+        <ul key={idx} className="list-disc pl-6 my-3 space-y-2 text-foreground leading-relaxed">
           {items.map((item, itemIdx) => {
             const cleanItem = item.replace(/^([-*]|\d+\.)\s+/, "");
             return <li key={itemIdx}>{parseInline(cleanItem)}</li>;
@@ -314,12 +315,12 @@ function parseMarkdown(text: string): React.ReactNode {
         const headingText = match[2];
         const classNames =
           level === 1
-            ? "text-2xl font-extrabold tracking-tight mt-6 mb-3 text-foreground"
+            ? "text-2xl font-semibold mt-6 mb-3 text-foreground"
             : level === 2
-              ? "text-xl font-bold tracking-tight mt-5 mb-2.5 text-foreground/90 border-b border-border/40 pb-1"
+              ? "text-xl font-semibold mt-5 mb-2.5 text-foreground pb-1"
               : level === 3
-                ? "text-lg font-semibold tracking-tight mt-4 mb-2 text-gold"
-                : "text-base font-semibold mt-3 mb-1 text-foreground/80";
+                ? "text-lg font-semibold mt-4 mb-2 text-accent"
+                : "text-base font-semibold mt-3 mb-1 text-foreground";
         const HeadingTag = `h${level}` as any;
         return (
           <HeadingTag key={idx} className={classNames}>
@@ -331,7 +332,7 @@ function parseMarkdown(text: string): React.ReactNode {
 
     // Paragraph
     return (
-      <p key={idx} className="leading-relaxed my-3 text-foreground/90 text-[15px]">
+      <p key={idx} className="leading-relaxed my-3 text-foreground text-[15px]">
         {parseInline(block)}
       </p>
     );
@@ -347,13 +348,13 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
     : null;
 
   return (
-    <div className="my-4 border border-gold/30 rounded-2xl bg-card/80 overflow-hidden shadow-lg backdrop-blur-md">
+    <div className="my-4 border border-border rounded-lg bg-card overflow-hidden">
       {/* Report Header */}
-      <div className="flex flex-wrap justify-between items-center px-4 py-3 bg-muted/40 border-b border-border/60 gap-2">
+      <div className="flex flex-wrap justify-between items-center px-4 py-3 bg-muted border-b border-border gap-2">
         <div className="flex items-center gap-2">
           <Badge
             variant="outline"
-            className="border-gold/50 bg-gold/10 text-gold font-bold text-xs uppercase px-2.5 py-0.5"
+            className="border-border bg-surface-2 text-text-secondary font-semibold text-xs px-2.5 py-0.5"
           >
             {report.report_type === "agent_leaderboard" && "Agent Follow-up Leaderboard"}
             {report.report_type === "pipeline_summary" && "Active Deal Pipeline Summary"}
@@ -361,14 +362,14 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
             {report.report_type === "search_people" && "Lead Contact Search Results"}
           </Badge>
           <span className="text-xs text-muted-foreground font-medium flex items-center gap-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            Calculated Report (Authoritative Data)
+            <ShieldCheck className="h-3.5 w-3.5 text-success" />
+            Calculated report (authoritative data)
           </span>
         </div>
 
         <div className="flex items-center gap-2">
           {generatedAt && (
-            <span className="text-[11px] text-muted-foreground">Generated at {generatedAt}</span>
+            <span className="text-xs text-muted-foreground">Generated at {generatedAt}</span>
           )}
           {report.report_type === "agent_leaderboard" && report.agents && (
             <Button
@@ -391,7 +392,7 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
                 ]);
                 const metaHeader = [
                   [
-                    "NOTE: Matt Smith is excluded from agent performance reporting because owner-assigned pond leads do not represent individual agent follow-up activity.",
+                    "NOTE: Matt Smith is excluded from agent performance reporting because owner-assigned pond leads do not represent individual follow-up activity.",
                   ],
                   [
                     `Reportable Agent Leads: ${report.pond_summary?.reportable_agent_leads ?? 0}`,
@@ -402,7 +403,7 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
                 ];
                 downloadCSV("agent-leaderboard", headers, [...metaHeader, ...dataRows] as any);
               }}
-              className="h-7 px-2.5 text-xs flex items-center gap-1 hover:border-gold hover:text-gold"
+              className="h-7 px-2.5 text-xs flex items-center gap-1 hover:border-text-muted hover:text-accent"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" /> CSV
             </Button>
@@ -428,7 +429,7 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
                 ]);
                 downloadCSV("pipeline-summary", headers, rows);
               }}
-              className="h-7 px-2.5 text-xs flex items-center gap-1 hover:border-gold hover:text-gold"
+              className="h-7 px-2.5 text-xs flex items-center gap-1 hover:border-text-muted hover:text-accent"
             >
               <FileSpreadsheet className="h-3.5 w-3.5" /> CSV
             </Button>
@@ -438,10 +439,10 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
 
       {/* Truncation warning banner if applicable */}
       {report.truncated && (
-        <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/30 flex items-center gap-2 text-xs text-amber-300">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" />
+        <div className="px-4 py-2 bg-warning-subtle border-b border-warning-line flex items-center gap-2 text-xs text-warning">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-warning" />
           <span>
-            <b>Partial Dataset Notice:</b> Report reflects first{" "}
+            <b>Partial dataset notice:</b> Report reflects first{" "}
             {report.unique_records_processed ??
               report.records_reviewed ??
               report.returned ??
@@ -458,9 +459,9 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
 
       {/* Exclusion Note Banner for Agent Reports */}
       {report.report_type === "agent_leaderboard" && (
-        <div className="px-4 py-2.5 bg-blue-500/10 border-b border-blue-500/30 flex flex-wrap items-center justify-between text-xs text-blue-300 gap-2">
+        <div className="px-4 py-2.5 bg-info-subtle border-b border-info-line flex flex-wrap items-center justify-between text-xs text-info gap-2">
           <span className="flex items-center gap-1.5 font-medium">
-            <Info className="h-4 w-4 shrink-0 text-blue-400" />
+            <Info className="h-4 w-4 shrink-0 text-muted-foreground" />
             Matt Smith is excluded from agent performance reporting because owner-assigned pond
             leads do not represent individual agent follow-up activity.
           </span>
@@ -469,23 +470,23 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
 
       {/* Pond Summary Bar */}
       {report.report_type === "agent_leaderboard" && report.pond_summary && (
-        <div className="p-3 bg-muted/15 border-b border-border/40 flex flex-wrap gap-6 text-xs">
+        <div className="p-3 bg-muted border-b border-border flex flex-wrap gap-6 text-xs">
           <div>
-            <span className="text-muted-foreground font-medium">Reportable Agent Leads: </span>
-            <span className="font-bold text-foreground">
+            <span className="text-muted-foreground font-medium">Reportable agent leads: </span>
+            <span className="font-semibold text-foreground">
               {report.pond_summary.reportable_agent_leads}
             </span>
           </div>
           <div>
             <span className="text-muted-foreground font-medium">
-              Shared Pond / Owner Assigned:{" "}
+              Shared pond / owner assigned:{" "}
             </span>
-            <span className="font-bold text-gold">
+            <span className="font-semibold text-accent">
               {report.pond_summary.shared_pond_owner_assigned}
             </span>
           </div>
           <div>
-            <span className="text-muted-foreground font-medium">Excluded Reporting Users: </span>
+            <span className="text-muted-foreground font-medium">Excluded reporting users: </span>
             <span className="font-semibold text-foreground">
               {report.pond_summary.excluded_reporting_users.join(", ")}
             </span>
@@ -498,31 +499,31 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="border-b border-border/60 bg-muted/20 text-xs font-bold uppercase text-muted-foreground">
+              <tr className="border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
                 <th className="p-3">Agent</th>
-                <th className="p-3 text-right">Leads in Scope</th>
-                <th className="p-3 text-right">Stale by Activity</th>
-                <th className="p-3 text-right">Stale by Outbound Contact</th>
-                <th className="p-3 text-right">Stale Rate %</th>
-                <th className="p-3 text-right">Never Contacted</th>
+                <th className="p-3 text-right">Leads in scope</th>
+                <th className="p-3 text-right">Stale by activity</th>
+                <th className="p-3 text-right">Stale by outbound contact</th>
+                <th className="p-3 text-right">Stale rate %</th>
+                <th className="p-3 text-right">Never contacted</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/30">
+            <tbody className="divide-y divide-border">
               {report.agents.map((a: any, i: number) => (
-                <tr key={i} className="hover:bg-muted/10 transition-colors">
+                <tr key={i} className="hover:bg-muted transition-colors">
                   <td className="p-3 font-semibold text-foreground">{a.name}</td>
                   <td className="p-3 text-right">{a.total_in_scope}</td>
                   <td className="p-3 text-right text-muted-foreground">{a.stale_by_activity}</td>
-                  <td className="p-3 text-right font-medium text-amber-400">
+                  <td className="p-3 text-right font-medium text-warning">
                     {a.stale_by_outbound_contact}
                   </td>
-                  <td className="p-3 text-right font-bold text-gold">
+                  <td className="p-3 text-right font-semibold text-accent">
                     {a.pct_stale_by_outbound_contact}%
-                    <span className="block text-[10px] text-muted-foreground font-normal">
+                    <span className="block text-xs text-muted-foreground font-normal">
                       {a.denominator_context}
                     </span>
                   </td>
-                  <td className="p-3 text-right font-medium text-red-400">{a.never_contacted}</td>
+                  <td className="p-3 text-right font-medium text-danger">{a.never_contacted}</td>
                 </tr>
               ))}
             </tbody>
@@ -533,22 +534,22 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
       {/* Report 2: Pipeline Summary */}
       {report.report_type === "pipeline_summary" && report.stages_breakdown && (
         <div>
-          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 border-b border-border/40 bg-muted/10">
-            <div className="p-3 rounded-xl bg-card border border-border/60">
-              <div className="text-xs text-muted-foreground font-medium">Total Active Deals</div>
-              <div className="text-xl font-extrabold text-foreground mt-0.5">
+          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-3 border-b border-border bg-muted">
+            <div className="p-3 rounded-lg bg-card border border-border">
+              <div className="text-xs text-muted-foreground font-medium">Total active deals</div>
+              <div className="text-xl font-semibold text-foreground mt-0.5">
                 {report.total_deals_count}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-card border border-border/60">
-              <div className="text-xs text-muted-foreground font-medium">Total Pipeline Value</div>
-              <div className="text-xl font-extrabold text-gold mt-0.5">
+            <div className="p-3 rounded-lg bg-card border border-border">
+              <div className="text-xs text-muted-foreground font-medium">Total pipeline value</div>
+              <div className="text-xl font-semibold text-accent mt-0.5">
                 {formatUSD(report.total_deals_value || 0)}
               </div>
             </div>
-            <div className="p-3 rounded-xl bg-card border border-border/60">
-              <div className="text-xs text-muted-foreground font-medium">Average Deal Value</div>
-              <div className="text-xl font-extrabold text-foreground mt-0.5">
+            <div className="p-3 rounded-lg bg-card border border-border">
+              <div className="text-xs text-muted-foreground font-medium">Average deal value</div>
+              <div className="text-xl font-semibold text-foreground mt-0.5">
                 {formatUSD(report.average_deal_value || 0)}
               </div>
             </div>
@@ -556,21 +557,21 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left border-collapse">
               <thead>
-                <tr className="border-b border-border/60 bg-muted/20 text-xs font-bold uppercase text-muted-foreground">
+                <tr className="border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
                   <th className="p-3">Pipeline</th>
                   <th className="p-3">Stage</th>
-                  <th className="p-3 text-right">Deal Count</th>
-                  <th className="p-3 text-right">Total Value</th>
-                  <th className="p-3 text-right">Average Value</th>
+                  <th className="p-3 text-right">Deal count</th>
+                  <th className="p-3 text-right">Total value</th>
+                  <th className="p-3 text-right">Average value</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/30">
+              <tbody className="divide-y divide-border">
                 {report.stages_breakdown.map((s: any, i: number) => (
-                  <tr key={i} className="hover:bg-muted/10 transition-colors">
+                  <tr key={i} className="hover:bg-muted transition-colors">
                     <td className="p-3 font-medium text-muted-foreground">{s.pipeline}</td>
                     <td className="p-3 font-semibold text-foreground">{s.stage}</td>
-                    <td className="p-3 text-right font-bold">{s.count}</td>
-                    <td className="p-3 text-right font-semibold text-gold">
+                    <td className="p-3 text-right font-semibold">{s.count}</td>
+                    <td className="p-3 text-right font-semibold text-accent">
                       {formatUSD(s.total_value)}
                     </td>
                     <td className="p-3 text-right text-muted-foreground">
@@ -589,22 +590,22 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead>
-              <tr className="border-b border-border/60 bg-muted/20 text-xs font-bold uppercase text-muted-foreground">
-                <th className="p-3">Marketing Source</th>
-                <th className="p-3 text-right">Leads Reviewed</th>
-                <th className="p-3 text-right">Stale Leads</th>
-                <th className="p-3 text-right">Stale Rate %</th>
+              <tr className="border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
+                <th className="p-3">Marketing source</th>
+                <th className="p-3 text-right">Leads reviewed</th>
+                <th className="p-3 text-right">Stale leads</th>
+                <th className="p-3 text-right">Stale rate %</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/30">
+            <tbody className="divide-y divide-border">
               {report.sources.map((src: any, i: number) => (
-                <tr key={i} className="hover:bg-muted/10 transition-colors">
+                <tr key={i} className="hover:bg-muted transition-colors">
                   <td className="p-3 font-semibold text-foreground">{src.source}</td>
                   <td className="p-3 text-right font-medium">{src.totalCount}</td>
-                  <td className="p-3 text-right text-amber-400 font-medium">{src.staleCount}</td>
-                  <td className="p-3 text-right font-bold text-gold">
+                  <td className="p-3 text-right text-warning font-medium">{src.staleCount}</td>
+                  <td className="p-3 text-right font-semibold text-accent">
                     {src.stale_rate}%
-                    <span className="block text-[10px] text-muted-foreground font-normal">
+                    <span className="block text-xs text-muted-foreground font-normal">
                       {src.denominator_context}
                     </span>
                   </td>
@@ -618,12 +619,12 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
       {/* Report 4: Lead Search Results */}
       {report.report_type === "search_people" && report.people && (
         <div>
-          <div className="px-4 py-2 bg-muted/20 border-b border-border/40 text-xs text-muted-foreground flex justify-between">
+          <div className="px-4 py-2 bg-muted border-b border-border text-xs text-muted-foreground flex justify-between">
             <span>
               Showing {report.returned} of {report.total_matching} matching contacts
             </span>
             {report.truncated && (
-              <span className="text-amber-400 font-medium">Truncated (max ceiling)</span>
+              <span className="text-warning font-medium">Truncated (max ceiling)</span>
             )}
           </div>
           {report.people.length === 0 ? (
@@ -634,22 +635,22 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border/60 bg-muted/20 text-xs font-bold uppercase text-muted-foreground">
-                    <th className="p-3">Lead Name</th>
-                    <th className="p-3">Assigned Agent</th>
+                  <tr className="border-b border-border bg-muted text-xs font-semibold text-muted-foreground">
+                    <th className="p-3">Lead name</th>
+                    <th className="p-3">Assigned agent</th>
                     <th className="p-3">Stage</th>
                     <th className="p-3">Source</th>
-                    <th className="p-3">Days Since Outbound</th>
-                    <th className="p-3">Contact Status</th>
+                    <th className="p-3">Days since outbound</th>
+                    <th className="p-3">Contact status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/30">
+                <tbody className="divide-y divide-border">
                   {report.people.map((p: any, i: number) => (
-                    <tr key={i} className="hover:bg-muted/10 transition-colors">
+                    <tr key={i} className="hover:bg-muted transition-colors">
                       <td className="p-3 font-semibold text-foreground">{p.name}</td>
                       <td className="p-3 text-muted-foreground">{p.assigned_to}</td>
                       <td className="p-3">
-                        <Badge variant="outline" className="text-[11px] font-normal">
+                        <Badge variant="outline" className="text-xs font-normal">
                           {p.stage}
                         </Badge>
                       </td>
@@ -658,16 +659,16 @@ function RenderStructuredReport({ report }: { report: StructuredReportData }) {
                         {p.days_since_outbound_contact !== null ? (
                           `${p.days_since_outbound_contact} days ago`
                         ) : (
-                          <span className="text-red-400">Never</span>
+                          <span className="text-danger">Never</span>
                         )}
                       </td>
                       <td className="p-3">
                         {p.contacted ? (
-                          <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-[10px]">
+                          <Badge className="bg-success-subtle text-success border-success-line text-xs">
                             Contacted
                           </Badge>
                         ) : (
-                          <Badge className="bg-red-500/10 text-red-400 border-red-500/30 text-[10px]">
+                          <Badge className="bg-danger-subtle text-danger border-danger-line text-xs">
                             Uncontacted
                           </Badge>
                         )}
@@ -690,7 +691,7 @@ function AdminAssistantPage() {
     {
       role: "assistant",
       content:
-        "Welcome to the **Follow Up Boss Reporting Assistant**. I provide operational reports on active deal pipelines, lead sources, and team follow-up metrics. Click a shortcut below or ask a question to generate a report.",
+        "Welcome to the **Follow Up Boss Reporting Assistant**. I provide operational reports on active deal pipelines, lead sources, and team follow-up metrics. Click a shortcut below or ask question generate report.",
     },
   ]);
   const [inputValue, setInputValue] = useState("");
@@ -710,7 +711,7 @@ function AdminAssistantPage() {
   if (loading) {
     return (
       <div className="p-8 text-center text-muted-foreground flex flex-col items-center gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
         <span>Verifying admin session...</span>
       </div>
     );
@@ -718,9 +719,9 @@ function AdminAssistantPage() {
 
   if (!isAdmin) {
     return (
-      <div className="p-8 max-w-xl mx-auto mt-12 text-center border border-destructive/20 bg-destructive/5 rounded-2xl">
-        <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
-        <h1 className="text-xl font-bold text-destructive mb-2">Access Denied</h1>
+      <div className="p-8 max-w-xl mx-auto mt-12 text-center bg-danger-subtle rounded-lg">
+        <AlertCircle className="h-12 w-12 text-danger mx-auto mb-4" />
+        <h1 className="text-xl font-semibold text-danger mb-2">Access denied</h1>
         <p className="text-muted-foreground text-sm">
           This Follow Up Boss Reporting Assistant route is restricted to administrators only.
         </p>
@@ -926,22 +927,22 @@ function AdminAssistantPage() {
       <div className="mb-2">
         <Link
           to="/experiments"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-gold transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-accent transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Experiments
+          Back to experiments
         </Link>
       </div>
 
       {/* Header */}
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b border-border/40 pb-4">
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-4 pb-4">
         <div className="flex items-center gap-3.5">
-          <div className="bg-gradient-to-tr from-gold/35 to-amber-500/10 border border-gold/45 rounded-xl p-3 shadow-md shadow-gold/5">
-            <Bot className="h-6 w-6 text-gold" />
+          <div className="bg-surface-1 border border-border rounded-lg p-3">
+            <Bot className="h-6 w-6 text-muted-foreground" />
           </div>
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
-              Follow Up Boss Reporting Assistant
+            <h1 className="text-2xl font-semibold text-foreground flex items-center gap-2">
+              Follow Up Boss reporting assistant
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
               Operational CRM reports, deal pipelines, lead sources, and team follow-up metrics.
@@ -952,13 +953,13 @@ function AdminAssistantPage() {
         <div className="flex items-center gap-2">
           <Badge
             variant="outline"
-            className="border-emerald-500/40 bg-emerald-500/10 text-emerald-400 text-xs px-2.5 py-1"
+            className="border-success-line bg-success-subtle text-success text-xs px-2.5 py-1"
           >
-            Authoritative Metrics
+            Authoritative metrics
           </Badge>
           <Badge
             variant="outline"
-            className="border-gold/40 bg-gold/10 text-gold text-xs px-2.5 py-1"
+            className="border-border bg-surface-2 text-text-secondary text-xs px-2.5 py-1"
           >
             Live FUB API
           </Badge>
@@ -966,7 +967,7 @@ function AdminAssistantPage() {
       </header>
 
       {/* Main chat UI */}
-      <Card className="flex-1 flex flex-col bg-card/40 border border-border/80 shadow-xl rounded-2xl overflow-hidden backdrop-blur-md">
+      <Card className="flex-1 flex flex-col bg-card border border-border rounded-lg overflow-hidden">
         <ScrollArea className="flex-1 p-4 lg:p-6">
           <div className="space-y-6 pb-4">
             {messages.map((message, index) => {
@@ -977,8 +978,8 @@ function AdminAssistantPage() {
                   className={`flex gap-3.5 ${isAssistant ? "justify-start" : "justify-end"}`}
                 >
                   {isAssistant && (
-                    <div className="h-9 w-9 rounded-xl bg-gold/10 border border-gold/30 flex items-center justify-center shrink-0 shadow-sm mt-1">
-                      <Bot className="h-5 w-5 text-gold" />
+                    <div className="h-9 w-9 rounded-lg bg-accent-subtle flex items-center justify-center shrink-0 mt-1">
+                      <Bot className="h-5 w-5 text-muted-foreground" />
                     </div>
                   )}
 
@@ -992,19 +993,19 @@ function AdminAssistantPage() {
 
                     {/* Message text block */}
                     <div
-                      className={`px-4 py-3 rounded-2xl text-sm leading-relaxed shadow-sm ${
+                      className={`px-4 py-3 rounded-lg text-sm leading-relaxed ${
                         isAssistant
                           ? message.isUnsupportedNotice
-                            ? "bg-amber-500/10 border border-amber-500/30 text-amber-200 rounded-tl-none"
-                            : "bg-card border border-border/80 rounded-tl-none text-foreground/90"
-                          : "bg-gold/10 border border-gold/25 text-foreground px-4 py-3 rounded-tr-none"
+                            ? "bg-warning-subtle text-warning rounded-tl-none"
+                            : "bg-card border border-border rounded-tl-none text-foreground"
+                          : "bg-accent-subtle text-foreground px-4 py-3 rounded-tr-none"
                       }`}
                     >
                       {isAssistant &&
                         message.structuredReports &&
                         message.structuredReports.length > 0 && (
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-gold mb-2 flex items-center gap-1.5">
-                            <Info className="h-3.5 w-3.5" /> AI Observations & Commentary
+                          <div className="text-xs font-semibold text-accent mb-2 flex items-center gap-1.5">
+                            <Info className="h-3.5 w-3.5" /> AI observations & commentary
                           </div>
                         )}
 
@@ -1015,12 +1016,12 @@ function AdminAssistantPage() {
                       )}
 
                       {isAssistant && !message.isUnsupportedNotice && (
-                        <div className="mt-3 pt-2 border-t border-border/40 flex justify-end">
+                        <div className="mt-3 pt-2 flex justify-end">
                           <Button
                             size="sm"
                             variant="ghost"
                             onClick={() => copyToClipboard(message.content, "Report commentary")}
-                            className="h-6 px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                            className="h-6 px-2 text-xs text-muted-foreground hover:text-foreground"
                           >
                             <Copy className="h-3 w-3 mr-1" /> Copy
                           </Button>
@@ -1030,7 +1031,7 @@ function AdminAssistantPage() {
                   </div>
 
                   {!isAssistant && (
-                    <div className="h-9 w-9 rounded-xl bg-muted border border-border/80 flex items-center justify-center shrink-0 shadow-sm mt-1">
+                    <div className="h-9 w-9 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 mt-1">
                       <User className="h-5 w-5 text-muted-foreground" />
                     </div>
                   )}
@@ -1040,12 +1041,12 @@ function AdminAssistantPage() {
 
             {isLoading && (
               <div className="flex gap-3.5 justify-start">
-                <div className="h-9 w-9 rounded-xl bg-gold/10 border border-gold/30 flex items-center justify-center shrink-0 shadow-sm">
-                  <Bot className="h-5 w-5 text-gold" />
+                <div className="h-9 w-9 rounded-lg bg-accent-subtle flex items-center justify-center shrink-0">
+                  <Bot className="h-5 w-5 text-muted-foreground" />
                 </div>
-                <div className="px-4 py-3 rounded-2xl rounded-tl-none bg-card border border-border/80 text-muted-foreground text-sm flex items-center gap-3.5 shadow-sm">
-                  <Loader2 className="h-4 w-4 animate-spin text-gold" />
-                  <span className="font-medium animate-pulse">{loadingStatus}</span>
+                <div className="px-4 py-3 rounded-lg rounded-tl-none bg-card border border-border text-muted-foreground text-sm flex items-center gap-3.5">
+                  <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                  <span className="font-medium">{loadingStatus}</span>
                 </div>
               </div>
             )}
@@ -1055,9 +1056,9 @@ function AdminAssistantPage() {
 
         {/* Suggestion list */}
         {messages.length === 1 && !isLoading && (
-          <div className="px-6 py-4 border-t border-border/40 bg-muted/10">
-            <h3 className="text-xs uppercase tracking-wider text-muted-foreground font-semibold mb-3">
-              Supported Report Shortcuts
+          <div className="px-6 py-4 border-t border-border bg-muted">
+            <h3 className="text-xs text-muted-foreground font-semibold mb-3">
+              Supported report shortcuts
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {SUGGESTIONS.map((item, index) => {
@@ -1066,16 +1067,16 @@ function AdminAssistantPage() {
                   <button
                     key={index}
                     onClick={() => handleSend(item.prompt)}
-                    className="flex items-center gap-3 p-3 text-left rounded-xl border border-border bg-card/60 hover:bg-gold/5 hover:border-gold/30 transition-all group active:scale-[0.99]"
+                    className="flex items-center gap-3 p-3 text-left rounded-md border border-border bg-card hover:bg-surface-2 hover:border-text-muted transition-colors group active:scale-[0.97]"
                   >
-                    <div className="p-2 rounded-lg bg-muted group-hover:bg-gold/10 transition-colors shrink-0">
-                      <Icon className="h-4 w-4 text-muted-foreground group-hover:text-gold" />
+                    <div className="p-2 rounded-lg bg-muted group-hover:bg-surface-2 transition-colors shrink-0">
+                      <Icon className="h-4 w-4 text-muted-foreground group-hover:text-accent" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-semibold text-foreground truncate">
                         {item.label}
                       </div>
-                      <div className="text-[11px] text-muted-foreground truncate">
+                      <div className="text-xs text-muted-foreground truncate">
                         {item.prompt}
                       </div>
                     </div>
@@ -1087,19 +1088,19 @@ function AdminAssistantPage() {
         )}
 
         {/* Input area */}
-        <div className="p-4 border-t border-border/40 bg-card/60 flex gap-2 items-center">
+        <div className="p-4 border-t border-border bg-card flex gap-2 items-center">
           <Input
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={isLoading}
             placeholder="Ask for an agent leaderboard, deal pipeline, lead sources, or search contacts..."
-            className="flex-1 bg-background/80 border-border/80 focus-visible:ring-gold focus-visible:border-gold/60 py-5 rounded-xl text-sm"
+            className="flex-1 focus-visible:border-accent-line py-5 rounded-md text-sm"
           />
           <Button
             onClick={() => handleSend(inputValue)}
             disabled={isLoading || !inputValue.trim()}
-            className="bg-gold text-gold-foreground hover:bg-gold/90 h-10 w-10 p-0 rounded-xl shadow-sm shrink-0 flex items-center justify-center transition-transform active:scale-95"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover h-10 w-10 p-0 rounded-md shrink-0 flex items-center justify-center transition-transform active:scale-[0.97]"
           >
             {isLoading ? (
               <Loader2 className="h-4 w-4 animate-spin" />

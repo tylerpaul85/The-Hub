@@ -27,10 +27,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Plus, Search, Pencil, Trash2, FileText, History, ListChecks, Play } from "lucide-react";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/processes")({
   component: ProcessesPage,
-  head: () => ({ meta: [{ title: "Internal Processes — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Processes — MSREG Hub" }] }),
 });
 
 type Category = { id: string; name: string };
@@ -178,12 +179,12 @@ function ProcessesPage() {
     <div className="flex h-full min-h-[calc(100vh-3rem)]">
       {/* Categories sidebar */}
       <aside className="w-56 border-r border-border bg-sidebar/40 p-3 hidden md:flex flex-col gap-1">
-        <div className="px-2 py-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+        <div className="px-2 py-1 text-xs text-muted-foreground">
           Categories
         </div>
         <button
           onClick={() => setActiveCategory("all")}
-          className={`text-left text-sm px-2 py-1.5 rounded-md ${activeCategory === "all" ? "bg-gold/15 text-gold" : "hover:bg-sidebar-accent"}`}
+          className={`text-left text-sm px-2 py-1.5 rounded-md ${activeCategory === "all" ? "bg-accent-subtle text-accent" : "hover:bg-sidebar-accent"}`}
         >
           All processes
         </button>
@@ -191,7 +192,7 @@ function ProcessesPage() {
           <button
             key={c.id}
             onClick={() => setActiveCategory(c.id)}
-            className={`text-left text-sm px-2 py-1.5 rounded-md ${activeCategory === c.id ? "bg-gold/15 text-gold" : "hover:bg-sidebar-accent"}`}
+            className={`text-left text-sm px-2 py-1.5 rounded-md ${activeCategory === c.id ? "bg-accent-subtle text-accent" : "hover:bg-sidebar-accent"}`}
           >
             {c.name}
           </button>
@@ -213,12 +214,12 @@ function ProcessesPage() {
         <div className="p-3 border-b border-border space-y-2">
           <div className="flex items-center justify-between">
             <h1 className="font-semibold flex items-center gap-2">
-              <FileText className="h-4 w-4 text-gold" /> Processes
+              <FileText className="h-4 w-4 text-muted-foreground" /> Processes
             </h1>
             {isAdmin && (
               <Button
                 size="sm"
-                className="bg-gold text-gold-foreground hover:bg-gold/90"
+                className="bg-primary text-gold-foreground hover:bg-primary-hover"
                 onClick={() => {
                   setEditing(null);
                   setEditorOpen(true);
@@ -253,18 +254,18 @@ function ProcessesPage() {
                 <div className="font-medium text-sm truncate">{p.title}</div>
                 <div className="flex items-center gap-2 mt-1">
                   {cat && (
-                    <Badge variant="outline" className="text-[10px]">
+                    <Badge variant="outline" className="text-xs">
                       {cat.name}
                     </Badge>
                   )}
                   {p.checklist_mode && (
-                    <Badge variant="outline" className="text-[10px] border-gold/40 text-gold">
+                    <Badge variant="outline" className="text-xs border-border">
                       <ListChecks className="h-3 w-3 mr-1" />
                       Checklist
                     </Badge>
                   )}
                 </div>
-                <div className="text-[10px] text-muted-foreground mt-1">
+                <div className="text-xs text-muted-foreground mt-1">
                   Updated {format(new Date(p.updated_at), "MMM d, yyyy")}
                 </div>
               </button>
@@ -288,8 +289,8 @@ function ProcessesPage() {
               setEditing(selected);
               setEditorOpen(true);
             }}
-            onDelete={() => {
-              if (confirm("Delete this process?")) deleteProcess.mutate(selected.id);
+            onDelete={async () => {
+              if (await confirmAction("Delete this process?")) deleteProcess.mutate(selected.id);
             }}
             onHistory={() => setHistoryOpen(true)}
           />
@@ -312,7 +313,7 @@ function ProcessesPage() {
       <Dialog open={newCategoryOpen} onOpenChange={setNewCategoryOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Category</DialogTitle>
+            <DialogTitle>New category</DialogTitle>
           </DialogHeader>
           <Input
             value={newCategoryName}
@@ -324,7 +325,7 @@ function ProcessesPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-gold-foreground hover:bg-gold/90"
+              className="bg-primary text-gold-foreground hover:bg-primary-hover"
               disabled={!newCategoryName.trim()}
               onClick={() => addCategory.mutate(newCategoryName.trim())}
             >
@@ -366,7 +367,7 @@ function linkify(text: string) {
         href={p.url}
         target="_blank"
         rel="noreferrer"
-        className="text-gold underline break-all"
+        className="text-accent underline break-all"
       >
         {p.url}
       </a>
@@ -471,19 +472,19 @@ function ProcessDetail({
           <div className="flex items-center gap-2 mb-1">
             {categoryName && <Badge variant="outline">{categoryName}</Badge>}
             {p.checklist_mode && (
-              <Badge variant="outline" className="border-gold/40 text-gold">
+              <Badge variant="outline" className="border-border">
                 <ListChecks className="h-3 w-3 mr-1" />
                 Checklist mode
               </Badge>
             )}
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{p.title}</h1>
+          <h1 className="text-2xl font-semibold">{p.title}</h1>
           <div className="text-xs text-muted-foreground mt-1">
             Last updated {format(new Date(p.updated_at), "MMM d, yyyy h:mm a")}
             {lastEditorEmail && (
               <>
                 {" "}
-                by <span className="text-foreground/70">{lastEditorEmail}</span>
+                by <span className="text-muted-foreground">{lastEditorEmail}</span>
               </>
             )}
           </div>
@@ -504,7 +505,7 @@ function ProcessDetail({
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-destructive hover:bg-destructive/10"
+                className="text-danger hover:bg-danger-subtle"
                 onClick={onDelete}
               >
                 <Trash2 className="h-4 w-4" />
@@ -515,7 +516,7 @@ function ProcessDetail({
       </div>
 
       {p.content && (
-        <div className="prose prose-invert max-w-none text-sm whitespace-pre-wrap text-foreground/90 bg-card border border-border rounded-lg p-4 mb-6">
+        <div className="prose prose-invert max-w-none text-sm whitespace-pre-wrap text-foreground bg-card border border-border rounded-lg p-4 mb-6">
           {linkify(p.content)}
         </div>
       )}
@@ -527,7 +528,7 @@ function ProcessDetail({
             {p.checklist_mode && !activeRunId && (
               <Button
                 size="sm"
-                className="bg-gold text-gold-foreground hover:bg-gold/90"
+                className="bg-primary text-gold-foreground hover:bg-primary-hover"
                 onClick={() => startRun.mutate()}
                 disabled={startRun.isPending}
               >
@@ -544,7 +545,7 @@ function ProcessDetail({
           {!activeRunId ? (
             <ol className="space-y-2 list-decimal list-inside text-sm">
               {p.steps.map((s, i) => (
-                <li key={i} className="text-foreground/90">
+                <li key={i} className="text-foreground">
                   {linkify(s)}
                 </li>
               ))}
@@ -563,7 +564,7 @@ function ProcessDetail({
                       {linkify(s.label)}
                     </div>
                     {s.checked_at && (
-                      <div className="text-[10px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Checked {format(new Date(s.checked_at), "MMM d, h:mm a")}
                       </div>
                     )}
@@ -632,7 +633,7 @@ function ProcessEditor({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-auto">
         <DialogHeader>
-          <DialogTitle>{process ? "Edit Process" : "New Process"}</DialogTitle>
+          <DialogTitle>{process ? "Edit process" : "New process"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div>
@@ -655,7 +656,7 @@ function ProcessEditor({
             </Select>
           </div>
           <div>
-            <Label>Description / Notes</Label>
+            <Label>Description / notes</Label>
             <Textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -670,7 +671,7 @@ function ProcessEditor({
               value={stepsText}
               onChange={(e) => setStepsText(e.target.value)}
               rows={8}
-              className="mt-1.5 font-mono text-xs"
+              className="mt-1.5 tabular-nums text-xs"
               placeholder={"1. Open the listing\n2. Upload photos\n…"}
             />
           </div>
@@ -689,7 +690,7 @@ function ProcessEditor({
             Cancel
           </Button>
           <Button
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
             onClick={handleSave}
             disabled={saving}
           >
@@ -735,7 +736,7 @@ function RunHistoryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>Checklist Run History</DialogTitle>
+          <DialogTitle>Checklist run history</DialogTitle>
         </DialogHeader>
         {runs.length === 0 ? (
           <div className="text-sm text-muted-foreground text-center py-6">No runs yet.</div>

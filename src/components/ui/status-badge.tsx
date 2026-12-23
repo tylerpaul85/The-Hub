@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Standardised status pill — 11px, pill-shaped, composable via className for color. */
+/** Status label. Pass a tone through className, e.g. "bg-success-subtle text-success". */
 export function StatusBadge({
   className,
   children,
@@ -11,7 +11,7 @@ export function StatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-none whitespace-nowrap",
+        "inline-flex items-center rounded-sm bg-surface-2 px-1.5 py-0.5 text-xs font-medium leading-4 text-text-secondary whitespace-nowrap",
         className,
       )}
     >

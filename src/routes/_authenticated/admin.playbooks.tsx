@@ -1,13 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   BookOpen,
   Plus,
   Search,
-  Filter,
   CheckCircle2,
   Clock,
   AlertTriangle,
@@ -16,19 +15,10 @@ import {
   Edit,
   Trash2,
   Users,
-  Eye,
-  Layers,
   Sparkles,
-  Tag,
-  ArrowUpDown,
-  FileText,
-  Calendar,
-  Check,
-  RotateCcw,
   Zap,
   LayoutGrid,
   List,
-  FolderSync,
   ExternalLink,
   GraduationCap,
   Download,
@@ -52,9 +42,7 @@ import {
   deletePlaybookSection,
   deleteAdminProduct,
   type PlaybookRecord,
-  type PlaybookGroup,
   type PlaybookProduct,
-  type PlaybookSection,
 } from "@/lib/playbooks.functions";
 import { PlaybookProductCard } from "@/components/playbooks/playbook-product-card";
 import { PlaybookBuilderView } from "@/components/playbooks/playbook-builder-view";
@@ -76,12 +64,13 @@ import {
   listAiQueriesFn,
   type PlaybookQuizRecord,
 } from "@/lib/playbooks-lms.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/admin/playbooks")({
   ssr: false,
   component: AdminPlaybooksPage,
   head: () => ({
-    meta: [{ title: "Playbooks Manager & Course Builder — MSREG Hub" }],
+    meta: [{ title: "Manage courses — MSREG Hub" }],
   }),
 });
 
@@ -280,7 +269,7 @@ function AdminPlaybooksPage() {
   };
 
   const handleDeletePlaybook = async (pb: PlaybookRecord) => {
-    const confirm = window.confirm(
+    const confirm = await confirmAction(
       `Are you sure you want to delete lesson "${pb.title}"? This cannot be undone.`
     );
     if (!confirm) return;
@@ -296,7 +285,7 @@ function AdminPlaybooksPage() {
   };
 
   const handleDeleteProduct = async (product: PlaybookProduct) => {
-    const confirm = window.confirm(
+    const confirm = await confirmAction(
       `Are you sure you want to delete playbook product "${product.name}"?`
     );
     if (!confirm) return;
@@ -416,10 +405,10 @@ function AdminPlaybooksPage() {
   if (!isAdmin) {
     return (
       <div className="p-8 max-w-lg mx-auto text-center space-y-4">
-        <div className="h-12 w-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto">
+        <div className="h-12 w-12 rounded-full bg-danger-subtle text-danger flex items-center justify-center mx-auto">
           <AlertTriangle className="h-6 w-6" />
         </div>
-        <h2 className="text-xl font-bold text-foreground">Access Restricted</h2>
+        <h2 className="text-xl font-semibold text-foreground">Access restricted</h2>
         <p className="text-xs text-muted-foreground leading-relaxed">
           The Playbooks Admin section is reserved for Matt Smith Real Estate Group administrators and leadership.
         </p>
@@ -433,7 +422,7 @@ function AdminPlaybooksPage() {
       <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
         {isLoadingProductDetails && !productDetails ? (
           <div className="py-24 text-center space-y-3">
-            <BookOpen className="h-10 w-10 animate-pulse text-gold mx-auto" />
+            <BookOpen className="h-10 w-10 text-muted-foreground mx-auto" />
             <p className="text-xs text-muted-foreground">Loading course builder...</p>
           </div>
         ) : (
@@ -538,8 +527,8 @@ function AdminPlaybooksPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       {/* Page Header with GHL Auto-Importer & Scraper CTA */}
       <PageHeader
-        title="Course Catalog & Playbooks Manager"
-        subtitle="Build GHL-style courses, attach section quizzes, assign playbooks to specific people, track exact progress, and power AI search."
+        title="Playbooks"
+        subtitle="Build courses for agents, assign them, and see who has finished."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/playbooks">
@@ -547,8 +536,8 @@ function AdminPlaybooksPage() {
                 variant="outline"
                 className="text-xs h-9 border-border bg-surface-1 hover:bg-surface-2 cursor-pointer gap-1.5"
               >
-                <ExternalLink className="h-3.5 w-3.5 text-gold" />
-                <span>Agent Portal</span>
+                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Agent portal</span>
               </Button>
             </Link>
 
@@ -557,28 +546,29 @@ function AdminPlaybooksPage() {
                 variant="outline"
                 disabled={seedingOfficial}
                 onClick={handleSeedOfficialCourses}
-                className="text-xs h-9 border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer gap-1.5"
+                className="text-xs h-9 border-success-line bg-success-subtle text-success hover:bg-success-subtle cursor-pointer gap-1.5"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>{seedingOfficial ? "Loading..." : "Load 8 MSREG Courses"}</span>
+                <span>{seedingOfficial ? "Loading..." : "Load 8 MSREG courses"}</span>
               </Button>
             )}
 
             {/* GHL Auto-Importer & Scraper Button */}
             <Button
               onClick={() => setGhlImportOpen(true)}
-              className="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-black font-extrabold text-xs h-9 shadow-md cursor-pointer border border-amber-300/40 gap-1.5"
+              variant="outline"
+              className="h-9 gap-1.5 text-xs"
             >
-              <Zap className="h-4 w-4 fill-black" />
-              <span>GHL Importer</span>
+              <Zap className="h-4 w-4" />
+              <span>GHL importer</span>
             </Button>
 
             {/* Create New Playbook Product */}
             <Button
               onClick={handleOpenCreateProduct}
-              className="bg-gold text-navy hover:bg-gold/90 font-bold text-xs h-9 shadow-xs cursor-pointer"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs h-9 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> New Course
+              <Plus className="h-3.5 w-3.5 mr-1" /> New course
             </Button>
           </div>
         }
@@ -586,16 +576,16 @@ function AdminPlaybooksPage() {
 
       {/* Overdue Review Alert Banner (Flag anything not reviewed in 6+ months) */}
       {overdueCount > 0 ? (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 shadow-sm">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-lg bg-warning-subtle text-warning">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
-              <Clock className="h-5 w-5 text-amber-400" />
+            <div className="h-9 w-9 rounded-lg bg-warning-subtle flex items-center justify-center shrink-0">
+              <Clock className="h-5 w-5 text-warning" />
             </div>
             <div>
-              <p className="text-xs font-bold text-amber-200">
-                {overdueCount} {overdueCount === 1 ? "Playbook Requires" : "Playbooks Require"} Review
+              <p className="text-xs font-semibold text-warning">
+                {overdueCount} {overdueCount === 1 ? "Playbook requires" : "Playbooks require"} Review
               </p>
-              <p className="text-[11px] text-amber-300/80 mt-0.5">
+              <p className="text-xs text-warning mt-0.5">
                 These lessons have not been reviewed in 6+ months. Keeping procedures current ensures agents execute team standards accurately.
               </p>
             </div>
@@ -607,44 +597,36 @@ function AdminPlaybooksPage() {
               setActiveTab("table");
               setOverdueOnly(!overdueOnly);
             }}
-            className={`text-xs h-8 border-amber-500/40 shrink-0 ${overdueOnly
-              ? "bg-amber-500 text-navy font-bold hover:bg-amber-400"
-              : "bg-surface-1/60 hover:bg-surface-2 text-amber-300"
+            className={`text-xs h-8 border-warning-line shrink-0 ${overdueOnly
+              ? "bg-warning text-foreground font-semibold hover:bg-warning"
+              : "bg-surface-1 hover:bg-surface-2 text-warning"
               }`}
           >
-            {overdueOnly ? "Show All in Table" : "View Overdue in Table"}
+            {overdueOnly ? "Show all in table" : "View overdue in table"}
           </Button>
         </div>
       ) : null}
 
       {/* Main Navigation Tabs: Playbooks Grid vs All Lessons Table vs Access Groups */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3">
           <TabsList className="bg-surface-2 p-1 border border-border flex-wrap h-auto">
             <TabsTrigger value="products" className="text-xs font-semibold gap-1.5">
               <LayoutGrid className="h-3.5 w-3.5" /> Courses ({products.length})
             </TabsTrigger>
             <TabsTrigger value="tracker" className="text-xs font-semibold gap-1.5">
-              <GraduationCap className="h-3.5 w-3.5" /> People &amp; Progress
+              <GraduationCap className="h-3.5 w-3.5" /> People &amp; progress
             </TabsTrigger>
             <TabsTrigger value="ai" className="text-xs font-semibold gap-1.5">
-              <Sparkles className="h-3.5 w-3.5" /> Ask AI &amp; Insights
+              <Sparkles className="h-3.5 w-3.5" /> Ask AI &amp; insights
             </TabsTrigger>
             <TabsTrigger value="table" className="text-xs font-semibold gap-1.5">
-              <List className="h-3.5 w-3.5" /> All Lessons ({playbooks.length})
+              <List className="h-3.5 w-3.5" /> All lessons ({playbooks.length})
             </TabsTrigger>
             <TabsTrigger value="groups" className="text-xs font-semibold gap-1.5">
-              <Users className="h-3.5 w-3.5" /> Access Groups ({groups.length})
+              <Users className="h-3.5 w-3.5" /> Access groups ({groups.length})
             </TabsTrigger>
           </TabsList>
-
-          {/* Quick Stats / GHL Badge */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 border border-border text-[11px]">
-              <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>AI Knowledge Reader Active</span>
-            </span>
-          </div>
         </div>
 
         {/* ----------------------------------------------------------------- */}
@@ -652,20 +634,20 @@ function AdminPlaybooksPage() {
         {/* ----------------------------------------------------------------- */}
         <TabsContent value="products" className="space-y-5">
           {/* Filter / Search Bar */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-1 border border-border">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search playbook products..."
-                className="pl-9 h-9 text-xs bg-surface-2 border-border"
+                placeholder="Course name"
+                className="pl-9 h-9 text-xs"
               />
             </div>
 
             <div className="flex items-center gap-2.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Showing {filteredProducts.length} Products
+                {filteredProducts.length} {filteredProducts.length === 1 ? "course" : "courses"}
               </span>
 
               <select
@@ -673,7 +655,7 @@ function AdminPlaybooksPage() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground focus:outline-none"
               >
-                <option value="all">All Statuses</option>
+                <option value="all">All statuses</option>
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
               </select>
@@ -683,14 +665,14 @@ function AdminPlaybooksPage() {
           {/* 8 Product Cards Grid */}
           {isLoadingProducts ? (
             <div className="py-24 text-center space-y-3">
-              <BookOpen className="h-10 w-10 animate-pulse text-gold mx-auto" />
-              <p className="text-xs text-muted-foreground">Loading playbook products...</p>
+              <BookOpen className="h-10 w-10 text-muted-foreground mx-auto" />
+              <p className="text-xs text-muted-foreground">Loading courses…</p>
             </div>
           ) : filteredProducts.length === 0 ? (
             <EmptyState
-              title="No Playbook Products Found"
+              title="No playbook products found"
               description="No playbooks match your current search. You can create one or auto-grab from GoHighLevel."
-              actionLabel="⚡ GHL Auto-Importer & Scraper"
+              actionLabel="Import from GoHighLevel"
               onAction={() => setGhlImportOpen(true)}
             />
           ) : (
@@ -713,7 +695,7 @@ function AdminPlaybooksPage() {
         {/* ----------------------------------------------------------------- */}
         <TabsContent value="table" className="space-y-4">
           {/* Filter Bar */}
-          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-1 border border-border">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 rounded-lg bg-surface-1 border border-border">
             {/* Search */}
             <div className="relative flex-1 min-w-[240px]">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -721,7 +703,7 @@ function AdminPlaybooksPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by title, owner, tags, or content..."
-                className="pl-9 h-9 text-xs bg-surface-2 border-border"
+                className="pl-9 h-9 text-xs"
               />
             </div>
 
@@ -732,7 +714,7 @@ function AdminPlaybooksPage() {
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground focus:outline-none"
               >
-                <option value="all">All Categories</option>
+                <option value="all">All categories</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -745,7 +727,7 @@ function AdminPlaybooksPage() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground focus:outline-none"
               >
-                <option value="all">All Statuses</option>
+                <option value="all">All statuses</option>
                 <option value="published">Published</option>
                 <option value="draft">Draft</option>
                 <option value="archived">Archived</option>
@@ -756,7 +738,7 @@ function AdminPlaybooksPage() {
                 onChange={(e) => setGroupFilter(e.target.value)}
                 className="h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground focus:outline-none"
               >
-                <option value="all">All Assigned Groups</option>
+                <option value="all">All assigned groups</option>
                 {groups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
@@ -767,15 +749,15 @@ function AdminPlaybooksPage() {
               <button
                 type="button"
                 onClick={() => setOverdueOnly(!overdueOnly)}
-                className={`h-9 px-3 rounded-md text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${overdueOnly
-                  ? "bg-amber-500 text-navy border-amber-500 font-bold"
+                className={`h-9 px-3 rounded-md text-xs font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${overdueOnly
+                  ? "bg-warning text-foreground border-warning-line font-semibold"
                   : "bg-surface-2 border-border text-muted-foreground hover:text-foreground"
                   }`}
               >
                 <Clock className="h-3 w-3" />
                 <span>Overdue (6m+)</span>
                 {overdueCount > 0 ? (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400/20 text-amber-300">
+                  <span className="px-1.5 py-0.2 rounded-md text-xs bg-warning-subtle text-warning">
                     {overdueCount}
                   </span>
                 ) : null}
@@ -786,12 +768,12 @@ function AdminPlaybooksPage() {
           {/* Table of Playbooks */}
           {isLoadingPlaybooks ? (
             <div className="py-24 text-center space-y-3">
-              <BookOpen className="h-8 w-8 animate-pulse text-accent mx-auto" />
+              <BookOpen className="h-8 w-8 text-muted-foreground mx-auto" />
               <p className="text-xs text-muted-foreground">Loading playbook repository...</p>
             </div>
           ) : filteredPlaybooks.length === 0 ? (
             <EmptyState
-              title="No Playbooks Found"
+              title="No playbooks found"
               description="No playbooks match your current search and filter criteria."
               actionLabel="Create New Playbook"
               onAction={() => {
@@ -801,34 +783,34 @@ function AdminPlaybooksPage() {
               }}
             />
           ) : (
-            <div className="rounded-2xl border border-border bg-surface-1 overflow-hidden shadow-xs">
+            <div className="rounded-lg border border-border bg-surface-1 overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-surface-2/70 text-muted-foreground font-bold border-b border-border uppercase tracking-wider text-[10px]">
+                  <thead className="bg-surface-2 text-muted-foreground font-semibold border-b border-border text-xs">
                     <tr>
-                      <th className="p-4">Playbook Title</th>
-                      <th className="p-4">Product / Category</th>
+                      <th className="p-4">Playbook title</th>
+                      <th className="p-4">Product / category</th>
                       <th className="p-4">Status</th>
                       <th className="p-4">Owner</th>
-                      <th className="p-4">Assigned Groups</th>
-                      <th className="p-4">Last Reviewed</th>
+                      <th className="p-4">Assigned groups</th>
+                      <th className="p-4">Last reviewed</th>
                       <th className="p-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/60">
+                  <tbody className="divide-y divide-border">
                     {filteredPlaybooks.map((pb) => {
                       const isOverdue = pb.is_review_overdue;
                       const statusClass =
                         pb.status === "published"
-                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                          ? "bg-success-subtle text-success border-success-line"
                           : pb.status === "draft"
-                            ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                            ? "bg-warning-subtle text-warning border-warning-line"
                             : "bg-muted text-muted-foreground border-border";
 
                       return (
                         <tr
                           key={pb.id}
-                          className={`hover:bg-surface-2/60 transition-colors ${isOverdue ? "bg-amber-500/[0.03]" : ""
+                          className={`hover:bg-surface-2 transition-colors ${isOverdue ? "bg-warning-subtle" : ""
                             }`}
                         >
                           {/* Title & Summary */}
@@ -836,12 +818,12 @@ function AdminPlaybooksPage() {
                             <div className="space-y-1">
                               <span
                                 onClick={() => handleOpenEditLesson(pb)}
-                                className="font-bold text-sm text-foreground hover:text-gold cursor-pointer transition-colors block"
+                                className="font-semibold text-sm text-foreground hover:text-accent cursor-pointer transition-colors block"
                               >
                                 {pb.title}
                               </span>
                               {pb.summary ? (
-                                <p className="text-[11px] text-muted-foreground line-clamp-1">
+                                <p className="text-xs text-muted-foreground line-clamp-1">
                                   {pb.summary}
                                 </p>
                               ) : null}
@@ -850,13 +832,13 @@ function AdminPlaybooksPage() {
                                   {pb.tags.slice(0, 3).map((t, i) => (
                                     <span
                                       key={i}
-                                      className="px-1.5 py-0.2 rounded bg-surface-2 text-[10px] text-muted-foreground border border-border/50"
+                                      className="px-1.5 py-0.2 rounded bg-surface-2 text-xs text-muted-foreground border border-border"
                                     >
                                       #{t}
                                     </span>
                                   ))}
                                   {pb.tags.length > 3 ? (
-                                    <span className="text-[10px] text-muted-foreground">
+                                    <span className="text-xs text-muted-foreground">
                                       +{pb.tags.length - 3}
                                     </span>
                                   ) : null}
@@ -868,11 +850,11 @@ function AdminPlaybooksPage() {
                           {/* Product & Category */}
                           <td className="p-4 whitespace-nowrap">
                             <div className="space-y-1">
-                              <span className="px-2 py-0.5 rounded-full bg-accent/15 text-accent font-semibold text-[11px] border border-accent/20 block w-fit">
+                              <span className="px-2 py-0.5 rounded-md bg-accent-subtle text-accent font-semibold text-xs block w-fit">
                                 {pb.product || pb.category}
                               </span>
                               {pb.subcategory && pb.subcategory !== pb.product ? (
-                                <span className="text-[10px] text-muted-foreground block pl-1">
+                                <span className="text-xs text-muted-foreground block pl-1">
                                   ↳ {pb.subcategory}
                                 </span>
                               ) : null}
@@ -882,7 +864,7 @@ function AdminPlaybooksPage() {
                           {/* Status */}
                           <td className="p-4 whitespace-nowrap">
                             <span
-                              className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${statusClass}`}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${statusClass}`}
                             >
                               {pb.status}
                             </span>
@@ -899,13 +881,13 @@ function AdminPlaybooksPage() {
                               {pb.assigned_groups.map((g) => (
                                 <span
                                   key={g.id}
-                                  className="px-2 py-0.5 rounded-full bg-accent/10 text-accent text-[10px] font-semibold border border-accent/20"
+                                  className="px-2 py-0.5 rounded-md bg-accent-subtle text-accent text-xs font-semibold"
                                 >
                                   {g.name}
                                 </span>
                               ))}
                               {pb.assigned_groups.length === 0 ? (
-                                <span className="text-[11px] text-muted-foreground italic">None</span>
+                                <span className="text-xs text-muted-foreground">None</span>
                               ) : null}
                             </div>
                           </td>
@@ -914,7 +896,7 @@ function AdminPlaybooksPage() {
                           <td className="p-4 whitespace-nowrap">
                             <div className="space-y-1">
                               <span
-                                className={`text-[11px] font-medium block ${isOverdue ? "text-amber-400 font-bold" : "text-foreground"
+                                className={`text-xs font-medium block ${isOverdue ? "text-warning font-semibold" : "text-foreground"
                                   }`}
                               >
                                 {pb.last_reviewed_at
@@ -923,11 +905,11 @@ function AdminPlaybooksPage() {
                               </span>
 
                               {isOverdue ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                  <AlertTriangle className="h-2.5 w-2.5" /> 6+ Months Overdue
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-xs font-semibold bg-warning-subtle text-warning">
+                                  <AlertTriangle className="h-2.5 w-2.5" /> 6+ Months overdue
                                 </span>
                               ) : (
-                                <span className="text-[10px] text-muted-foreground">
+                                <span className="text-xs text-muted-foreground">
                                   {pb.months_since_review > 0
                                     ? `${pb.months_since_review} mo ago`
                                     : "Recently reviewed"}
@@ -945,9 +927,9 @@ function AdminPlaybooksPage() {
                                 variant="outline"
                                 onClick={() => handleMarkReviewed(pb)}
                                 title="Mark as Reviewed today"
-                                className="h-8 px-2 text-[11px] border-border hover:bg-surface-2 text-muted-foreground hover:text-emerald-400 cursor-pointer"
+                                className="h-8 px-2 text-xs border-border hover:bg-surface-2 text-muted-foreground hover:text-success cursor-pointer"
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+                                <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-success" />
                                 <span>Reviewed</span>
                               </Button>
 
@@ -956,8 +938,8 @@ function AdminPlaybooksPage() {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleOpenAckReport(pb)}
-                                title="View Agent Acknowledgment Compliance"
-                                className="h-8 px-2 text-[11px] text-muted-foreground hover:text-accent cursor-pointer"
+                                title="View agent acknowledgment compliance"
+                                className="h-8 px-2 text-xs text-muted-foreground hover:text-accent cursor-pointer"
                               >
                                 <ShieldCheck className="h-3.5 w-3.5 mr-1" />
                                 <span>Report</span>
@@ -968,7 +950,7 @@ function AdminPlaybooksPage() {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleOpenVersions(pb)}
-                                title="Version History"
+                                title="Version history"
                                 className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
                               >
                                 <History className="h-3.5 w-3.5" />
@@ -979,8 +961,8 @@ function AdminPlaybooksPage() {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleOpenEditLesson(pb)}
-                                title="Edit Playbook"
-                                className="h-8 w-8 p-0 text-muted-foreground hover:text-gold cursor-pointer"
+                                title="Edit playbook"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-accent cursor-pointer"
                               >
                                 <Edit className="h-3.5 w-3.5" />
                               </Button>
@@ -990,8 +972,8 @@ function AdminPlaybooksPage() {
                                 size="sm"
                                 variant="ghost"
                                 onClick={() => handleDeletePlaybook(pb)}
-                                title="Delete Playbook"
-                                className="h-8 w-8 p-0 text-muted-foreground hover:text-rose-400 cursor-pointer"
+                                title="Delete playbook"
+                                className="h-8 w-8 p-0 text-muted-foreground hover:text-danger cursor-pointer"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </Button>
@@ -1027,17 +1009,17 @@ function AdminPlaybooksPage() {
             agentName={(user?.user_metadata as any)?.full_name || user?.email || "Admin"}
           />
 
-          <div className="rounded-2xl border border-border bg-surface-1 overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-border bg-surface-2/60 flex items-center justify-between">
+          <div className="rounded-lg border border-border bg-surface-1 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border bg-surface-2 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-foreground">
-                  Recent Questions Agents Asked AI
+                <h3 className="text-sm font-semibold text-foreground">
+                  Recent questions agents asked AI
                 </h3>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Use this log to see what agents are searching for and spot topics that need new playbooks.
                 </p>
               </div>
-              <Badge variant="outline" className="text-[10px]">
+              <Badge variant="outline" className="text-xs">
                 {aiQueries.length} logged
               </Badge>
             </div>
@@ -1047,18 +1029,18 @@ function AdminPlaybooksPage() {
                 No agent questions logged yet. Try asking a question above!
               </div>
             ) : (
-              <div className="divide-y divide-border/50">
+              <div className="divide-y divide-border">
                 {aiQueries.map((q: any) => (
                   <div key={q.id} className="px-5 py-3.5 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-foreground">&ldquo;{q.question}&rdquo;</p>
-                      <span className="text-[10px] text-muted-foreground shrink-0">
+                      <p className="text-xs font-semibold text-foreground">&ldquo;{q.question}&rdquo;</p>
+                      <span className="text-xs text-muted-foreground shrink-0">
                         {q.agent_name || q.agent_email || "Guest"} •{" "}
                         {new Date(q.created_at).toLocaleString()}
                       </span>
                     </div>
                     {q.answer_summary && (
-                      <p className="text-[11px] text-muted-foreground line-clamp-2">
+                      <p className="text-xs text-muted-foreground line-clamp-2">
                         {q.answer_summary}
                       </p>
                     )}

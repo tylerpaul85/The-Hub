@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { todayKey } from "@/lib/dates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -45,10 +46,11 @@ import {
 } from "@/lib/eos";
 import { HeadlinesSection } from "@/components/headlines-section";
 import { ReclassifyIssueMenu } from "@/components/reclassify-issue-menu";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/eos/l10/$id")({
   component: L10DetailPage,
-  head: () => ({ meta: [{ title: "L10 Meeting — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "L10 meeting — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
@@ -140,23 +142,23 @@ function L10DetailPage() {
           <ChevronLeft className="h-4 w-4" /> Back to meetings
         </Link>
         <div className="mt-2 flex flex-wrap items-center gap-3 justify-between">
-          <h1 className="text-4xl font-serif font-medium tracking-tight">
-            L10 · {format(new Date(meeting.meeting_date + "T00:00:00"), "EEEE, MMMM d, yyyy")}
+          <h1 className="text-2xl font-semibold leading-tight">
+            L10, {format(new Date(meeting.meeting_date + "T00:00:00"), "EEEE, MMMM d, yyyy")}
           </h1>
           <div className="flex items-center gap-2">
             <span
               className={cn(
                 "text-xs px-2 py-1 rounded border",
                 isCompleted
-                  ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                  : "bg-blue-500/15 text-blue-400 border-blue-500/30",
+                  ? "bg-success-subtle text-success border-success-line"
+                  : "bg-info-subtle text-info border-info-line",
               )}
             >
-              {isCompleted ? "Completed · Locked" : "In progress"}
+              {isCompleted ? "Completed · locked" : "In progress"}
             </span>
             {!isCompleted && (
               <Button size="sm" onClick={() => setConfirmComplete(true)}>
-                <CheckCircle2 className="h-4 w-4 mr-1" /> Complete Meeting
+                <CheckCircle2 className="h-4 w-4 mr-1" /> Complete meeting
               </Button>
             )}
             {isCompleted && isAdmin && (
@@ -165,14 +167,14 @@ function L10DetailPage() {
               </Button>
             )}
             {isAdmin && (
-              <Button size="sm" variant="destructive" onClick={() => setConfirmDelete(true)}>
+              <Button size="sm" variant="outline" onClick={() => setConfirmDelete(true)}>
                 <Trash2 className="h-4 w-4 mr-1" /> Delete
               </Button>
             )}
           </div>
         </div>
         {isCompleted && !isAdmin && (
-          <div className="mt-3 text-xs text-muted-foreground border border-border rounded p-3 bg-muted/30">
+          <div className="mt-3 text-xs text-muted-foreground border border-border rounded p-3 bg-muted">
             This meeting has been submitted and is locked. Only admins can make changes. You can
             still mark your to-dos complete.
           </div>
@@ -243,11 +245,11 @@ function L10DetailPage() {
         />
       </Section>
 
-      <Section title="Scorecard Review">
+      <Section title="Scorecard review">
         <ScorecardSection meetingDate={meeting.meeting_date} members={members} />
       </Section>
 
-      <Section title="Rock Review">
+      <Section title="Rock review">
         <RockReviewSection meetingId={id} canEdit={canEdit} members={members} />
       </Section>
 
@@ -261,11 +263,11 @@ function L10DetailPage() {
         />
       </Section>
 
-      <Section title="To-Do Review">
+      <Section title="To-do review">
         <TodosSection meetingId={id} canEdit={canEdit} members={members} />
       </Section>
 
-      <Section title="IDS — Issues">
+      <Section title="IDS — issues">
         <IdsSection
           meetingId={id}
           canEdit={canEdit}
@@ -290,9 +292,9 @@ function L10DetailPage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="bg-card border border-border rounded-xl shadow-sm overflow-hidden mb-6">
-      <div className="px-6 py-4 border-b border-border bg-card/50">
-        <h2 className="text-2xl font-serif font-medium tracking-tight text-foreground">{title}</h2>
+    <section className="bg-card border border-border rounded-lg overflow-hidden mb-6">
+      <div className="px-6 py-4 border-b border-border bg-card">
+        <h2 className="text-lg font-semibold">{title}</h2>
       </div>
       <div className="p-6">{children}</div>
     </section>
@@ -354,7 +356,7 @@ function AttendeesEditor({
     onSave(Array.from(next));
   };
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
       {visible.map((m) => (
         <label key={m.id} className="flex items-center gap-2 text-sm cursor-pointer">
           <Checkbox
@@ -438,7 +440,7 @@ function ScorecardSection({ meetingDate, members }: { meetingDate: string; membe
     return (
       <div className="text-sm text-muted-foreground">
         No measurables defined.{" "}
-        <Link to="/eos/scorecard" className="text-gold underline">
+        <Link to="/eos/scorecard" className="text-accent underline">
           Set them up
         </Link>
         .
@@ -464,7 +466,7 @@ function ScorecardSection({ meetingDate, members }: { meetingDate: string; membe
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
         <div>
-          <span className="text-xs uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Reviewing up to week of{" "}
           </span>
           <span className="font-semibold">{currentWk.rangeLabel}</span>
@@ -477,7 +479,7 @@ function ScorecardSection({ meetingDate, members }: { meetingDate: string; membe
       <div className="space-y-5 overflow-x-auto pb-4">
         {groupNames.map((g) => (
           <div key={g} className="min-w-[700px]">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{g}</div>
+            <div className="text-xs text-muted-foreground mb-1">{g}</div>
             <table className="w-full text-sm table-fixed">
               <colgroup>
                 <col className="w-[25%]" />
@@ -521,16 +523,16 @@ function ScorecardSection({ meetingDate, members }: { meetingDate: string; membe
                           const prevActual = entryMap.get(`${m.id}|${prevWk.wk}`);
                           if (hasPrev && actual !== undefined && prevActual !== undefined) {
                             if (actual === prevActual) {
-                              trendArrow = <span className="text-muted-foreground/50 ml-1 text-[10px] inline-block w-[12px] text-center">→</span>;
+                              trendArrow = <span className="text-muted-foreground ml-1 text-xs inline-block w-[12px] text-center">→</span>;
                             } else {
                               const improved = m.goal_direction === "lower_is_better" ? actual < prevActual : actual > prevActual;
-                              trendArrow = <span className={cn("ml-1 text-[10px] inline-block w-[12px] text-center", improved ? "text-emerald-400" : "text-destructive")}>{improved ? "↑" : "↓"}</span>;
+                              trendArrow = <span className={cn("ml-1 text-xs inline-block w-[12px] text-center", improved ? "text-success" : "text-danger")}>{improved ? "↑" : "↓"}</span>;
                             }
                           }
                         }
 
                         if (!trendArrow) {
-                          trendArrow = <span className="ml-1 text-[10px] inline-block w-[12px]"></span>;
+                          trendArrow = <span className="ml-1 text-xs inline-block w-[12px]"></span>;
                         }
 
                         const hitResult = has ? isGoalHit(actual as number, m.weekly_target, m.goal_direction) : null;
@@ -541,10 +543,10 @@ function ScorecardSection({ meetingDate, members }: { meetingDate: string; membe
                           <td
                             key={w.wk}
                             className={cn(
-                              "py-2 pr-2 text-right tabular-nums whitespace-nowrap font-mono text-[13px]",
-                              !has && "text-muted-foreground/40 italic font-normal text-xs",
-                              has && comparable && hit && "text-emerald-400 font-medium",
-                              has && comparable && !hit && "text-destructive font-medium",
+                              "py-2 pr-2 text-right tabular-nums whitespace-nowrap text-sm",
+                              !has && "text-muted-foreground font-normal text-xs",
+                              has && comparable && hit && "text-success font-medium",
+                              has && comparable && !hit && "text-danger font-medium",
                               has && !comparable && "text-foreground font-medium"
                             )}
                           >
@@ -714,7 +716,7 @@ function TodosSection({
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   const carryover = todos.filter((t) => t.meeting_id !== meetingId);
   const thisMeeting = todos.filter((t) => t.meeting_id === meetingId);
@@ -731,7 +733,7 @@ function TodosSection({
           <div className={cn("text-sm", t.completed && "line-through text-muted-foreground")}>
             {t.title}
           </div>
-          <div className={cn("text-xs", overdue ? "text-destructive" : "text-muted-foreground")}>
+          <div className={cn("text-xs", overdue ? "text-danger" : "text-muted-foreground")}>
             {displayName(members.find((m) => m.id === t.owner))} · Due {t.due_date}
             {overdue ? " · overdue" : ""}
             {t.completed ? " · done" : ""}
@@ -744,17 +746,17 @@ function TodosSection({
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+        <div className="text-xs text-muted-foreground mb-2">
           Carried over from previous meetings {carryover.length > 0 && `(${carryover.length})`}
         </div>
         <div className="space-y-2">
           {carryover.length === 0 && (
-            <div className="text-sm text-muted-foreground italic">Nothing to carry over.</div>
+            <div className="text-sm text-muted-foreground">Nothing to carry over.</div>
           )}
           {carryover.map(renderTodo)}
         </div>
         {carryover.length > 0 && (
-          <div className="text-[11px] text-muted-foreground mt-2">
+          <div className="text-xs text-muted-foreground mt-2">
             Tip: check off completed to-dos to clear them from next week's review.
           </div>
         )}
@@ -762,7 +764,7 @@ function TodosSection({
 
       {thisMeeting.length > 0 && (
         <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+          <div className="text-xs text-muted-foreground mb-2">
             New this meeting
           </div>
           <div className="space-y-2">{thisMeeting.map(renderTodo)}</div>
@@ -771,7 +773,7 @@ function TodosSection({
 
       {canEdit && !showAdd && (
         <Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
-          + Add To-Do
+          + Add to-do
         </Button>
       )}
       {canEdit && showAdd && (
@@ -966,11 +968,11 @@ function IdsSection({
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
-          Top Issues to Discuss {prioritized.length > 0 && `(${prioritized.length})`}
+        <div className="text-xs text-muted-foreground mb-2">
+          Top issues to discuss {prioritized.length > 0 && `(${prioritized.length})`}
         </div>
         {prioritized.length === 0 && (
-          <div className="text-sm text-muted-foreground italic">
+          <div className="text-sm text-muted-foreground">
             Star issues below to bring them up to the top.
           </div>
         )}
@@ -998,12 +1000,12 @@ function IdsSection({
       </div>
 
       <div>
-        <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
-          All Open Issues
+        <div className="text-xs text-muted-foreground mb-2">
+          All open issues
         </div>
         <div className="space-y-2">
           {unprioritized.length === 0 && (
-            <div className="text-sm text-muted-foreground italic">No other open issues.</div>
+            <div className="text-sm text-muted-foreground">No other open issues.</div>
           )}
           {unprioritized.map((i) => (
             <IssueRow
@@ -1025,7 +1027,7 @@ function IdsSection({
 
       {!showAdd && (
         <Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
-          <Plus className="h-3.5 w-3.5 mr-1" /> Add Issue
+          <Plus className="h-3.5 w-3.5 mr-1" /> Add issue
         </Button>
       )}
       {showAdd && (
@@ -1136,7 +1138,7 @@ function IssueRow({
   return (
     <div className="border border-border rounded p-3 flex items-start gap-3">
       {rank && (
-        <div className="h-6 w-6 rounded-full bg-gold/20 text-gold text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+        <div className="h-6 w-6 rounded-full bg-surface-2 text-muted-foreground text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">
           {rank}
         </div>
       )}
@@ -1145,11 +1147,11 @@ function IssueRow({
         {issue.description && (
           <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{issue.description}</div>
         )}
-        <div className="text-[10px] text-muted-foreground mt-1">
+        <div className="text-xs text-muted-foreground mt-1">
           from {displayName(members.find((m) => m.id === issue.submitted_by)) ?? "—"} ·{" "}
           {format(new Date(issue.created_at), "MMM d")}
           {issue.status !== "open" && (
-            <span className="ml-2 px-1.5 py-0.5 bg-muted rounded uppercase">{issue.status}</span>
+            <span className="ml-2 px-1.5 py-0.5 bg-muted rounded">{issue.status}</span>
           )}
         </div>
       </button>
@@ -1194,7 +1196,7 @@ function IssueRow({
           <Button
             size="icon"
             variant="ghost"
-            className="h-7 w-7 text-emerald-400 hover:text-emerald-300"
+            className="h-7 w-7 text-success hover:text-success"
             onClick={onResolve}
             title="Mark resolved"
           >
@@ -1205,7 +1207,7 @@ function IssueRow({
           <Button
             size="icon"
             variant="ghost"
-            className="h-7 w-7 text-destructive hover:text-destructive"
+            className="h-7 w-7 text-danger hover:text-danger"
             onClick={onDelete}
             title="Delete issue"
           >
@@ -1398,25 +1400,25 @@ function IssueDetailDialog({
                 {issue.status !== "open" && (
                   <>
                     {" "}
-                    · <span className="uppercase font-semibold">{issue.status}</span>
+                    · <span className="font-semibold">{issue.status}</span>
                   </>
                 )}
               </div>
               {issue.outcome_note && (
-                <div className="text-sm bg-muted/40 p-3 rounded">
-                  <div className="text-xs uppercase text-muted-foreground mb-1">Outcome</div>
+                <div className="text-sm bg-muted p-3 rounded">
+                  <div className="text-xs text-muted-foreground mb-1">Outcome</div>
                   {issue.outcome_note}
                 </div>
               )}
 
               {/* Notes */}
               <div>
-                <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+                <div className="text-xs text-muted-foreground mb-2">
                   Notes
                 </div>
                 <div className="space-y-2">
                   {notes.length === 0 && (
-                    <div className="text-xs text-muted-foreground italic">No notes yet.</div>
+                    <div className="text-xs text-muted-foreground">No notes yet.</div>
                   )}
                   {notes.map((n) => (
                     <div key={n.id} className="border border-border rounded p-2">
@@ -1448,16 +1450,16 @@ function IssueDetailDialog({
               {/* Tasks */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <div className="text-xs uppercase tracking-wide text-muted-foreground">Tasks</div>
+                  <div className="text-xs text-muted-foreground">Tasks</div>
                   {!showTaskForm && (
                     <Button size="sm" variant="outline" onClick={() => setShowTaskForm(true)}>
-                      <Plus className="h-3.5 w-3.5 mr-1" /> New Task
+                      <Plus className="h-3.5 w-3.5 mr-1" /> New task
                     </Button>
                   )}
                 </div>
                 <div className="space-y-1.5">
                   {tasks.length === 0 && !showTaskForm && (
-                    <div className="text-xs text-muted-foreground italic">No tasks yet.</div>
+                    <div className="text-xs text-muted-foreground">No tasks yet.</div>
                   )}
                   {tasks.map((t) => (
                     <div
@@ -1508,7 +1510,7 @@ function IssueDetailDialog({
                         onClick={() => addTask.mutate()}
                         disabled={addTask.isPending}
                       >
-                        Add Task
+                        Add task
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setShowTaskForm(false)}>
                         Cancel
@@ -1523,11 +1525,11 @@ function IssueDetailDialog({
                 <div>
                   {!showActionForm ? (
                     <Button size="sm" variant="outline" onClick={() => setShowActionForm(true)}>
-                      Resolve Issue
+                      Resolve issue
                     </Button>
                   ) : (
                     <div className="border border-border rounded p-3 space-y-2">
-                      <div className="text-xs uppercase tracking-wide text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         Resolve
                       </div>
                       <Select value={action} onValueChange={(v) => setAction(v as any)}>
@@ -1537,7 +1539,7 @@ function IssueDetailDialog({
                         <SelectContent>
                           <SelectItem value="solved">Solved</SelectItem>
                           <SelectItem value="tabled">Table to next meeting</SelectItem>
-                          <SelectItem value="converted">Convert to Rock</SelectItem>
+                          <SelectItem value="converted">Convert to rock</SelectItem>
                         </SelectContent>
                       </Select>
                       <Textarea
@@ -1587,7 +1589,7 @@ function IssueDetailDialog({
                   size="sm"
                   onClick={async () => {
                     if (!issue) return;
-                    if (!confirm(`Delete "${issue.title}"? This cannot be undone.`)) return;
+                    if (!(await confirmAction(`Delete "${issue.title}"? This cannot be undone.`))) return;
                     const { error } = await sb.from("issues").delete().eq("id", issue.id);
                     if (error) {
                       toast.error(error.message);
@@ -1670,12 +1672,12 @@ function ConcludeSection({
   return (
     <div className="space-y-5">
       <div>
-        <div className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
+        <div className="text-xs text-muted-foreground mb-2">
           Attendee ratings (1–10){" "}
           {avg && <span className="text-foreground font-semibold">· Avg {avg}</span>}
         </div>
         {attendees.length === 0 && (
-          <div className="text-sm text-muted-foreground italic">No attendees set.</div>
+          <div className="text-sm text-muted-foreground">No attendees set.</div>
         )}
         <div className="space-y-2">
           {attendees.map((a) => {
@@ -1708,8 +1710,8 @@ function ConcludeSection({
                       className={cn(
                         "h-8 w-8 rounded border text-sm font-medium transition-colors",
                         r?.rating === n
-                          ? "bg-gold text-background border-gold"
-                          : "bg-card border-border hover:bg-accent",
+                          ? "bg-primary text-background border-accent"
+                          : "bg-card border-border hover:bg-primary",
                         !editable && "opacity-50 cursor-not-allowed",
                       )}
                     >
@@ -1724,7 +1726,7 @@ function ConcludeSection({
       </div>
 
       <div>
-        <label className="text-xs uppercase tracking-wide text-muted-foreground">
+        <label className="text-xs text-muted-foreground">
           Closing notes
         </label>
         <Textarea

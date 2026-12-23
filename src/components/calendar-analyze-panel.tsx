@@ -12,10 +12,10 @@ import type { ContentItem } from "@/lib/content";
 type Scope = "week" | "month";
 
 const CATEGORY_CLASS: Record<Recommendation["category"], string> = {
-  Gap: "bg-destructive/20 text-destructive border-destructive/40",
+  Gap: "bg-danger-subtle text-danger border-danger-line",
   Variety: "bg-[oklch(0.6_0.22_300)]/20 text-[oklch(0.8_0.18_300)] border-[oklch(0.6_0.22_300)]/40",
   Timing: "bg-[oklch(0.6_0.18_240)]/20 text-[oklch(0.8_0.18_240)] border-[oklch(0.6_0.18_240)]/40",
-  Opportunity: "bg-gold/20 text-gold border-gold/40",
+  Opportunity: "bg-surface-2 text-text-secondary border-border",
 };
 
 export function CalendarAnalyzePanel({
@@ -104,8 +104,8 @@ export function CalendarAnalyzePanel({
       >
         <SheetHeader className="p-5 border-b border-border">
           <SheetTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-gold" />
-            AI Calendar Analysis
+            <Sparkles className="h-5 w-5 text-muted-foreground" />
+            AI calendar analysis
           </SheetTitle>
         </SheetHeader>
 
@@ -118,18 +118,18 @@ export function CalendarAnalyzePanel({
                 className={cn(
                   "flex-1 px-3 py-1.5 text-xs font-medium rounded transition-colors",
                   scope === s
-                    ? "bg-gold text-gold-foreground"
+                    ? "bg-primary text-gold-foreground"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {s === "week" ? "This Week" : "This Month"}
+                {s === "week" ? "This week" : "This month"}
               </button>
             ))}
           </div>
           <Button
             onClick={run}
             disabled={loading}
-            className="w-full bg-gold text-gold-foreground hover:bg-gold/90"
+            className="w-full bg-primary text-gold-foreground hover:bg-primary-hover"
           >
             {loading ? (
               <>
@@ -146,14 +146,14 @@ export function CalendarAnalyzePanel({
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin text-gold mb-3" />
+              <Loader2 className="h-8 w-8 animate-spin text-accent mb-3" />
               <p className="text-sm">Analyzing your calendar…</p>
             </div>
           )}
 
           {!loading && error && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
-              <div className="flex items-center gap-2 text-destructive font-medium mb-2">
+            <div className="rounded-lg bg-danger-subtle p-4 text-sm">
+              <div className="flex items-center gap-2 text-danger font-medium mb-2">
                 <AlertCircle className="h-4 w-4" /> Analysis failed
               </div>
               <p className="text-muted-foreground mb-3">{error}</p>
@@ -175,19 +175,19 @@ export function CalendarAnalyzePanel({
             recs.map((r, i) => (
               <div
                 key={i}
-                className="rounded-lg border border-border bg-background/60 p-4 space-y-2"
+                className="rounded-lg border border-border bg-background p-4 space-y-2"
               >
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      "text-[10px] font-semibold px-2 py-0.5 rounded border uppercase tracking-wide",
+                      "text-xs font-semibold px-2 py-0.5 rounded border",
                       CATEGORY_CLASS[r.category] ?? "bg-muted border-border",
                     )}
                   >
                     {r.category}
                   </span>
                   {r.suggested_date && (
-                    <span className="text-[10px] text-muted-foreground">{r.suggested_date}</span>
+                    <span className="text-xs text-muted-foreground">{r.suggested_date}</span>
                   )}
                 </div>
                 <h4 className="font-semibold text-sm leading-snug">{r.title}</h4>
@@ -203,7 +203,7 @@ export function CalendarAnalyzePanel({
                       onCreatePost(dt);
                     }}
                   >
-                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Create Post
+                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Create post
                   </Button>
                 )}
               </div>
@@ -217,7 +217,7 @@ export function CalendarAnalyzePanel({
         </div>
 
         {ranAt && (
-          <div className="px-5 py-3 border-t border-border text-[11px] text-muted-foreground text-center">
+          <div className="px-5 py-3 border-t border-border text-xs text-muted-foreground text-center">
             Last analyzed {format(ranAt, "MMM d, yyyy 'at' h:mm a")}
           </div>
         )}

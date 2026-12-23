@@ -30,9 +30,9 @@ export interface HubCardDefinition {
 export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   {
     id: "playbooks-courses",
-    title: "Courses & Playbooks",
-    subtitle: "GHL-style training catalog, assigned playbooks, quizzes & Ask AI search",
-    category: "clients",
+    title: "Courses and playbooks",
+    subtitle: "Training courses, quizzes and answers from Ask AI",
+    category: "requests",
     defaultBadge: "Training & AI",
     actionLabel: "Open Academy",
     icon: BookOpen,
@@ -40,8 +40,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "market-stats",
-    title: "Market Stats",
-    subtitle: "Monthly MLS stats, infographic reports & ready-to-post graphics",
+    title: "Market stats",
+    subtitle: "Monthly MLS numbers and graphics ready to post",
     category: "listings",
     defaultBadge: "Monthly MLS",
     actionLabel: "View Market Stats",
@@ -50,8 +50,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "open-houses",
-    title: "Open House Management",
-    subtitle: "Kiosk sign-ins, printable placards & FUB sync",
+    title: "Open houses",
+    subtitle: "Sign-in kiosk, printable placards and lead follow-up",
     category: "listings",
     defaultBadge: "Check-in Kiosk",
     actionLabel: "Launch Kiosk",
@@ -60,8 +60,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "transaction-management",
-    title: "Transaction Management Hub",
-    subtitle: "Active escrow tracking, milestone checklists & TC coordination",
+    title: "Transaction management",
+    subtitle: "Escrow milestones, checklists and TC contacts",
     category: "listings",
     defaultBadge: "Escrow & TC",
     actionLabel: "Launch Hub",
@@ -70,8 +70,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "vendor-guide",
-    title: "Trusted Vendor Guide",
-    subtitle: "Local home contractors directory & printable PDFs",
+    title: "Vendor guide",
+    subtitle: "Local contractors we trust, with a printable list",
     category: "clients",
     defaultBadge: "Directory",
     actionLabel: "View Directory",
@@ -80,8 +80,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "special-events",
-    title: "Special Events",
-    subtitle: "RSVP for team events & community volunteering",
+    title: "Events",
+    subtitle: "See what's coming up and RSVP",
     category: "requests",
     defaultBadge: "RSVP Calendar",
     actionLabel: "View Events",
@@ -90,8 +90,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "duty-availability",
-    title: "Duty Day Time Off",
-    subtitle: "Submit blackout dates & request duty days off (January rotation)",
+    title: "Duty day time off",
+    subtitle: "Tell us the days you can't take duty",
     category: "requests",
     defaultBadge: "January Scheduling",
     actionLabel: "Request Off",
@@ -100,8 +100,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "marketing-request",
-    title: "Marketing Request",
-    subtitle: "Submit graphics, video edits & flyer jobs",
+    title: "Marketing request",
+    subtitle: "Ask for graphics, flyers or video edits",
     category: "requests",
     defaultBadge: "Production Desk",
     actionLabel: "Submit Request",
@@ -110,8 +110,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "marketing-materials",
-    title: "Marketing Materials",
-    subtitle: "Ready-to-post listing flyers & social kits",
+    title: "Marketing materials",
+    subtitle: "Listing flyers, social kits and brand files",
     category: "listings",
     defaultBadge: "Download Hub",
     actionLabel: "Browse Assets",
@@ -120,8 +120,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "closing-gift",
-    title: "Closing Gift Package",
-    subtitle: "Order client shirts & welcome delivery packages",
+    title: "Closing gift",
+    subtitle: "Order shirts and a gift for a client closing",
     category: "clients",
     defaultBadge: "Client Care",
     actionLabel: "Order Package",
@@ -130,8 +130,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "net-proceeds",
-    title: "Net Proceeds Calculator",
-    subtitle: "Generate instant 3-scenario seller net sheets",
+    title: "Net proceeds calculator",
+    subtitle: "Show a seller what they'll walk away with",
     category: "clients",
     defaultBadge: "Financial Tool",
     actionLabel: "Calculate Net",
@@ -140,8 +140,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "outbound-referral",
-    title: "Outbound Referral Sheet",
-    subtitle: "Submit client referral details directly to our Client Care Specialist",
+    title: "Outbound referral",
+    subtitle: "Send a client to an agent in another market",
     category: "clients",
     defaultBadge: "Client Care",
     actionLabel: "Submit Referral",
@@ -150,8 +150,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "listing-signs",
-    title: "Listing Signs",
-    subtitle: "Check in or check out yard signs & riders",
+    title: "Listing signs",
+    subtitle: "Check yard signs and riders in or out",
     category: "listings",
     defaultBadge: "Inventory Portal",
     actionLabel: "Sign Inventory",
@@ -160,8 +160,8 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   },
   {
     id: "order-swag",
-    title: "Team Swag Store",
-    subtitle: "Shop official MSREG apparel, hats & merchandise",
+    title: "Swag store",
+    subtitle: "Team apparel, hats and gear",
     category: "requests",
     defaultBadge: "Shopify Store",
     actionLabel: "Shop Apparel",
@@ -169,3 +169,37 @@ export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
     href: "https://msregswag.com/",
   },
 ];
+
+/** Splits "/agent-toolbox?tab=events" into the parts the router expects. */
+export function hubCardLink(card: HubCardDefinition): {
+  href?: string;
+  to?: string;
+  search?: Record<string, string>;
+} {
+  if (card.href) return { href: card.href };
+  const [to, query] = (card.to ?? "/agents").split("?");
+  return { to, search: query ? Object.fromEntries(new URLSearchParams(query)) : undefined };
+}
+
+const RECENT_KEY = "msreg-agent-hub-recent";
+
+/** Last few tools opened on this device, newest first. */
+export function recentHubCards(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string").slice(0, 3) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function rememberHubCard(id: string) {
+  try {
+    localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([id, ...recentHubCards().filter((other) => other !== id)].slice(0, 3)),
+    );
+  } catch {
+    /* Private browsing: recents are a convenience, so skip them */
+  }
+}

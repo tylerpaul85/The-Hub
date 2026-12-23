@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { todayKey } from "@/lib/dates";
 import { useState, useMemo, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  Store,
   Plus,
   Search,
   Pencil,
@@ -12,20 +12,8 @@ import {
   Upload,
   CheckCircle2,
   XCircle,
-  AlertCircle,
-  Flag,
-  Globe,
-  Phone,
-  Mail,
-  User,
   Star,
-  Layers,
-  Wrench,
   Loader2,
-  ExternalLink,
-  ChevronRight,
-  ShieldAlert,
-  ArrowUpDown,
   Download,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -47,7 +35,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -84,11 +71,12 @@ import {
   bulkImportVendors,
   reviewVendorRequest,
 } from "@/lib/vendors.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/vendors")({
   component: AdminVendorsPage,
   head: () => ({
-    meta: [{ title: "Vendor Directory Management — MSREG Marketing Hub" }],
+    meta: [{ title: "Vendors — MSREG Hub" }],
   }),
 });
 
@@ -415,23 +403,18 @@ export function AdminVendorsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `MSREG_Vendors_Full_Export_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `MSREG_Vendors_Full_Export_${todayKey()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="space-y-6 pb-20 max-w-7xl mx-auto w-full">
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       {/* Page Header */}
       <PageHeader
         category="Operations & Directory"
-        title="Vendor Directory"
-        description="Maintain verified service vendors across St. Robert/Rolla and Lake of the Ozarks, manage categories, and review agent recommendations."
-        badge={
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-border bg-surface-2 text-foreground">
-            {vendors.length} Verified Vendors
-          </span>
-        }
+        title="Vendors"
+        description="The contractors agents see in the vendor guide."
         actions={
           <div className="flex items-center gap-2">
             <Button
@@ -445,9 +428,9 @@ export function AdminVendorsPage() {
             <Button
               onClick={() => openVendorEditor()}
               size="sm"
-              className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs h-8 shadow-sm"
+              className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs h-8"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Vendor
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add vendor
             </Button>
           </div>
         }
@@ -455,14 +438,14 @@ export function AdminVendorsPage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="w-full sm:w-auto h-10 p-1 bg-surface-2 border border-border/70 rounded-xl flex items-center gap-1">
+        <TabsList className="w-full sm:w-auto h-10 p-1 bg-surface-2 rounded-lg flex items-center gap-1">
           <TabsTrigger value="directory" className="text-xs font-medium rounded-lg">
             Directory ({vendors.length})
           </TabsTrigger>
           <TabsTrigger value="requests" className="text-xs font-medium rounded-lg relative">
-            Review Queue
+            Suggested by agents
             {pendingRequests.length > 0 && (
-              <Badge className="ml-1.5 h-4.5 px-1.5 bg-rose-500 text-white font-bold text-[10px] rounded-full">
+              <Badge className="ml-1.5 h-4.5 px-1.5 bg-danger text-on-status font-semibold text-xs rounded-md">
                 {pendingRequests.length}
               </Badge>
             )}
@@ -471,31 +454,31 @@ export function AdminVendorsPage() {
             Categories ({categories.length})
           </TabsTrigger>
           <TabsTrigger value="import" className="text-xs font-medium rounded-lg">
-            Bulk Import / CSV
+            Import a list
           </TabsTrigger>
         </TabsList>
 
         {/* Tab 1: Directory Table */}
         <TabsContent value="directory" className="space-y-4 mt-6">
           {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-card p-3 rounded-xl border border-border/70 shadow-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div className="relative sm:col-span-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search vendor name, contact, phone, notes..."
-                className="pl-9 h-9 text-xs bg-background"
+                placeholder="Name, contact, phone or notes"
+                className="pl-9 h-9 text-xs"
               />
             </div>
 
             <div>
               <Select value={selectedRegion} onValueChange={setSelectedRegion}>
-                <SelectTrigger className="h-9 text-xs bg-background">
-                  <SelectValue placeholder="All Regions" />
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder="All regions" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Regions</SelectItem>
+                  <SelectItem value="all">All regions</SelectItem>
                   {VENDOR_REGIONS.map((r) => (
                     <SelectItem key={r.key} value={r.key} className="text-xs">
                       {r.shortLabel}
@@ -507,11 +490,11 @@ export function AdminVendorsPage() {
 
             <div>
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="h-9 text-xs bg-background">
-                  <SelectValue placeholder="All Categories" />
+                <SelectTrigger className="h-9 text-xs">
+                  <SelectValue placeholder="All categories" />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
-                  <SelectItem value="all">All Categories</SelectItem>
+                  <SelectItem value="all">All categories</SelectItem>
                   {categories.map((c) => (
                     <SelectItem key={c.id} value={c.id} className="text-xs">
                       {c.name}
@@ -523,14 +506,14 @@ export function AdminVendorsPage() {
           </div>
 
           {/* Vendors Table */}
-          <Card className="overflow-hidden border border-border/70 bg-card rounded-xl shadow-sm">
+          <Card className="overflow-hidden border border-border bg-card rounded-lg">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent bg-muted/10 border-border/70">
-                  <TableHead className="w-[240px] text-xs font-semibold">Vendor / Company</TableHead>
+                <TableRow className="hover:bg-transparent bg-muted border-border">
+                  <TableHead className="w-[240px] text-xs font-semibold">Vendor / company</TableHead>
                   <TableHead className="text-xs font-semibold">Category</TableHead>
                   <TableHead className="text-xs font-semibold">Region</TableHead>
-                  <TableHead className="text-xs font-semibold">Contact & Phone</TableHead>
+                  <TableHead className="text-xs font-semibold">Contact & phone</TableHead>
                   <TableHead className="text-xs font-semibold">Status</TableHead>
                   <TableHead className="text-right text-xs font-semibold">Actions</TableHead>
                 </TableRow>
@@ -539,7 +522,7 @@ export function AdminVendorsPage() {
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
-                      <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-[var(--accent)]" />
+                      <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2 text-accent" />
                       Loading vendor directory…
                     </TableCell>
                   </TableRow>
@@ -551,24 +534,24 @@ export function AdminVendorsPage() {
                   </TableRow>
                 ) : (
                   filteredVendors.map((v) => (
-                    <TableRow key={v.id} className="hover:bg-muted/20 border-border/50 transition-colors">
+                    <TableRow key={v.id} className="hover:bg-muted border-border transition-colors">
                       <TableCell>
                         <div className="font-semibold text-xs text-foreground flex items-center gap-1.5">
                           {v.name}
                           {v.is_preferred && (
-                            <Badge className="bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/30 text-[9px] py-0 px-1 font-semibold">
+                            <Badge className="bg-surface-2 text-text-secondary border-border text-xs py-0 px-1 font-semibold">
                               Preferred
                             </Badge>
                           )}
                         </div>
                         {v.specialty_notes && (
-                          <div className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
+                          <div className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
                             {v.specialty_notes}
                           </div>
                         )}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[10px] border-border/70 bg-surface-2 font-normal">
+                        <Badge variant="outline" className="text-xs border-border bg-surface-2 font-normal">
                           {v.category?.name || "Uncategorized"}
                         </Badge>
                       </TableCell>
@@ -576,11 +559,11 @@ export function AdminVendorsPage() {
                         {getRegionShortLabel(v.region)}
                       </TableCell>
                       <TableCell>
-                        <div className="text-xs font-mono text-foreground font-medium">
+                        <div className="text-xs tabular-nums text-foreground font-medium">
                           {formatPhoneNumber(v.phone)}
                         </div>
                         {v.primary_contact && (
-                          <div className="text-[11px] text-muted-foreground">
+                          <div className="text-xs text-muted-foreground">
                             {v.primary_contact}
                           </div>
                         )}
@@ -589,11 +572,11 @@ export function AdminVendorsPage() {
                         <Badge
                           variant="outline"
                           className={cn(
-                            "text-[10px] capitalize font-medium",
+                            "text-xs capitalize font-medium",
                             v.status === "active"
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                              ? "bg-success-subtle text-success border-success-line"
                               : v.status === "flagged"
-                              ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                              ? "bg-warning-subtle text-warning border-warning-line"
                               : "bg-muted text-muted-foreground border-border",
                           )}
                         >
@@ -614,12 +597,12 @@ export function AdminVendorsPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => {
-                              if (confirm(`Delete vendor "${v.name}"?`)) {
+                            onClick={async () => {
+                              if (await confirmAction(`Delete vendor "${v.name}"?`)) {
                                 deleteVendorMutation.mutate(v.id);
                               }
                             }}
-                            className="h-7 w-7 text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-lg"
+                            className="h-7 w-7 text-danger hover:text-danger hover:bg-danger-subtle rounded-lg"
                             title="Delete vendor"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -637,8 +620,8 @@ export function AdminVendorsPage() {
         {/* Tab 2: Review Queue */}
         <TabsContent value="requests" className="space-y-4 mt-6">
           {pendingRequests.length === 0 ? (
-            <Card className="p-12 text-center text-xs text-muted-foreground border-dashed border-border/70 rounded-xl">
-              <CheckCircle2 className="h-9 w-9 text-emerald-400 mx-auto mb-2 opacity-80" />
+            <Card className="p-12 text-center text-xs text-muted-foreground border-dashed border-border rounded-lg">
+              <CheckCircle2 className="h-9 w-9 text-success mx-auto mb-2 opacity-80" />
               <p className="font-semibold text-sm text-foreground">Review Queue is Clear</p>
               <p className="text-xs mt-1 text-muted-foreground">
                 All agent vendor recommendations and removal requests have been reviewed.
@@ -650,24 +633,24 @@ export function AdminVendorsPage() {
                 const targetCategory = categories.find((c) => c.id === req.category_id);
 
                 return (
-                  <Card key={req.id} className="p-5 border border-border/70 bg-card rounded-xl space-y-4 shadow-sm">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
+                  <Card key={req.id} className="p-5 border border-border bg-card rounded-lg space-y-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3">
                       <div className="flex items-center gap-2.5">
                         <Badge
                           className={cn(
-                            "text-[10px] font-semibold uppercase",
+                            "text-xs font-semibold",
                             req.request_type === "add"
-                              ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                              ? "bg-success-subtle text-success border-success-line"
                               : req.request_type === "remove"
-                              ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                              : "bg-amber-500/15 text-amber-300 border-amber-500/30",
+                              ? "bg-danger-subtle text-danger border-danger-line"
+                              : "bg-warning-subtle text-warning border-warning-line",
                           )}
                         >
                           {req.request_type === "add"
-                            ? "Recommend New Vendor"
+                            ? "Recommend new vendor"
                             : req.request_type === "remove"
-                            ? "Removal Request"
-                            : "Issue Report"}
+                            ? "Removal request"
+                            : "Issue report"}
                         </Badge>
                         <span className="font-semibold text-sm text-foreground">{req.vendor_name}</span>
                       </div>
@@ -678,24 +661,24 @@ export function AdminVendorsPage() {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                      <div className="space-y-2 bg-muted/20 p-3 rounded-lg border border-border/60">
-                        <div className="font-semibold text-[var(--accent)]">Vendor Details Submitted:</div>
+                      <div className="space-y-2 bg-muted p-3 rounded-lg border border-border">
+                        <div className="font-semibold text-accent">Vendor details submitted:</div>
                         <div className="space-y-1 text-muted-foreground">
                           <div>Region: <strong>{getRegionShortLabel(req.region || "")}</strong></div>
                           <div>Category: <strong>{targetCategory?.name || "Not specified"}</strong></div>
                           {req.primary_contact && <div>Contact: {req.primary_contact}</div>}
-                          {req.phone && <div>Phone: <span className="font-mono">{req.phone}</span></div>}
+                          {req.phone && <div>Phone: <span className="tabular-nums">{req.phone}</span></div>}
                           {req.email && <div>Email: {req.email}</div>}
                           {req.website && <div>Website: {req.website}</div>}
                           {req.specialty_notes && <div>Notes: {req.specialty_notes}</div>}
                         </div>
                       </div>
 
-                      <div className="space-y-2 bg-card p-3 rounded-lg border border-border/60 flex flex-col justify-between">
+                      <div className="space-y-2 bg-card p-3 rounded-lg border border-border flex flex-col justify-between">
                         <div className="space-y-2.5">
                           {(() => {
                             const coreValuesMarker = "[Core Values Represented]:";
-                            const hasCoreValues = req.reason.includes(coreValuesMarker);
+                            const hasCoreValues = (req.reason ?? "").includes(coreValuesMarker);
                             let mainReason = req.reason;
                             let coreValuesText = "";
 
@@ -708,10 +691,10 @@ export function AdminVendorsPage() {
                             return (
                               <>
                                 {coreValuesText && (
-                                  <div className="bg-[var(--accent)]/10 border border-[var(--accent)]/30 rounded-md p-2.5 space-y-1">
-                                    <div className="text-[11px] font-bold text-[var(--accent)] uppercase tracking-wider flex items-center gap-1.5">
-                                      <Star className="h-3 w-3 fill-[var(--accent)]" />
-                                      Core Values Represented
+                                  <div className="bg-accent-subtle rounded-md p-2.5 space-y-1">
+                                    <div className="text-xs font-semibold text-accent flex items-center gap-1.5">
+                                      <Star className="h-3 w-3 fill-accent" />
+                                      Core values represented
                                     </div>
                                     <p className="text-xs font-medium text-foreground">
                                       {coreValuesText}
@@ -719,7 +702,7 @@ export function AdminVendorsPage() {
                                   </div>
                                 )}
                                 <div>
-                                  <div className="font-semibold text-muted-foreground">Agent Recommendation / Reason:</div>
+                                  <div className="font-semibold text-muted-foreground">Agent recommendation / reason:</div>
                                   <p className="text-xs text-foreground mt-1 whitespace-pre-wrap leading-relaxed">
                                     "{mainReason}"
                                   </p>
@@ -729,7 +712,7 @@ export function AdminVendorsPage() {
                           })()}
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-3 border-t border-border mt-3">
+                        <div className="flex items-center justify-end gap-2 pt-3 mt-3">
                           <Button
                             variant="destructive"
                             size="sm"
@@ -742,7 +725,7 @@ export function AdminVendorsPage() {
                             disabled={reviewMutation.isPending}
                             className="text-xs h-8"
                           >
-                            <XCircle className="h-3.5 w-3.5 mr-1" /> Deny Request
+                            <XCircle className="h-3.5 w-3.5 mr-1" /> Deny request
                           </Button>
                           <Button
                             size="sm"
@@ -753,14 +736,14 @@ export function AdminVendorsPage() {
                               });
                             }}
                             disabled={reviewMutation.isPending}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs h-8 shadow-sm"
+                            className="bg-success hover:bg-success text-on-status font-medium text-xs h-8"
                           >
                             <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
                             {req.request_type === "add"
-                              ? "Approve & Add to Directory"
+                              ? "Approve & add to directory"
                               : req.request_type === "remove"
-                              ? "Approve Removal"
-                              : "Acknowledge Flag"}
+                              ? "Approve removal"
+                              : "Acknowledge flag"}
                           </Button>
                         </div>
                       </div>
@@ -781,20 +764,20 @@ export function AdminVendorsPage() {
             <Button
               onClick={() => openCategoryEditor()}
               size="sm"
-              className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs h-8 shadow-sm"
+              className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs h-8"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Add Category
+              <Plus className="h-3.5 w-3.5 mr-1" /> Add category
             </Button>
           </div>
 
-          <Card className="overflow-hidden border border-border/70 bg-card rounded-xl shadow-sm">
+          <Card className="overflow-hidden border border-border bg-card rounded-lg">
             <Table>
               <TableHeader>
-                <TableRow className="hover:bg-transparent bg-muted/10 border-border/70">
+                <TableRow className="hover:bg-transparent bg-muted border-border">
                   <TableHead className="w-[80px] text-xs font-semibold">Order</TableHead>
-                  <TableHead className="text-xs font-semibold">Category Name</TableHead>
+                  <TableHead className="text-xs font-semibold">Category name</TableHead>
                   <TableHead className="text-xs font-semibold">Slug</TableHead>
-                  <TableHead className="text-xs font-semibold">Assigned Vendors</TableHead>
+                  <TableHead className="text-xs font-semibold">Assigned vendors</TableHead>
                   <TableHead className="text-right text-xs font-semibold">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -803,14 +786,14 @@ export function AdminVendorsPage() {
                   const assignedCount = vendors.filter((v) => v.category_id === cat.id).length;
 
                   return (
-                    <TableRow key={cat.id} className="hover:bg-muted/20 border-border/50 transition-colors">
-                      <TableCell className="font-mono text-xs text-muted-foreground">{cat.sort_order}</TableCell>
+                    <TableRow key={cat.id} className="hover:bg-muted border-border transition-colors">
+                      <TableCell className="tabular-nums text-xs text-muted-foreground">{cat.sort_order}</TableCell>
                       <TableCell className="font-semibold text-xs text-foreground">{cat.name}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground font-mono">
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {cat.slug}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="text-[10px] border-border/70 bg-surface-2 font-normal">
+                        <Badge variant="outline" className="text-xs border-border bg-surface-2 font-normal">
                           {assignedCount} vendor{assignedCount === 1 ? "" : "s"}
                         </Badge>
                       </TableCell>
@@ -828,12 +811,12 @@ export function AdminVendorsPage() {
                             variant="ghost"
                             size="icon"
                             disabled={assignedCount > 0}
-                            onClick={() => {
-                              if (confirm(`Delete category "${cat.name}"?`)) {
+                            onClick={async () => {
+                              if (await confirmAction(`Delete category "${cat.name}"?`)) {
                                 deleteCategoryMutation.mutate(cat.id);
                               }
                             }}
-                            className="h-7 w-7 text-rose-400 hover:text-rose-300 disabled:opacity-30 rounded-lg"
+                            className="h-7 w-7 text-danger hover:text-danger disabled:opacity-30 rounded-lg"
                             title={assignedCount > 0 ? "Cannot delete category with assigned vendors" : "Delete category"}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -850,11 +833,11 @@ export function AdminVendorsPage() {
 
         {/* Tab 4: Bulk CSV Import */}
         <TabsContent value="import" className="space-y-6 mt-6">
-          <Card className="p-6 border border-border/70 bg-card rounded-xl space-y-4 shadow-sm">
+          <Card className="p-6 border border-border bg-card rounded-lg space-y-4">
             <div>
               <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
-                <Upload className="h-4 w-4 text-[var(--accent)]" />
-                Bulk Import Vendors from CSV
+                <Upload className="h-4 w-4 text-muted-foreground" />
+                Bulk import vendors from CSV
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
                 Upload a structured CSV export to seed or update the entire vendor directory in bulk.
@@ -867,7 +850,7 @@ export function AdminVendorsPage() {
                 type="file"
                 accept=".csv"
                 onChange={handleCsvFileChange}
-                className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[var(--accent)] file:text-white hover:file:opacity-90 cursor-pointer"
+                className="text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-primary file:text-white hover:file:opacity-90 cursor-pointer"
               />
               <Button
                 variant="outline"
@@ -875,30 +858,30 @@ export function AdminVendorsPage() {
                 onClick={downloadSampleCsv}
                 className="text-xs h-8 border-border"
               >
-                <FileDown className="h-3.5 w-3.5 mr-1" /> Download CSV Template
+                <FileDown className="h-3.5 w-3.5 mr-1" /> Download CSV template
               </Button>
             </div>
 
             {parsedImportRows.length > 0 && (
-              <div className="space-y-4 pt-4 border-t border-border/70 animate-in fade-in">
+              <div className="space-y-4 pt-4 animate-in fade-in">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold text-emerald-400">
+                  <div className="text-xs font-semibold text-success">
                     Ready to import {parsedImportRows.length} vendor records
                   </div>
                   <Button
                     onClick={() => bulkImportMutation.mutate(parsedImportRows)}
                     disabled={bulkImportMutation.isPending}
-                    className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs h-8 shadow-sm"
+                    className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs h-8"
                   >
                     {bulkImportMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
-                    Confirm & Import {parsedImportRows.length} Vendors
+                    Confirm & import {parsedImportRows.length} Vendors
                   </Button>
                 </div>
 
-                <div className="max-h-60 overflow-y-auto border border-border/70 rounded-lg">
+                <div className="max-h-60 overflow-y-auto border border-border rounded-lg">
                   <Table>
                     <TableHeader>
-                      <TableRow className="bg-muted/10">
+                      <TableRow className="bg-muted">
                         <TableHead className="text-xs font-semibold">Name</TableHead>
                         <TableHead className="text-xs font-semibold">Category</TableHead>
                         <TableHead className="text-xs font-semibold">Region</TableHead>
@@ -912,7 +895,7 @@ export function AdminVendorsPage() {
                           <TableCell className="font-semibold text-foreground">{r.name}</TableCell>
                           <TableCell>{r.category_name}</TableCell>
                           <TableCell>{r.region}</TableCell>
-                          <TableCell className="font-mono">{r.phone}</TableCell>
+                          <TableCell className="tabular-nums">{r.phone}</TableCell>
                           <TableCell>{r.primary_contact || "—"}</TableCell>
                         </TableRow>
                       ))}
@@ -920,7 +903,7 @@ export function AdminVendorsPage() {
                   </Table>
                 </div>
                 {parsedImportRows.length > 15 && (
-                  <p className="text-[11px] text-muted-foreground italic">
+                  <p className="text-xs text-muted-foreground">
                     Showing first 15 rows of {parsedImportRows.length}...
                   </p>
                 )}
@@ -932,10 +915,10 @@ export function AdminVendorsPage() {
 
       {/* Vendor Edit/Create Dialog */}
       <Dialog open={vendorEditorOpen} onOpenChange={setVendorEditorOpen}>
-        <DialogContent className="max-w-lg bg-card border border-border/80 shadow-xl">
+        <DialogContent className="max-w-lg bg-card border border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-foreground">
-              {editingVendor ? `Edit: ${editingVendor.name}` : "Add New Vendor"}
+              {editingVendor ? `Edit: ${editingVendor.name}` : "Add new vendor"}
             </DialogTitle>
           </DialogHeader>
 
@@ -975,7 +958,7 @@ export function AdminVendorsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Company / Vendor Name *</label>
+              <label className="text-xs font-semibold text-foreground">Company / vendor name *</label>
               <Input
                 value={vName}
                 onChange={(e) => setVName(e.target.value)}
@@ -986,7 +969,7 @@ export function AdminVendorsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Primary Contact Person</label>
+                <label className="text-xs font-semibold text-foreground">Primary contact person</label>
                 <Input
                   value={vContact}
                   onChange={(e) => setVContact(e.target.value)}
@@ -995,7 +978,7 @@ export function AdminVendorsPage() {
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Phone Number *</label>
+                <label className="text-xs font-semibold text-foreground">Phone number *</label>
                 <Input
                   value={vPhone}
                   onChange={(e) => setVPhone(e.target.value)}
@@ -1028,7 +1011,7 @@ export function AdminVendorsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Specialty / Notes</label>
+              <label className="text-xs font-semibold text-foreground">Specialty / notes</label>
               <Textarea
                 value={vNotes}
                 onChange={(e) => setVNotes(e.target.value)}
@@ -1039,23 +1022,23 @@ export function AdminVendorsPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Directory Status</label>
+                <label className="text-xs font-semibold text-foreground">Directory status</label>
                 <Select value={vStatus} onValueChange={(val: any) => setVStatus(val)}>
                   <SelectTrigger className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active (Visible)</SelectItem>
+                    <SelectItem value="active">Active (visible)</SelectItem>
                     <SelectItem value="flagged">Flagged (Issue reported)</SelectItem>
-                    <SelectItem value="archived">Archived (Hidden)</SelectItem>
+                    <SelectItem value="archived">Archived (hidden)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
-              <div className="flex items-center justify-between p-2.5 rounded-lg border border-border/70 mt-3 bg-muted/10">
+              <div className="flex items-center justify-between p-2.5 rounded-lg border border-border mt-3 bg-muted">
                 <div className="space-y-0.5">
-                  <div className="text-xs font-semibold text-foreground">Preferred Vendor</div>
-                  <div className="text-[10px] text-muted-foreground">Highlight in directory</div>
+                  <div className="text-xs font-semibold text-foreground">Preferred vendor</div>
+                  <div className="text-xs text-muted-foreground">Highlight in directory</div>
                 </div>
                 <Switch checked={vIsPreferred} onCheckedChange={setVIsPreferred} />
               </div>
@@ -1093,10 +1076,10 @@ export function AdminVendorsPage() {
                 });
               }}
               disabled={vendorMutation.isPending}
-              className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs shadow-sm"
+              className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs"
             >
               {vendorMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              {editingVendor ? "Save Changes" : "Create Vendor"}
+              {editingVendor ? "Save changes" : "Create vendor"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1104,16 +1087,16 @@ export function AdminVendorsPage() {
 
       {/* Category Edit/Create Dialog */}
       <Dialog open={catEditorOpen} onOpenChange={setCatEditorOpen}>
-        <DialogContent className="max-w-md bg-card border border-border/80 shadow-xl">
+        <DialogContent className="max-w-md bg-card border border-border">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-foreground">
-              {editingCategory ? `Edit: ${editingCategory.name}` : "Add Category"}
+              {editingCategory ? `Edit: ${editingCategory.name}` : "Add category"}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-3 pt-2">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Category Name *</label>
+              <label className="text-xs font-semibold text-foreground">Category name *</label>
               <Input
                 value={cName}
                 onChange={(e) => {
@@ -1128,22 +1111,22 @@ export function AdminVendorsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Slug (URL Key) *</label>
+              <label className="text-xs font-semibold text-foreground">Slug (URL key) *</label>
               <Input
                 value={cSlug}
                 onChange={(e) => setCSlug(e.target.value)}
                 placeholder="e.g. home-inspectors"
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs tabular-nums"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">Sort Order (Lower = First)</label>
+              <label className="text-xs font-semibold text-foreground">Sort order (lower = first)</label>
               <Input
                 type="number"
                 value={cSort}
                 onChange={(e) => setCSort(parseInt(e.target.value, 10) || 0)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs tabular-nums"
               />
             </div>
           </div>
@@ -1169,10 +1152,10 @@ export function AdminVendorsPage() {
                 });
               }}
               disabled={categoryMutation.isPending}
-              className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs shadow-sm"
+              className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs"
             >
               {categoryMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : null}
-              {editingCategory ? "Update Category" : "Add Category"}
+              {editingCategory ? "Update category" : "Add category"}
             </Button>
           </DialogFooter>
         </DialogContent>

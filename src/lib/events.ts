@@ -1,3 +1,5 @@
+import { todayKey } from "@/lib/dates";
+
 export const EVENT_TYPES = [
   "Open House",
   "Broker Tour",
@@ -11,13 +13,13 @@ export const EVENT_TYPES = [
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export const EVENT_TYPE_CLASS: Record<EventType, string> = {
-  "Open House": "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  "Broker Tour": "bg-sky-500/15 text-sky-400 border-sky-500/30",
-  "Client Appreciation": "bg-pink-500/15 text-pink-400 border-pink-500/30",
-  "Team Meeting": "bg-indigo-500/15 text-indigo-400 border-indigo-500/30",
-  "Homebuyer Seminar": "bg-amber-500/15 text-amber-400 border-amber-500/30",
-  "Community Sponsorship": "bg-teal-500/15 text-teal-400 border-teal-500/30",
-  "Holiday Party": "bg-rose-500/15 text-rose-400 border-rose-500/30",
+  "Open House": "bg-success-subtle text-success border-success-line",
+  "Broker Tour": "bg-info-subtle text-info border-info-line",
+  "Client Appreciation": "bg-plum-subtle text-plum border-plum-line",
+  "Team Meeting": "bg-surface-3 text-text-primary border-border",
+  "Homebuyer Seminar": "bg-warning-subtle text-warning border-warning-line",
+  "Community Sponsorship": "bg-accent-subtle text-accent border-accent-line",
+  "Holiday Party": "bg-danger-subtle text-danger border-danger-line",
   Other: "bg-muted text-muted-foreground border-border",
 };
 
@@ -85,5 +87,5 @@ export function addDays(dateStr: string, days: number): string {
 }
 
 export function todayStr(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayKey();
 }

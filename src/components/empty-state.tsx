@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 
 interface EmptyStateProps {
-  icon: any;
+  icon?: ElementType;
   title: string;
   description: string;
   actionLabel?: string;
@@ -27,28 +27,24 @@ export function EmptyState({
   action,
   children,
 }: EmptyStateProps) {
-  const finalLabel = action?.label ?? actionLabel;
-  const finalOnClick = action?.onClick ?? onAction;
-  const finalTo = action?.to ?? actionTo;
+  const label = action?.label ?? actionLabel;
+  const onClick = action?.onClick ?? onAction;
+  const to = action?.to ?? actionTo;
 
   return (
-    <div className="py-12 px-4 rounded-xl border border-dashed border-border bg-surface-1/50 flex flex-col items-center justify-center text-center">
-      <div className="h-10 w-10 rounded-lg bg-surface-2 flex items-center justify-center text-text-muted mb-3 border border-border/40">
-        <Icon className="h-5 w-5" />
-      </div>
-      <h3 className="text-sm font-semibold text-text-primary tracking-tight">{title}</h3>
-      <p className="text-xs text-text-secondary mt-1 max-w-sm leading-relaxed">{description}</p>
-      {finalLabel && (
+    <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
+      {Icon && <Icon className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden />}
+      <h3 className="text-base font-semibold">{title}</h3>
+      <p className="mt-1 max-w-sm text-sm leading-relaxed text-text-secondary">{description}</p>
+      {label && (
         <div className="mt-4">
-          {finalTo ? (
-            <Link to={finalTo as any}>
-              <Button size="sm" className="text-xs h-8">
-                {finalLabel}
-              </Button>
-            </Link>
+          {to ? (
+            <Button asChild size="sm">
+              <Link to={to as any}>{label}</Link>
+            </Button>
           ) : (
-            <Button size="sm" onClick={finalOnClick} className="text-xs h-8">
-              {finalLabel}
+            <Button size="sm" onClick={onClick}>
+              {label}
             </Button>
           )}
         </div>
@@ -57,4 +53,3 @@ export function EmptyState({
     </div>
   );
 }
-

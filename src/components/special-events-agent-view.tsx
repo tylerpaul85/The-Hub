@@ -19,11 +19,21 @@ import {
   Plus,
   Loader2,
   Calendar as CalendarIcon,
-  X,
   Info,
   UserPlus,
 } from "lucide-react";
-import { format, parseISO, isBefore, startOfToday, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isSameMonth, addMonths, subMonths } from "date-fns";
+import {
+  format,
+  parseISO,
+  isBefore,
+  startOfToday,
+  startOfMonth,
+  endOfMonth,
+  eachDayOfInterval,
+  isSameDay,
+  addMonths,
+  subMonths,
+} from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -57,7 +67,6 @@ import {
   SPECIAL_EVENT_TYPE_LABELS,
   SPECIAL_EVENT_TYPE_BADGES,
   formatEventDateTime,
-  formatEventTime,
   buildGoogleCalendarUrl,
   downloadIcsFile,
 } from "@/lib/special-events";
@@ -68,6 +77,7 @@ import {
   togglePublicSpecialEventCommittee,
   createPublicSpecialEventGroup,
 } from "@/lib/toolbox-public.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 const AGENT_NAME_KEY = "msreg-agent-name";
 const AGENT_EMAIL_KEY = "msreg-agent-email";
@@ -291,7 +301,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
   if (isLoading) {
     return (
       <div className="py-16 text-center text-muted-foreground flex flex-col items-center gap-3">
-        <Loader2 className="h-7 w-7 animate-spin text-gold" />
+        <Loader2 className="h-7 w-7 animate-spin text-accent" />
         <p className="text-sm">Loading upcoming events…</p>
       </div>
     );
@@ -300,10 +310,10 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
   if (isError) {
     return (
       <Card className="p-8 text-center border-dashed">
-        <AlertCircle className="h-8 w-8 text-rose-400 mx-auto mb-2" />
+        <AlertCircle className="h-8 w-8 text-danger mx-auto mb-2" />
         <p className="text-sm font-medium">Could not load special events.</p>
         <Button onClick={() => refetch()} variant="outline" size="sm" className="mt-3">
-          Try Again
+          Try again
         </Button>
       </Card>
     );
@@ -312,16 +322,16 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
   return (
     <div className="space-y-6">
       {/* Agent Quick Profile Bar */}
-      <div className="rounded-xl border border-gold/30 bg-card/60 p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+      <div className="rounded-lg border border-border bg-card p-3 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-full bg-gold/15 text-gold flex items-center justify-center font-semibold text-sm shrink-0">
+          <div className="h-9 w-9 rounded-full bg-surface-2 text-muted-foreground flex items-center justify-center font-semibold text-sm shrink-0">
             {agentName ? agentName.charAt(0).toUpperCase() : <Users className="h-4 w-4" />}
           </div>
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">RSVPing as:</div>
-            <div className="text-sm font-semibold truncate text-white">
-              {agentName ? agentName : "Agent Name Not Set"}{" "}
-              <span className="text-xs text-gold/80 font-normal">
+            <div className="text-sm font-semibold truncate text-foreground">
+              {agentName ? agentName : "Agent name not set"}{" "}
+              <span className="text-xs text-accent font-normal">
                 {agentEmail ? `(${agentEmail})` : "— Enter your details when RSVPing"}
               </span>
             </div>
@@ -331,20 +341,20 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
           variant="ghost"
           size="sm"
           onClick={() => setIsEditingAgentProfile(!isEditingAgentProfile)}
-          className="text-xs text-gold hover:text-gold/90 h-8 self-end sm:self-center"
+          className="text-xs text-accent hover:text-accent h-8 self-end sm:self-center"
         >
-          {isEditingAgentProfile ? "Done" : "Update Profile Info"}
+          {isEditingAgentProfile ? "Done" : "Update profile info"}
         </Button>
       </div>
 
       {isEditingAgentProfile && (
-        <Card className="p-4 border-gold/40 bg-card space-y-3 animate-in fade-in slide-in-from-top-2">
-          <h3 className="text-xs uppercase tracking-wider font-semibold text-gold">
-            Saved Agent Info for Fast Sign-ups
+        <Card className="p-4 border-border bg-card space-y-3 animate-in fade-in slide-in-from-top-2">
+          <h3 className="text-xs font-semibold text-accent">
+            Saved agent info for fast sign-ups
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="text-xs text-muted-foreground">Your Full Name</label>
+              <label className="text-xs text-muted-foreground">Your full name</label>
               <Input
                 value={agentName}
                 onChange={(e) => setAgentName(e.target.value)}
@@ -353,7 +363,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               />
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">Your Agent Email</label>
+              <label className="text-xs text-muted-foreground">Your agent email</label>
               <Input
                 type="email"
                 value={agentEmail}
@@ -366,14 +376,14 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
           <div className="flex justify-end gap-2 pt-1">
             <Button
               size="sm"
-              className="bg-gold text-navy hover:bg-gold/90 text-xs font-semibold h-8"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold h-8"
               onClick={() => {
                 saveAgentProfile(agentName, agentEmail);
                 setIsEditingAgentProfile(false);
                 toast.success("Profile details saved");
               }}
             >
-              Save & Close
+              Save & close
             </Button>
           </div>
         </Card>
@@ -388,7 +398,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search upcoming events by title, description, or location..."
-              className="pl-9 h-11 text-base bg-card"
+              className="pl-9 h-11 text-base"
             />
           </div>
 
@@ -419,15 +429,15 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               size="sm"
               variant={selectedType === "all" ? "default" : "outline"}
               onClick={() => setSelectedType("all")}
-              className={cn("text-xs h-8 rounded-full px-3", selectedType === "all" && "bg-gold text-navy font-semibold hover:bg-gold/90")}
+              className={cn("text-xs h-8 rounded-md px-3", selectedType === "all" && "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover")}
             >
-              All Types
+              All types
             </Button>
             <Button
               size="sm"
               variant={selectedType === "internal" ? "default" : "outline"}
               onClick={() => setSelectedType("internal")}
-              className={cn("text-xs h-8 rounded-full px-3", selectedType === "internal" && "bg-gold text-navy font-semibold hover:bg-gold/90")}
+              className={cn("text-xs h-8 rounded-md px-3", selectedType === "internal" && "bg-primary text-primary-foreground font-semibold hover:bg-primary-hover")}
             >
               Internal MSREG
             </Button>
@@ -435,7 +445,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               size="sm"
               variant={selectedType === "community" ? "default" : "outline"}
               onClick={() => setSelectedType("community")}
-              className={cn("text-xs h-8 rounded-full px-3", selectedType === "community" && "bg-emerald-500 text-white font-semibold hover:bg-emerald-600")}
+              className={cn("text-xs h-8 rounded-md px-3", selectedType === "community" && "bg-success text-on-status font-semibold hover:bg-success")}
             >
               Community
             </Button>
@@ -443,13 +453,13 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               size="sm"
               variant={selectedType === "sponsorship" ? "default" : "outline"}
               onClick={() => setSelectedType("sponsorship")}
-              className={cn("text-xs h-8 rounded-full px-3", selectedType === "sponsorship" && "bg-purple-500 text-white font-semibold hover:bg-purple-600")}
+              className={cn("text-xs h-8 rounded-md px-3", selectedType === "sponsorship" && "bg-plum text-on-status font-semibold hover:bg-plum")}
             >
               Sponsorships
             </Button>
           </div>
 
-          <div className="flex items-center gap-1 bg-muted/40 p-0.5 rounded-lg border border-border">
+          <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg border border-border">
             <Button
               size="sm"
               variant={activeTimeFilter === "upcoming" ? "secondary" : "ghost"}
@@ -509,11 +519,11 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
                 capacityBadge = (
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className={cn("font-medium", isFull ? "text-amber-400" : "text-emerald-400")}>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className={cn("font-medium", isFull ? "text-warning" : "text-success")}>
                         {isFull ? (event.enable_waitlist ? "Full (Waitlist Open)" : "Full Capacity") : `${remaining} of ${event.max_capacity} spots left`}
                       </span>
-                      <span className="text-muted-foreground font-mono">{confirmedSignups.length}/{event.max_capacity}</span>
+                      <span className="text-muted-foreground tabular-nums">{confirmedSignups.length}/{event.max_capacity}</span>
                     </div>
                     <Progress value={percent} className="h-1.5 bg-muted" />
                   </div>
@@ -522,9 +532,9 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 const maxPerGroup = event.max_per_group || 4;
                 const totalTeamSpots = eventGroups.length * maxPerGroup;
                 capacityBadge = (
-                  <div className="text-[11px] text-muted-foreground flex items-center justify-between">
-                    <span className="text-gold font-medium">
-                      {eventGroups.length} Teams Registered
+                  <div className="text-xs text-muted-foreground flex items-center justify-between">
+                    <span className="text-accent font-medium">
+                      {eventGroups.length} Teams registered
                     </span>
                     <span>{confirmedSignups.length} Players ({maxPerGroup}/team)</span>
                   </div>
@@ -535,8 +545,8 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 <Card
                   key={event.id}
                   className={cn(
-                    "overflow-hidden border border-border bg-card flex flex-col justify-between hover:border-gold/50 transition-all duration-200 shadow-md",
-                    mySignup && "ring-1 ring-gold/40 border-gold/40",
+                    "overflow-hidden border border-border bg-card flex flex-col justify-between hover:border-text-muted transition-colors duration-200",
+                    mySignup && "ring-1 ring-accent border-border",
                   )}
                 >
                   <div>
@@ -549,8 +559,8 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-navy via-card to-background flex items-center justify-center p-4 text-center">
-                          <Sparkles className="h-10 w-10 text-gold/30" />
+                        <div className="w-full h-full bg-surface-1 flex items-center justify-center p-4 text-center">
+                          <Sparkles className="h-10 w-10 text-muted-foreground" />
                         </div>
                       )}
 
@@ -560,23 +570,23 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                           {SPECIAL_EVENT_TYPE_LABELS[event.event_type]}
                         </Badge>
                         {mySignup && (
-                          <Badge className="bg-gold text-navy border-gold font-semibold text-xs flex items-center gap-1 shadow-md">
+                          <Badge className="bg-primary text-primary-foreground border-accent font-semibold text-xs flex items-center gap-1">
                             <CheckCircle2 className="h-3.5 w-3.5" /> You're RSVP'd
                           </Badge>
                         )}
                         {myCommittee && (
-                          <Badge className="bg-purple-900/80 text-purple-200 border-purple-500/40 text-xs flex items-center gap-1 shadow-md">
-                            <Star className="h-3 w-3 fill-purple-300" /> On Committee
+                          <Badge className="bg-plum-subtle text-plum border-plum-line text-xs flex items-center gap-1">
+                            <Star className="h-3 w-3 fill-plum" /> On committee
                           </Badge>
                         )}
                       </div>
 
                       {/* Date Badge in Corner */}
-                      <div className="absolute bottom-3 right-3 bg-black/80 backdrop-blur-md rounded-lg px-2.5 py-1 text-right border border-white/10 shadow-lg">
-                        <div className="text-[10px] uppercase font-bold text-gold">
+                      <div className="absolute bottom-3 right-3 bg-black/80 rounded-lg px-2.5 py-1 text-right border border-border">
+                        <div className="text-xs font-semibold text-accent">
                           {format(parseISO(event.event_date), "MMM")}
                         </div>
-                        <div className="text-base font-bold leading-none text-white">
+                        <div className="text-base font-semibold leading-none text-foreground">
                           {format(parseISO(event.event_date), "d")}
                         </div>
                       </div>
@@ -585,17 +595,17 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                     {/* Card Body */}
                     <div className="p-5 space-y-4">
                       <div>
-                        <h2 className="text-lg font-semibold text-white leading-tight hover:text-gold transition-colors">
+                        <h2 className="text-lg font-semibold text-foreground leading-tight hover:text-accent transition-colors">
                           {event.title}
                         </h2>
                         <div className="mt-2 space-y-1.5 text-xs text-muted-foreground">
                           <div className="flex items-center gap-2">
-                            <Clock className="h-3.5 w-3.5 text-gold shrink-0" />
+                            <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                             <span>{formatEventDateTime(event.event_date, event.start_time, event.end_time)}</span>
                           </div>
                           {event.location && (
                             <div className="flex items-center gap-2">
-                              <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
+                              <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                               <span className="truncate">{event.location}</span>
                             </div>
                           )}
@@ -610,7 +620,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
                       {/* Capacity / Team Status */}
                       {capacityBadge && (
-                        <div className="pt-2 border-t border-border/60">
+                        <div className="pt-2">
                           {capacityBadge}
                         </div>
                       )}
@@ -618,7 +628,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                       {/* Team / Group Breakdown Preview */}
                       {event.capacity_mode === "group" && eventGroups.length > 0 && (
                         <div className="space-y-1.5">
-                          <div className="text-[11px] font-semibold uppercase text-gold/80 flex items-center gap-1">
+                          <div className="text-xs font-semibold text-accent flex items-center gap-1">
                             <Users className="h-3 w-3" /> Teams
                           </div>
                           <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
@@ -633,8 +643,8 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                                   key={g.id}
                                   variant="outline"
                                   className={cn(
-                                    "text-[10px] py-0.5 px-2 border",
-                                    isMyGroup ? "border-gold bg-gold/20 text-gold font-bold" : isGroupFull ? "bg-zinc-900/60 text-zinc-400 border-zinc-700/40" : "bg-card border-border text-foreground",
+                                    "text-xs py-0.5 px-2 border",
+                                    isMyGroup ? "border-accent bg-accent-subtle text-accent font-semibold" : isGroupFull ? "bg-surface-2 text-muted-foreground border-border" : "bg-card border-border text-foreground",
                                   )}
                                 >
                                   {g.name} ({groupCount}/{maxPer}) {isMyGroup ? "★" : ""}
@@ -647,18 +657,18 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
                       {/* Committee Info */}
                       {event.allows_committee && (
-                        <div className="flex items-center justify-between text-xs bg-purple-950/20 border border-purple-500/20 rounded-lg p-2.5">
+                        <div className="flex items-center justify-between text-xs bg-plum-subtle rounded-lg p-2.5">
                           <div className="flex items-center gap-2">
-                            <Star className="h-4 w-4 text-purple-400 shrink-0" />
-                            <span className="text-[11px] text-purple-200">
-                              Event Committee: <strong>{eventCommittee.length}</strong> volunteers
+                            <Star className="h-4 w-4 text-muted-foreground shrink-0" />
+                            <span className="text-xs text-plum">
+                              Event committee: <strong>{eventCommittee.length}</strong> volunteers
                             </span>
                           </div>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openCommitteeModal(event)}
-                            className="text-[11px] text-purple-300 hover:text-purple-100 h-6 px-2 hover:bg-purple-900/40"
+                            className="text-xs text-plum hover:text-plum h-6 px-2 hover:bg-plum-subtle"
                           >
                             {myCommittee ? "Manage" : "Volunteer"}
                           </Button>
@@ -668,13 +678,13 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                   </div>
 
                   {/* Card Footer Actions */}
-                  <div className="p-4 pt-0 border-t border-border/40 mt-3 flex items-center justify-between gap-2 flex-wrap">
+                  <div className="p-4 pt-0 border-t border-border mt-3 flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-1">
                       {/* Calendar Export Dropdown */}
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm" className="h-9 px-2 text-xs text-muted-foreground hover:text-foreground">
-                            <CalendarIcon className="h-3.5 w-3.5 mr-1" /> Add to Cal
+                            <CalendarIcon className="h-3.5 w-3.5 mr-1" /> Add to cal
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" className="w-48 bg-card border-border">
@@ -685,14 +695,14 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                               rel="noopener noreferrer"
                               className="flex items-center gap-2 cursor-pointer text-xs"
                             >
-                              <ExternalLink className="h-3.5 w-3.5 text-gold" /> Google Calendar
+                              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" /> Google calendar
                             </a>
                           </DropdownMenuItem>
                           <DropdownMenuItem
                             onClick={() => downloadIcsFile(event)}
                             className="flex items-center gap-2 cursor-pointer text-xs"
                           >
-                            <Download className="h-3.5 w-3.5 text-gold" /> Apple / Outlook (.ics)
+                            <Download className="h-3.5 w-3.5 text-muted-foreground" /> Apple / Outlook (.ics)
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -714,12 +724,12 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                         onClick={() => openRsvpModal(event)}
                         size="sm"
                         className={cn(
-                          "h-9 px-4 text-xs font-semibold shadow-sm transition-all",
+                          "h-9 px-4 text-xs font-semibold transition-colors",
                           mySignup
-                            ? "bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                            ? "bg-secondary text-secondary-foreground hover:bg-surface-3"
                             : isFull && !event.enable_waitlist
-                            ? "bg-zinc-800 text-zinc-500 cursor-not-allowed"
-                            : "bg-gold text-navy hover:bg-gold/90 hover:scale-[1.02]",
+                            ? "bg-surface-2 text-muted-foreground cursor-not-allowed"
+                            : "bg-primary text-primary-foreground hover:bg-primary-hover",
                         )}
                         disabled={isFull && !event.enable_waitlist && !mySignup}
                       >
@@ -729,13 +739,13 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                           </>
                         ) : isFull && event.enable_waitlist ? (
                           <>
-                            <Users className="h-3.5 w-3.5 mr-1" /> Join Waitlist
+                            <Users className="h-3.5 w-3.5 mr-1" /> Join waitlist
                           </>
                         ) : isFull ? (
                           "Event Full"
                         ) : (
                           <>
-                            <UserPlus className="h-3.5 w-3.5 mr-1" /> RSVP Now
+                            <UserPlus className="h-3.5 w-3.5 mr-1" /> RSVP now
                           </>
                         )}
                       </Button>
@@ -750,7 +760,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
         /* Calendar Monthly View */
         <Card className="p-4 sm:p-6 border-border bg-card">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base font-semibold text-white">
+            <h2 className="text-base font-semibold text-foreground">
               {format(currentMonth, "MMMM yyyy")}
             </h2>
             <div className="flex items-center gap-1">
@@ -806,16 +816,16 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                   key={day.toISOString()}
                   style={dayColStart ? { gridColumnStart: dayColStart } : undefined}
                   className={cn(
-                    "min-h-[85px] sm:min-h-[110px] p-1.5 rounded-lg border border-border/50 bg-card/50 flex flex-col justify-between transition-colors",
-                    isToday && "ring-1 ring-gold/60 bg-gold/5",
+                    "min-h-[85px] sm:min-h-[110px] p-1.5 rounded-lg border border-border bg-card flex flex-col justify-between transition-colors",
+                    isToday && "ring-1 ring-accent bg-accent-subtle",
                   )}
                 >
                   <div className="flex items-center justify-between">
-                    <span className={cn("text-xs font-semibold", isToday ? "text-gold" : "text-muted-foreground")}>
+                    <span className={cn("text-xs font-semibold", isToday ? "text-accent" : "text-muted-foreground")}>
                       {format(day, "d")}
                     </span>
                     {dayEvents.length > 0 && (
-                      <span className="h-2 w-2 rounded-full bg-gold" />
+                      <span className="h-2 w-2 rounded-full bg-primary" />
                     )}
                   </div>
 
@@ -825,12 +835,12 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                         key={ev.id}
                         onClick={() => setDetailsEvent(ev)}
                         className={cn(
-                          "w-full text-left text-[10px] font-medium p-1 rounded border truncate block",
+                          "w-full text-left text-xs font-medium p-1 rounded border truncate block",
                           ev.event_type === "internal"
-                            ? "bg-gold/15 text-gold border-gold/30 hover:bg-gold/25"
+                            ? "bg-surface-2 text-text-secondary border-border hover:bg-surface-2"
                             : ev.event_type === "community"
-                            ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                            : "bg-purple-500/15 text-purple-400 border-purple-500/30 hover:bg-purple-500/25",
+                            ? "bg-success-subtle text-success border-success-line hover:bg-success-subtle"
+                            : "bg-plum-subtle text-plum border-plum-line hover:bg-plum-subtle",
                         )}
                       >
                         {ev.title}
@@ -846,9 +856,9 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
       {/* RSVP Dialog */}
       <Dialog open={!!rsvpEvent} onOpenChange={(open) => !open && setRsvpEvent(null)}>
-        <DialogContent className="max-w-lg bg-card border-gold/30">
+        <DialogContent className="max-w-lg bg-card border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-semibold text-white">
+            <DialogTitle className="text-lg font-semibold text-foreground">
               RSVP for {rsvpEvent?.title}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -861,7 +871,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">
-                    Your Name <span className="text-rose-400">*</span>
+                    Your name <span className="text-danger">*</span>
                   </label>
                   <Input
                     value={rsvpName}
@@ -872,7 +882,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-medium text-muted-foreground">
-                    Your Agent Email <span className="text-rose-400">*</span>
+                    Your agent email <span className="text-danger">*</span>
                   </label>
                   <Input
                     type="email"
@@ -886,11 +896,11 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
               {/* Group / Team Selection */}
               {rsvpEvent.capacity_mode === "group" && (
-                <div className="space-y-3 rounded-lg border border-gold/30 bg-card/80 p-3.5">
+                <div className="space-y-3 rounded-lg border border-border bg-card p-3.5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-semibold text-gold">Select Team / Group</div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs font-semibold text-accent">Select team / group</div>
+                      <div className="text-xs text-muted-foreground">
                         Max {rsvpEvent.max_per_group || 4} people per team
                       </div>
                     </div>
@@ -898,9 +908,9 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                       variant="outline"
                       size="sm"
                       onClick={() => setIsCreatingGroup(!isCreatingGroup)}
-                      className="text-xs h-7 border-gold/40 text-gold hover:bg-gold/10"
+                      className="text-xs h-7 border-border hover:bg-surface-2"
                     >
-                      <Plus className="h-3 w-3 mr-1" /> Create New Team
+                      <Plus className="h-3 w-3 mr-1" /> Create new team
                     </Button>
                   </div>
 
@@ -919,7 +929,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                           createGroupMutation.mutate({ eventId: rsvpEvent.id, name: newGroupName.trim() });
                         }}
                         disabled={createGroupMutation.isPending}
-                        className="bg-gold text-navy hover:bg-gold/90 text-xs h-9 font-semibold"
+                        className="bg-primary text-primary-foreground hover:bg-primary-hover text-xs h-9 font-semibold"
                       >
                         {createGroupMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Add"}
                       </Button>
@@ -928,7 +938,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
                   <div className="space-y-1.5 max-h-40 overflow-y-auto pt-1">
                     {groups.filter((g) => g.event_id === rsvpEvent.id).length === 0 ? (
-                      <p className="text-xs text-muted-foreground italic">No teams created yet. Click "Create New Team" above to start one!</p>
+                      <p className="text-xs text-muted-foreground">No teams created yet. Click "Create New Team" above to start one!</p>
                     ) : (
                       groups
                         .filter((g) => g.event_id === rsvpEvent.id)
@@ -945,21 +955,21 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                               disabled={isFull}
                               onClick={() => setRsvpGroupId(grp.id)}
                               className={cn(
-                                "w-full flex items-center justify-between p-2.5 rounded-lg border text-left text-xs transition-all",
+                                "w-full flex items-center justify-between p-2.5 rounded-lg border text-left text-xs transition-colors",
                                 isSelected
-                                  ? "border-gold bg-gold/15 text-gold font-semibold"
+                                  ? "border-accent bg-accent-subtle text-accent font-semibold"
                                   : isFull
-                                  ? "opacity-50 border-border bg-muted/40 cursor-not-allowed"
-                                  : "border-border bg-card hover:border-gold/50",
+                                  ? "opacity-50 border-border bg-muted cursor-not-allowed"
+                                  : "border-border bg-card hover:border-text-muted",
                               )}
                             >
                               <div className="flex items-center gap-2">
-                                <div className={cn("h-3.5 w-3.5 rounded-full border flex items-center justify-center", isSelected ? "border-gold bg-gold text-navy" : "border-muted-foreground")}>
-                                  {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-navy" />}
+                                <div className={cn("h-3.5 w-3.5 rounded-full border flex items-center justify-center", isSelected ? "border-accent bg-primary text-primary-foreground" : "border-muted-foreground")}>
+                                  {isSelected && <div className="h-1.5 w-1.5 rounded-full bg-surface-1" />}
                                 </div>
                                 <span>{grp.name}</span>
                               </div>
-                              <span className={cn("text-[11px]", isFull ? "text-rose-400 font-medium" : "text-muted-foreground")}>
+                              <span className={cn("text-xs", isFull ? "text-danger font-medium" : "text-muted-foreground")}>
                                 {groupMembers.length} / {maxPer} {isFull ? "(Full)" : "spots"}
                               </span>
                             </button>
@@ -972,7 +982,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
               {/* Notes */}
               <div className="space-y-1">
-                <label className="text-xs font-medium text-muted-foreground">Notes / Comments (Optional)</label>
+                <label className="text-xs font-medium text-muted-foreground">Notes / comments (optional)</label>
                 <Textarea
                   value={rsvpNotes}
                   onChange={(e) => setRsvpNotes(e.target.value)}
@@ -988,15 +998,15 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={() => {
-                  if (confirm("Cancel your RSVP for this event?")) {
+                onClick={async () => {
+                  if (await confirmAction("Cancel your RSVP for this event?")) {
                     cancelRsvpMutation.mutate({ eventId: rsvpEvent.id, email: rsvpEmail || agentEmail });
                   }
                 }}
                 disabled={cancelRsvpMutation.isPending}
                 className="text-xs mr-auto"
               >
-                {cancelRsvpMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Cancel My RSVP"}
+                {cancelRsvpMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Cancel my RSVP"}
               </Button>
             )}
 
@@ -1026,7 +1036,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 });
               }}
               disabled={rsvpMutation.isPending}
-              className="bg-gold text-navy hover:bg-gold/90 text-xs font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold"
             >
               {rsvpMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <CheckCircle2 className="h-3.5 w-3.5 mr-1" />}
               Confirm RSVP
@@ -1037,11 +1047,11 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
 
       {/* Committee Volunteering Dialog */}
       <Dialog open={!!committeeEvent} onOpenChange={(open) => !open && setCommitteeEvent(null)}>
-        <DialogContent className="max-w-md bg-card border-purple-500/40">
+        <DialogContent className="max-w-md bg-card border-plum-line">
           <DialogHeader>
-            <DialogTitle className="text-lg font-semibold text-white flex items-center gap-2">
-              <Star className="h-5 w-5 text-purple-400 fill-purple-400" />
-              Join Committee: {committeeEvent?.title}
+            <DialogTitle className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Star className="h-5 w-5 text-muted-foreground fill-plum" />
+              Join committee: {committeeEvent?.title}
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Event committee volunteering is always open and uncapped. Help plan, organize, and execute MSREG events!
@@ -1052,7 +1062,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
             <div className="space-y-4 pt-2">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">Your Name</label>
+                  <label className="text-xs font-medium text-muted-foreground">Your name</label>
                   <Input
                     value={comName}
                     onChange={(e) => setComName(e.target.value)}
@@ -1061,7 +1071,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-muted-foreground">Your Email</label>
+                  <label className="text-xs font-medium text-muted-foreground">Your email</label>
                   <Input
                     type="email"
                     value={comEmail}
@@ -1085,13 +1095,13 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               </div>
 
               {/* Existing Committee Volunteers */}
-              <div className="rounded-lg bg-purple-950/30 border border-purple-500/20 p-3 space-y-2">
-                <div className="text-xs font-semibold text-purple-300">
-                  Current Committee Volunteers ({committee.filter((c) => c.event_id === committeeEvent.id).length})
+              <div className="rounded-lg bg-plum-subtle p-3 space-y-2">
+                <div className="text-xs font-semibold text-plum">
+                  Current committee volunteers ({committee.filter((c) => c.event_id === committeeEvent.id).length})
                 </div>
                 <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                   {committee.filter((c) => c.event_id === committeeEvent.id).map((c) => (
-                    <Badge key={c.id} variant="outline" className="text-[10px] bg-purple-900/30 border-purple-500/30 text-purple-200">
+                    <Badge key={c.id} variant="outline" className="text-xs bg-plum-subtle border-plum-line text-plum">
                       {c.agent_name || c.agent_email || "Volunteer"}
                     </Badge>
                   ))}
@@ -1116,7 +1126,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 disabled={committeeMutation.isPending}
                 className="text-xs mr-auto"
               >
-                Leave Committee
+                Leave committee
               </Button>
             )}
 
@@ -1142,10 +1152,10 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 });
               }}
               disabled={committeeMutation.isPending}
-              className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold"
+              className="bg-plum hover:bg-plum text-on-status text-xs font-semibold"
             >
               {committeeMutation.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" /> : <Star className="h-3.5 w-3.5 mr-1 fill-white" />}
-              Join Committee
+              Join committee
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1160,7 +1170,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 {detailsEvent && SPECIAL_EVENT_TYPE_LABELS[detailsEvent.event_type]}
               </Badge>
             </div>
-            <DialogTitle className="text-xl font-bold text-white">
+            <DialogTitle className="text-xl font-semibold text-foreground">
               {detailsEvent?.title}
             </DialogTitle>
           </DialogHeader>
@@ -1173,24 +1183,24 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted/40 p-3 rounded-lg border border-border text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-muted p-3 rounded-lg border border-border text-xs">
                 <div>
-                  <div className="text-muted-foreground">Date & Time</div>
-                  <div className="font-semibold text-white mt-0.5">
+                  <div className="text-muted-foreground">Date & time</div>
+                  <div className="font-semibold text-foreground mt-0.5">
                     {formatEventDateTime(detailsEvent.event_date, detailsEvent.start_time, detailsEvent.end_time)}
                   </div>
                 </div>
                 {detailsEvent.location && (
                   <div>
                     <div className="text-muted-foreground">Location</div>
-                    <div className="font-semibold text-white mt-0.5">{detailsEvent.location}</div>
+                    <div className="font-semibold text-foreground mt-0.5">{detailsEvent.location}</div>
                   </div>
                 )}
               </div>
 
               {detailsEvent.description && (
                 <div>
-                  <h4 className="text-xs uppercase tracking-wider font-semibold text-gold mb-1">About This Event</h4>
+                  <h4 className="text-xs font-semibold text-accent mb-1">About this event</h4>
                   <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
                     {detailsEvent.description}
                   </p>
@@ -1198,10 +1208,10 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
               )}
 
               {/* Attendees Roster */}
-              <div className="space-y-2 pt-2 border-t border-border">
+              <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs uppercase tracking-wider font-semibold text-gold">
-                    Confirmed Attendees ({signups.filter((s) => s.event_id === detailsEvent.id && s.status === "confirmed").length})
+                  <h4 className="text-xs font-semibold text-accent">
+                    Confirmed attendees ({signups.filter((s) => s.event_id === detailsEvent.id && s.status === "confirmed").length})
                   </h4>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto">
@@ -1212,7 +1222,7 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                       return (
                         <div key={s.id} className="p-2 rounded bg-card border border-border text-xs flex items-center justify-between">
                           <span className="font-medium truncate">{s.agent_name || s.agent_email || "Agent"}</span>
-                          {group && <Badge variant="outline" className="text-[10px]">{group.name}</Badge>}
+                          {group && <Badge variant="outline" className="text-xs">{group.name}</Badge>}
                         </div>
                       );
                     })}
@@ -1238,9 +1248,9 @@ export function SpecialEventsAgentView({ token }: { token: string }) {
                     setDetailsEvent(null);
                     openRsvpModal(detailsEvent);
                   }}
-                  className="bg-gold text-navy hover:bg-gold/90 text-xs font-semibold"
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold"
                 >
-                  RSVP for Event
+                  RSVP for event
                 </Button>
               </>
             )}

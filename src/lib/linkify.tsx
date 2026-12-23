@@ -23,7 +23,7 @@ export function Linkify({
               href={p}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-gold underline underline-offset-2 break-all hover:text-gold/80"
+              className="text-accent underline underline-offset-2 break-all hover:text-accent"
               onClick={(e) => e.stopPropagation()}
             >
               {p}

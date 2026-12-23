@@ -36,7 +36,7 @@ function LiveStatsDiagnostics() {
     <div className="p-6 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">Live Stats — API Diagnostics</h1>
+          <h1 className="text-2xl font-semibold">Live stats — API diagnostics</h1>
           <p className="text-sm text-muted-foreground">
             Test connections to Sisu and Follow Up Boss. Inspect raw responses to confirm available
             fields before designing the TV display.
@@ -56,14 +56,14 @@ function LiveStatsDiagnostics() {
       </div>
 
       {mutation.isError && (
-        <Card className="p-4 border-red-500/40 bg-red-500/5 text-sm">
+        <Card className="p-4 border-danger-line bg-danger-subtle text-sm">
           {(mutation.error as Error)?.message ?? "Diagnostics failed."}
         </Card>
       )}
 
       {data && (
         <div className="space-y-6">
-          <Card className="p-4 text-xs font-mono">
+          <Card className="p-4 text-xs tabular-nums">
             <pre className="whitespace-pre-wrap break-all">
               {JSON.stringify(data.meta, null, 2)}
             </pre>
@@ -86,16 +86,16 @@ function LiveStatsDiagnostics() {
 function Section({ title, results }: { title: string; results: ProbeResult[] }) {
   return (
     <div className="space-y-3">
-      <h2 className="text-lg font-semibold text-gold">{title}</h2>
+      <h2 className="text-lg font-semibold text-accent">{title}</h2>
       <div className="space-y-3">
         {results.map((r, i) => (
           <Card key={i} className="p-4 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="flex items-center gap-2">
                 {r.ok ? (
-                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                  <CheckCircle2 className="h-4 w-4 text-success" />
                 ) : (
-                  <XCircle className="h-4 w-4 text-red-500" />
+                  <XCircle className="h-4 w-4 text-danger" />
                 )}
                 <span className="font-medium">{r.label}</span>
                 {r.status !== null && (
@@ -108,20 +108,20 @@ function Section({ title, results }: { title: string; results: ProbeResult[] }) 
                 )}
               </div>
               {r.url && (
-                <code className="text-[10px] text-muted-foreground break-all">{r.url}</code>
+                <code className="text-xs text-muted-foreground break-all">{r.url}</code>
               )}
             </div>
-            {r.error && <div className="text-xs text-red-400">{r.error}</div>}
+            {r.error && <div className="text-xs text-danger">{r.error}</div>}
             {r.note && (
-              <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded p-2">
+              <div className="text-xs text-warning bg-warning-subtle rounded p-2">
                 ⚠ {r.note}
               </div>
             )}
             {r.contentType && (
-              <div className="text-[10px] text-muted-foreground">content-type: {r.contentType}</div>
+              <div className="text-xs text-muted-foreground">content-type: {r.contentType}</div>
             )}
             {r.data !== undefined && (
-              <pre className="text-[11px] font-mono bg-muted/40 rounded p-3 overflow-auto max-h-80 whitespace-pre-wrap break-all">
+              <pre className="text-xs font-mono bg-muted rounded p-3 overflow-auto max-h-80 whitespace-pre-wrap break-all">
                 {typeof r.data === "string" ? r.data : JSON.stringify(r.data, null, 2)}
               </pre>
             )}

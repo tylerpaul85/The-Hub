@@ -112,13 +112,13 @@ export function getHolidaysForDate(date: Date): Holiday[] {
 }
 
 export const HOLIDAY_TYPE_CLASS: Record<HolidayType, string> = {
-  federal: "bg-gold/20 text-gold border-gold/40",
-  realestate: "bg-teal-500/20 text-teal-300 border-teal-500/40",
-  social: "bg-muted/60 text-muted-foreground border-border",
+  federal: "bg-accent-subtle text-accent border-accent-line",
+  realestate: "bg-success-subtle text-success border-success-line",
+  social: "bg-muted text-muted-foreground border-border",
 };
 
 export const HOLIDAY_TYPE_LABEL: Record<HolidayType, string> = {
   federal: "Federal",
-  realestate: "Real Estate",
+  realestate: "Real estate",
   social: "Social",
 };

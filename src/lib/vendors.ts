@@ -58,7 +58,7 @@ export interface VendorRequest {
 
 export const VENDOR_REGIONS: { key: string; label: string; shortLabel: string }[] = [
   { key: "st_robert_rolla", label: "St. Robert / Rolla Region", shortLabel: "St. Robert / Rolla" },
-  { key: "lake_of_the_ozarks", label: "Lake of the Ozarks Region", shortLabel: "Lake of the Ozarks" },
+  { key: "lake_of_the_ozarks", label: "Lake of the Ozarks region", shortLabel: "Lake of the Ozarks" },
 ];
 
 export const MSREG_CORE_VALUES: string[] = [

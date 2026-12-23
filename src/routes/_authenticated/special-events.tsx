@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,7 +50,6 @@ import {
   endOfMonth,
   eachDayOfInterval,
   isSameDay,
-  isSameMonth,
   addMonths,
   subMonths,
 } from "date-fns";
@@ -75,8 +75,6 @@ import {
   FileSpreadsheet,
   Layers,
   CheckCircle2,
-  AlertCircle,
-  HelpCircle,
   Search,
   Upload,
   UserPlus,
@@ -94,7 +92,6 @@ import type {
 } from "@/lib/special-events";
 import {
   SPECIAL_EVENT_TYPE_LABELS,
-  SPECIAL_EVENT_TYPE_BADGES,
   formatEventDateTime,
   formatEventTime,
   buildGoogleCalendarUrl,
@@ -103,12 +100,13 @@ import {
   exportCommitteeCsv,
 } from "@/lib/special-events";
 import { syncEventToGoogleCalendar } from "@/lib/special-events.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 const sb = supabase as any;
 
 export const Route = createFileRoute("/_authenticated/special-events")({
   component: SpecialEventsPage,
-  head: () => ({ meta: [{ title: "Special Events — MSREG Marketing Hub" }] }),
+  head: () => ({ meta: [{ title: "Events — MSREG Hub" }] }),
 });
 
 export function SpecialEventsPage() {
@@ -304,35 +302,20 @@ export function SpecialEventsPage() {
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       {/* Top Header */}
       <PageHeader
-        title="Special Events"
-        description="Internal celebrations, community outreach, and team tournaments."
+        title="Events"
+        description="Team, community and sponsored events."
         actions={
           <div className="flex items-center gap-2.5 flex-wrap">
-            <Tabs
-              value={activeTab}
-              onValueChange={(v) => setActiveTab(v as any)}
-              className="h-9"
-            >
-              <TabsList className="bg-[var(--surface-2)] p-0.5 border border-[var(--border)] h-9">
-                <TabsTrigger value="upcoming" className="text-xs px-3 font-semibold data-[state=active]:bg-[var(--surface-1)] data-[state=active]:text-[var(--text-primary)]">
-                  Upcoming
-                </TabsTrigger>
-                <TabsTrigger value="past" className="text-xs px-3 font-semibold data-[state=active]:bg-[var(--surface-1)] data-[state=active]:text-[var(--text-primary)]">
-                  Past Events
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-
-            <div className="flex items-center border border-[var(--border)] rounded-lg p-0.5 bg-[var(--surface-2)]">
+            <div className="flex items-center rounded-lg p-0.5 bg-surface-2">
               <button
                 onClick={() => setViewMode("cards")}
                 className={cn(
                   "p-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
                   viewMode === "cards"
-                    ? "bg-[var(--surface-1)] text-[var(--text-primary)] shadow-sm"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                    ? "bg-surface-1 text-text-primary"
+                    : "text-text-muted hover:text-text-primary",
                 )}
-                title="Cards Grid View"
+                title="Cards grid view"
               >
                 <LayoutGrid className="h-4 w-4" />
               </button>
@@ -341,10 +324,10 @@ export function SpecialEventsPage() {
                 className={cn(
                   "p-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer",
                   viewMode === "calendar"
-                    ? "bg-[var(--surface-1)] text-[var(--text-primary)] shadow-sm"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]",
+                    ? "bg-surface-1 text-text-primary"
+                    : "text-text-muted hover:text-text-primary",
                 )}
-                title="Calendar Month View"
+                title="Calendar month view"
               >
                 <CalendarIcon className="h-4 w-4" />
               </button>
@@ -357,9 +340,9 @@ export function SpecialEventsPage() {
                   setEditorOpen(true);
                 }}
                 size="sm"
-                className="bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] font-semibold h-9 text-xs shadow-sm"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold h-9 text-xs"
               >
-                <Plus className="h-4 w-4 mr-1.5" /> New Event
+                <Plus className="h-4 w-4 mr-1.5" /> New event
               </Button>
             )}
           </div>
@@ -368,54 +351,53 @@ export function SpecialEventsPage() {
 
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-          {(
-            [
-              ["all", "All Events"],
-              ["internal", "Internal"],
-              ["community", "Community"],
-              ["sponsorship", "Sponsorship"],
-            ] as const
-          ).map(([val, label]) => (
-            <button
-              key={val}
-              onClick={() => setSelectedType(val)}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-semibold transition-all whitespace-nowrap border cursor-pointer",
-                selectedType === val
-                  ? "bg-[var(--accent)] text-white border-[var(--accent)] shadow-sm"
-                  : "bg-[var(--surface-1)] text-[var(--text-secondary)] border-[var(--border)] hover:bg-[var(--surface-2)] hover:text-[var(--text-primary)]",
-              )}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="flex max-w-full flex-wrap items-center gap-3">
+          <SegmentedControl
+            label="When"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "upcoming", label: "Upcoming" },
+              { value: "past", label: "Past" },
+            ]}
+          />
+          <SegmentedControl
+            label="Kind of event"
+            value={selectedType}
+            onChange={setSelectedType}
+            options={[
+              { value: "all", label: "All" },
+              { value: "internal", label: "Internal" },
+              { value: "community", label: "Community" },
+              { value: "sponsorship", label: "Sponsorship" },
+            ]}
+          />
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" />
+          <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search events or locations…"
-            className="pl-8 text-xs h-9 bg-[var(--surface-1)] border-[var(--border)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus-visible:ring-1 focus-visible:ring-[var(--accent)]"
+            placeholder="Event or place"
+            className="pl-8 text-xs h-9"
           />
         </div>
       </div>
 
       {/* Main Content Area */}
       {loadingEvents ? (
-        <LoadingState message="Loading special events…" minHeight="300px" />
+        <LoadingState message="Loading events…" />
       ) : filteredEvents.length === 0 ? (
         <EmptyState
           icon={CalendarCheck}
           title="No events found"
           description={
             searchQuery
-              ? "No events matching your search query. Try clearing filters."
+              ? "Nothing matches that search."
               : activeTab === "upcoming"
-                ? "There are no upcoming special events scheduled right now. Check back soon!"
-                : "No past events found."
+                ? "Nothing is on the calendar yet."
+                : "Events show up here once they have happened."
           }
           action={
             canManage
@@ -470,8 +452,8 @@ export function SpecialEventsPage() {
                   setEditingEvent(ev);
                   setEditorOpen(true);
                 }}
-                onDeleteEvent={() => {
-                  if (confirm(`Delete event "${ev.title}"?`)) {
+                onDeleteEvent={async () => {
+                  if (await confirmAction(`Delete event "${ev.title}"?`)) {
                     deleteEvent.mutate(ev.id);
                   }
                 }}
@@ -615,18 +597,18 @@ function SpecialEventCard({
   }).length;
 
   return (
-    <div className="bg-[var(--surface-1)] border border-[var(--border)] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl hover:border-[var(--accent)]/50 transition-all flex flex-col group">
+    <div className="bg-surface-1 border border-border rounded-lg overflow-hidden hover:border-text-muted transition-colors flex flex-col group">
       {/* Cover Image Banner */}
-      <div className="relative h-44 w-full bg-gradient-to-br from-[var(--surface-2)] via-[var(--surface-1)] to-[#0C0F17] overflow-hidden flex items-center justify-center">
+      <div className="relative h-44 w-full bg-surface-1 overflow-hidden flex items-center justify-center">
         {event.cover_image_url ? (
           <img
             src={event.cover_image_url}
             alt={event.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="w-full h-full object-cover transition-transform duration-150"
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-[var(--accent)]/10 via-[var(--surface-2)] to-[var(--accent)]/5 p-6 text-center">
-            <Sparkles className="h-10 w-10 text-[var(--accent)]/30" />
+          <div className="w-full h-full flex items-center justify-center bg-surface-1 p-6 text-center">
+            <Sparkles className="h-10 w-10 text-muted-foreground" />
           </div>
         )}
 
@@ -637,12 +619,12 @@ function SpecialEventCard({
         <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
           <Badge
             variant="outline"
-            className={cn("text-[11px] font-semibold tracking-wide backdrop-blur-md shadow-sm border-[var(--border)] bg-[var(--surface-1)]/80 text-[var(--text-primary)]")}
+            className={cn("text-xs font-semibold border-border bg-surface-1 text-text-primary")}
           >
             {SPECIAL_EVENT_TYPE_LABELS[event.event_type]}
           </Badge>
           {event.archived && (
-            <Badge variant="secondary" className="text-[10px] bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
+            <Badge variant="secondary" className="text-xs bg-surface-2 text-text-muted border border-border">
               Archived
             </Badge>
           )}
@@ -656,35 +638,35 @@ function SpecialEventCard({
                 <Button
                   size="icon"
                   variant="ghost"
-                  className="h-8 w-8 rounded-full bg-black/40 hover:bg-black/70 text-white backdrop-blur-md cursor-pointer"
+                  className="h-8 w-8 rounded-full bg-black/40 hover:bg-black/70 text-white cursor-pointer"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-[var(--surface-1)] border-[var(--border)] text-[var(--text-primary)]">
+              <DropdownMenuContent align="end" className="w-48 bg-surface-1 border-border text-text-primary">
                 <DropdownMenuItem onClick={onOpenRoster} className="cursor-pointer">
-                  <Users className="h-4 w-4 mr-2 text-[var(--accent)]" /> Manage Roster
+                  <Users className="h-4 w-4 mr-2 text-muted-foreground" /> Manage roster
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onEditEvent} className="cursor-pointer">
-                  <Pencil className="h-4 w-4 mr-2" /> Edit Details
+                  <Pencil className="h-4 w-4 mr-2" /> Edit details
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={onToggleArchive} className="cursor-pointer">
                   {event.archived ? (
                     <>
-                      <ArchiveRestore className="h-4 w-4 mr-2" /> Restore Event
+                      <ArchiveRestore className="h-4 w-4 mr-2" /> Restore event
                     </>
                   ) : (
                     <>
-                      <Archive className="h-4 w-4 mr-2" /> Archive Event
+                      <Archive className="h-4 w-4 mr-2" /> Archive event
                     </>
                   )}
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-[var(--border)]" />
+                <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
                   onClick={onDeleteEvent}
-                  className="text-rose-400 focus:text-rose-400 cursor-pointer"
+                  className="text-danger focus:text-danger cursor-pointer"
                 >
-                  <Trash2 className="h-4 w-4 mr-2" /> Delete Event
+                  <Trash2 className="h-4 w-4 mr-2" /> Delete event
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -692,9 +674,9 @@ function SpecialEventCard({
         )}
 
         {/* Date / Time Overlay Tag */}
-        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white drop-shadow">
-          <span className="font-bold text-sm truncate text-white flex items-center gap-1.5 font-mono">
-            <CalendarIcon className="h-3.5 w-3.5 text-[var(--accent)] inline" />
+        <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white">
+          <span className="font-semibold text-sm truncate text-white flex items-center gap-1.5 tabular-nums">
+            <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground inline" />
             {format(parseISO(event.event_date), "MMM d, yyyy")}
             {event.start_time && ` · ${formatEventTime(event.start_time)}`}
           </span>
@@ -704,66 +686,66 @@ function SpecialEventCard({
       {/* Card Body */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div className="space-y-2">
-          <h2 className="font-bold text-base sm:text-lg text-[var(--text-primary)] line-clamp-2 group-hover:text-[var(--accent)] transition-colors">
+          <h2 className="font-semibold text-base sm:text-lg text-text-primary line-clamp-2 group-hover:text-accent transition-colors">
             {event.title}
           </h2>
 
           {event.location && (
-            <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-              <MapPin className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+            <div className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
               <span className="truncate">{event.location}</span>
             </div>
           )}
 
           {event.description && (
-            <p className="text-xs text-[var(--text-secondary)] line-clamp-3 leading-relaxed">
+            <p className="text-xs text-text-secondary line-clamp-3 leading-relaxed">
               {event.description}
             </p>
           )}
         </div>
 
         {/* Capacity / Group Details Section */}
-        <div className="pt-3 border-t border-[var(--border)] space-y-2.5">
+        <div className="pt-3 space-y-2.5">
           {event.requires_rsvp ? (
             isCapped ? (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[var(--text-secondary)] font-medium">Attendee Spots</span>
-                  <span className={cn("font-bold font-mono", isFull ? "text-amber-400" : "text-[var(--text-primary)]")}>
+                  <span className="text-text-secondary font-medium">Attendee spots</span>
+                  <span className={cn("font-semibold tabular-nums", isFull ? "text-warning" : "text-text-primary")}>
                     {confirmedSignups.length} of {event.max_capacity} filled
                     {isFull && " (Full)"}
                   </span>
                 </div>
-                <Progress value={capacityPercent} className="h-2 bg-[var(--surface-2)]" />
+                <Progress value={capacityPercent} className="h-2 bg-surface-2" />
                 {waitlistSignups.length > 0 && (
-                  <p className="text-[11px] text-amber-400 font-medium">
+                  <p className="text-xs text-warning font-medium">
                     {waitlistSignups.length} person{waitlistSignups.length === 1 ? "" : "s"} on waitlist
                   </p>
                 )}
               </div>
             ) : isGroupMode ? (
-              <div className="bg-[var(--surface-2)]/60 border border-[var(--border)] rounded-xl p-2.5 space-y-1">
+              <div className="bg-surface-2 rounded-lg p-2.5 space-y-1">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-[var(--text-primary)] flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5 text-[var(--accent)]" />
-                    Team Sign-Up ({maxPerGroup} per group)
+                  <span className="font-semibold text-text-primary flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                    Team sign-up ({maxPerGroup} per group)
                   </span>
-                  <span className="text-[11px] text-[var(--accent)] font-semibold">
+                  <span className="text-xs text-accent font-semibold">
                     {openGroupsCount} open group{openGroupsCount === 1 ? "" : "s"}
                   </span>
                 </div>
-                <p className="text-[11px] text-[var(--text-secondary)]">
+                <p className="text-xs text-text-secondary">
                   {confirmedSignups.length} player{confirmedSignups.length === 1 ? "" : "s"} registered across {groups.length} group{groups.length === 1 ? "" : "s"}
                 </p>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span>{confirmedSignups.length} attendee{confirmedSignups.length === 1 ? "" : "s"} registered (Open RSVP)</span>
+              <div className="flex items-center gap-1.5 text-xs text-text-secondary">
+                <UserCheck className="h-3.5 w-3.5 text-success" />
+                <span>{confirmedSignups.length} attendee{confirmedSignups.length === 1 ? "" : "s"} registered (open RSVP)</span>
               </div>
             )
           ) : (
-            <div className="text-xs text-[var(--text-muted)] italic">
+            <div className="text-xs text-text-muted">
               No RSVP required — open attendance for all agents
             </div>
           )}
@@ -771,10 +753,10 @@ function SpecialEventCard({
           {/* Committee count badge */}
           {event.allows_committee && (
             <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
-                <Star className="h-3 w-3 text-[var(--accent)] fill-current" /> Event Committee:
+              <span className="text-xs text-text-secondary flex items-center gap-1">
+                <Star className="h-3 w-3 text-muted-foreground fill-current" /> Event committee:
               </span>
-              <span className="text-[11px] font-bold text-[var(--accent)]">
+              <span className="text-xs font-semibold text-accent">
                 {committee.length} volunteer{committee.length === 1 ? "" : "s"}
               </span>
             </div>
@@ -782,39 +764,39 @@ function SpecialEventCard({
         </div>
 
         {/* Action Buttons */}
-        <div className="pt-3 border-t border-[var(--border)] flex flex-col gap-2">
+        <div className="pt-3 flex flex-col gap-2">
           {/* Main RSVP Area */}
           {event.requires_rsvp && (
             mySignup ? (
               <div className="flex items-center gap-2">
-                <div className="flex-1 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-1.5 flex items-center justify-between">
+                <div className="flex-1 bg-success-subtle rounded-md px-3 py-1.5 flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span className="text-xs font-bold text-emerald-300">
-                      {mySignup.status === "confirmed" ? "You're Going!" : "On Waitlist"}
+                    <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
+                    <span className="text-xs font-semibold text-success">
+                      {mySignup.status === "confirmed" ? "You're going" : "On waitlist"}
                     </span>
                   </div>
                   {isGroupMode && mySignup.group_id && (
-                    <span className="text-[10px] text-emerald-400/80 max-w-[100px] truncate font-medium">
+                    <span className="text-xs text-success max-w-[100px] truncate font-medium">
                       {groups.find((g) => g.id === mySignup.group_id)?.name}
                     </span>
                   )}
                 </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-8 px-2 text-xs border-[var(--border)] text-[var(--text-secondary)]">
+                    <Button variant="outline" size="sm" className="h-8 px-2 text-xs border-border text-text-secondary">
                       Options
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="bg-[var(--surface-1)] border-[var(--border)] text-[var(--text-primary)]">
+                  <DropdownMenuContent align="end" className="bg-surface-1 border-border text-text-primary">
                     {isGroupMode && (
                       <DropdownMenuItem onClick={onOpenGroupSignup} className="cursor-pointer">
-                        <Layers className="h-3.5 w-3.5 mr-2" /> Change Group
+                        <Layers className="h-3.5 w-3.5 mr-2" /> Change group
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuItem
                       onClick={onCancelSignup}
-                      className="text-rose-400 focus:text-rose-400 cursor-pointer"
+                      className="text-danger focus:text-danger cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-2" /> Cancel RSVP
                     </DropdownMenuItem>
@@ -824,30 +806,30 @@ function SpecialEventCard({
             ) : isGroupMode ? (
               <Button
                 onClick={onOpenGroupSignup}
-                className="w-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] text-xs font-semibold h-9 shadow-sm"
+                className="w-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold h-9"
               >
-                <UserPlus className="h-4 w-4 mr-1.5" /> Join or Create Group
+                <UserPlus className="h-4 w-4 mr-1.5" /> Join or create group
               </Button>
             ) : isCapped && isFull ? (
               event.enable_waitlist ? (
                 <Button
                   onClick={() => onSimpleSignup("waitlist")}
                   variant="outline"
-                  className="w-full border-amber-500/40 text-amber-300 hover:bg-amber-500/10 text-xs font-semibold h-9"
+                  className="w-full border-warning-line text-warning hover:bg-warning-subtle text-xs font-semibold h-9"
                 >
-                  <Clock className="h-4 w-4 mr-1.5" /> Join Waitlist
+                  <Clock className="h-4 w-4 mr-1.5" /> Join waitlist
                 </Button>
               ) : (
-                <Button disabled className="w-full text-xs h-9 bg-[var(--surface-2)] text-[var(--text-muted)] border border-[var(--border)]">
-                  Event Full (Capacity Reached)
+                <Button disabled className="w-full text-xs h-9 bg-surface-2 text-text-muted border border-border">
+                  Event full (capacity reached)
                 </Button>
               )
             ) : (
               <Button
                 onClick={() => onSimpleSignup("confirmed")}
-                className="w-full bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] text-xs font-semibold h-9 shadow-sm"
+                className="w-full bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold h-9"
               >
-                <UserCheck className="h-4 w-4 mr-1.5" /> RSVP — Attend Event
+                <UserCheck className="h-4 w-4 mr-1.5" /> RSVP
               </Button>
             )
           )}
@@ -860,15 +842,15 @@ function SpecialEventCard({
                 variant="outline"
                 size="sm"
                 className={cn(
-                  "flex-1 text-xs h-8 border-[var(--border)] font-medium transition-colors",
+                  "flex-1 text-xs h-8 border-border font-medium transition-colors",
                   onCommittee
-                    ? "bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/40 hover:bg-[var(--accent)]/25"
-                    : "text-[var(--text-secondary)] hover:text-[var(--accent)] hover:border-[var(--accent)]/40",
+                    ? "bg-surface-2 text-text-secondary border-border hover:bg-surface-2"
+                    : "text-text-secondary hover:text-accent hover:border-text-muted",
                 )}
                 title="Volunteer to help plan and organize this event"
               >
                 <Star className={cn("h-3.5 w-3.5 mr-1.5", onCommittee && "fill-current")} />
-                {onCommittee ? "On Committee" : "Join Committee"}
+                {onCommittee ? "On committee" : "Join committee"}
               </Button>
             )}
 
@@ -878,18 +860,18 @@ function SpecialEventCard({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="text-xs h-8 px-2.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] border-[var(--border)]"
-                  title="Add to Calendar"
+                  className="text-xs h-8 px-2.5 text-text-secondary hover:text-text-primary border-border"
+                  title="Add to calendar"
                 >
-                  <CalendarIcon className="h-3.5 w-3.5 mr-1 text-[var(--accent)]" /> Add to Cal
+                  <CalendarIcon className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Add to calendar
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52 bg-[var(--surface-1)] border-[var(--border)] text-[var(--text-primary)]">
+              <DropdownMenuContent align="end" className="w-52 bg-surface-1 border-border text-text-primary">
                 <DropdownMenuItem
                   onClick={() => window.open(buildGoogleCalendarUrl(event), "_blank")}
                   className="cursor-pointer"
                 >
-                  <ExternalLink className="h-3.5 w-3.5 mr-2 text-[var(--accent)]" /> Google Calendar
+                  <ExternalLink className="h-3.5 w-3.5 mr-2 text-muted-foreground" /> Google calendar
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => downloadIcsFile(event)} className="cursor-pointer">
                   <Download className="h-3.5 w-3.5 mr-2" /> Apple / Outlook (.ics)
@@ -902,8 +884,8 @@ function SpecialEventCard({
               variant="ghost"
               size="sm"
               onClick={onOpenRoster}
-              className="text-xs h-8 px-2 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-2)]"
-              title="View Attendee & Committee Roster"
+              className="text-xs h-8 px-2 text-text-muted hover:text-text-primary hover:bg-surface-2"
+              title="View attendee & committee roster"
             >
               <Users className="h-3.5 w-3.5" />
             </Button>
@@ -943,24 +925,24 @@ function SpecialEventsCalendarView({
   const blanks = Array.from({ length: startDay });
 
   return (
-    <div className="bg-[var(--surface-1)] border border-[var(--border)] rounded-2xl p-4 md:p-6 shadow-sm space-y-4">
+    <div className="bg-surface-1 border border-border rounded-lg p-4 md:p-6 space-y-4">
       {/* Month Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-        <h2 className="text-lg font-bold text-[var(--text-primary)]">
+      <div className="flex items-center justify-between pb-3">
+        <h2 className="text-lg font-semibold text-text-primary">
           {format(currentMonth, "MMMM yyyy")}
         </h2>
         <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="icon" onClick={onPrevMonth} className="h-8 w-8 border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--surface-2)] cursor-pointer">
+          <Button variant="outline" size="icon" onClick={onPrevMonth} className="h-8 w-8 border-border text-text-primary hover:bg-surface-2 cursor-pointer">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <Button variant="outline" size="icon" onClick={onNextMonth} className="h-8 w-8 border-[var(--border)] text-[var(--text-primary)] hover:bg-[var(--surface-2)] cursor-pointer">
+          <Button variant="outline" size="icon" onClick={onNextMonth} className="h-8 w-8 border-border text-text-primary hover:bg-surface-2 cursor-pointer">
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
       {/* Weekday Labels */}
-      <div className="grid grid-cols-7 text-center text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] py-1">
+      <div className="grid grid-cols-7 text-center text-xs font-semibold text-text-muted py-1">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
           <div key={day}>{day}</div>
         ))}
@@ -969,7 +951,7 @@ function SpecialEventsCalendarView({
       {/* Days Grid */}
       <div className="grid grid-cols-7 gap-1.5 md:gap-2">
         {blanks.map((_, i) => (
-          <div key={`blank-${i}`} className="min-h-[90px] rounded-xl bg-[var(--surface-2)]/30 border border-transparent" />
+          <div key={`blank-${i}`} className="min-h-[90px] rounded-lg bg-surface-2 border border-transparent" />
         ))}
         {days.map((day) => {
           const dateStr = format(day, "yyyy-MM-dd");
@@ -980,18 +962,18 @@ function SpecialEventsCalendarView({
             <div
               key={dateStr}
               className={cn(
-                "min-h-[90px] rounded-xl border p-2 flex flex-col justify-between transition-colors",
+                "min-h-[90px] rounded-lg border p-2 flex flex-col justify-between transition-colors",
                 isCurrentDay
-                  ? "border-[var(--accent)]/60 bg-[var(--accent)]/5"
-                  : "border-[var(--border)]/70 bg-[var(--surface-1)] hover:border-[var(--accent)]/30",
+                  ? "border-accent-line bg-accent-subtle"
+                  : "border-border bg-surface-1 hover:border-text-muted",
               )}
             >
               <div className="flex items-center justify-between text-xs font-medium mb-1">
-                <span className={cn("px-1.5 py-0.5 rounded-full font-mono text-xs", isCurrentDay ? "bg-[var(--accent)] text-white font-bold" : "text-[var(--text-secondary)]")}>
+                <span className={cn("px-1.5 py-0.5 rounded-md tabular-nums text-xs", isCurrentDay ? "bg-primary text-primary-foreground font-semibold" : "text-text-secondary")}>
                   {format(day, "d")}
                 </span>
                 {dayEvents.length > 0 && (
-                  <span className="text-[10px] text-[var(--text-muted)] font-semibold">
+                  <span className="text-xs text-text-muted font-semibold">
                     {dayEvents.length} event{dayEvents.length === 1 ? "" : "s"}
                   </span>
                 )}
@@ -1006,9 +988,9 @@ function SpecialEventsCalendarView({
                     <button
                       key={ev.id}
                       onClick={() => onSelectEvent(ev)}
-                      className="w-full text-left px-2 py-1 rounded-lg text-[11px] truncate block font-medium bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text-primary)] hover:border-[var(--accent)]/50 transition-all cursor-pointer"
+                      className="w-full text-left px-2 py-1 rounded-lg text-xs truncate block font-medium bg-surface-2 border border-border text-text-primary hover:border-text-muted transition-colors cursor-pointer"
                     >
-                      {isAttending && <span className="text-emerald-400 font-bold mr-1">✓</span>}
+                      {isAttending && <span className="text-success font-semibold mr-1">✓</span>}
                       {ev.title}
                     </button>
                   );
@@ -1116,8 +1098,8 @@ function GroupSignupDialog({
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-gold" />
-            Group Sign-Up: {event.title}
+            <Layers className="h-5 w-5 text-muted-foreground" />
+            Group sign-up: {event.title}
           </DialogTitle>
           <DialogDescription>
             Join an existing open group or create a new team (Max {maxPerGroup} players per group).
@@ -1126,12 +1108,12 @@ function GroupSignupDialog({
 
         {/* Existing Groups List */}
         <div className="space-y-3 py-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Available Groups ({groups.length})
+          <h3 className="text-xs font-semibold text-muted-foreground">
+            Available groups ({groups.length})
           </h3>
 
           {groups.length === 0 ? (
-            <div className="text-center py-6 border border-dashed border-border rounded-xl text-xs text-muted-foreground">
+            <div className="text-center py-6 border border-dashed border-border rounded-lg text-xs text-muted-foreground">
               No groups created yet. Be the first to start a group!
             </div>
           ) : (
@@ -1147,12 +1129,12 @@ function GroupSignupDialog({
                   <div
                     key={g.id}
                     className={cn(
-                      "p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3",
+                      "p-3.5 rounded-lg border transition-colors flex items-center justify-between gap-3",
                       isMyGroup
-                        ? "border-emerald-500/50 bg-emerald-500/5"
+                        ? "border-success-line bg-success-subtle"
                         : isFull
-                          ? "border-border/40 bg-muted/20 opacity-75"
-                          : "border-border bg-card hover:border-gold/40",
+                          ? "border-border bg-muted opacity-75"
+                          : "border-border bg-card hover:border-text-muted",
                     )}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
@@ -1161,17 +1143,17 @@ function GroupSignupDialog({
                         <Badge
                           variant="outline"
                           className={cn(
-                            "text-[10px]",
+                            "text-xs",
                             isFull
                               ? "bg-muted text-muted-foreground"
-                              : "bg-gold/10 text-gold border-gold/30",
+                              : "bg-surface-2 text-text-secondary border-border",
                           )}
                         >
                           {groupMembers.length} / {maxPerGroup} spots
                         </Badge>
                         {isMyGroup && (
-                          <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-400 border-emerald-500/30">
-                            Your Group
+                          <Badge variant="outline" className="text-xs bg-success-subtle text-success border-success-line">
+                            Your group
                           </Badge>
                         )}
                       </div>
@@ -1179,7 +1161,7 @@ function GroupSignupDialog({
                       {/* Members Names List */}
                       <div className="text-xs text-muted-foreground truncate">
                         {groupMembers.length === 0 ? (
-                          <span className="italic">Empty group</span>
+                          <span>Empty group</span>
                         ) : (
                           groupMembers.map((m, idx) => {
                             const p = m.user_id ? profileMap.get(m.user_id) : undefined;
@@ -1212,9 +1194,9 @@ function GroupSignupDialog({
                           size="sm"
                           onClick={() => joinGroup.mutate(g.id)}
                           disabled={joinGroup.isPending}
-                          className="bg-gold text-gold-foreground hover:bg-gold/90 text-xs h-8"
+                          className="bg-primary text-gold-foreground hover:bg-primary-hover text-xs h-8"
                         >
-                          Join Group
+                          Join group
                         </Button>
                       )}
                     </div>
@@ -1226,9 +1208,9 @@ function GroupSignupDialog({
         </div>
 
         {/* Start New Group Section */}
-        <div className="pt-4 border-t border-border space-y-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <Plus className="h-3.5 w-3.5 text-gold" /> Start a New Group
+        <div className="pt-4 space-y-3">
+          <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+            <Plus className="h-3.5 w-3.5 text-muted-foreground" /> Start a new group
           </h3>
           <div className="flex gap-2">
             <Input
@@ -1240,9 +1222,9 @@ function GroupSignupDialog({
             <Button
               onClick={() => createAndJoinGroup.mutate()}
               disabled={!newGroupName.trim() || creating}
-              className="bg-gold text-gold-foreground hover:bg-gold/90 text-xs shrink-0"
+              className="bg-primary text-gold-foreground hover:bg-primary-hover text-xs shrink-0"
             >
-              Create &amp; Join
+              Create &amp; join
             </Button>
           </div>
         </div>
@@ -1364,8 +1346,8 @@ function EventEditorDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-gold" />
-            {event ? "Edit Special Event" : "Create New Special Event"}
+            <Sparkles className="h-5 w-5 text-muted-foreground" />
+            {event ? "Edit special event" : "Create new special event"}
           </DialogTitle>
           <DialogDescription>
             Configure event details, cover image, RSVP rules, and capacity limits.
@@ -1374,10 +1356,10 @@ function EventEditorDialog({
 
         <div className="space-y-4 py-2">
           {/* Title & Category */}
-          <div className="grid sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
-                Event Title *
+              <label className="text-xs font-semibold text-muted-foreground">
+                Event title *
               </label>
               <Input
                 value={title}
@@ -1387,16 +1369,16 @@ function EventEditorDialog({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
-                Event Type
+              <label className="text-xs font-semibold text-muted-foreground">
+                Event type
               </label>
               <Select value={eventType} onValueChange={(v) => setEventType(v as SpecialEventType)}>
                 <SelectTrigger className="text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="internal">Internal Event</SelectItem>
-                  <SelectItem value="community">Community Event</SelectItem>
+                  <SelectItem value="internal">Internal event</SelectItem>
+                  <SelectItem value="community">Community event</SelectItem>
                   <SelectItem value="sponsorship">Sponsorship</SelectItem>
                 </SelectContent>
               </Select>
@@ -1404,10 +1386,10 @@ function EventEditorDialog({
           </div>
 
           {/* Date, Times & Location */}
-          <div className="grid sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
-                Event Date *
+              <label className="text-xs font-semibold text-muted-foreground">
+                Event date *
               </label>
               <Input
                 type="date"
@@ -1417,8 +1399,8 @@ function EventEditorDialog({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
-                Start Time
+              <label className="text-xs font-semibold text-muted-foreground">
+                Start time
               </label>
               <Input
                 type="time"
@@ -1428,8 +1410,8 @@ function EventEditorDialog({
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
-                End Time
+              <label className="text-xs font-semibold text-muted-foreground">
+                End time
               </label>
               <Input
                 type="time"
@@ -1441,8 +1423,8 @@ function EventEditorDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground uppercase">
-              Location / Venue
+            <label className="text-xs font-semibold text-muted-foreground">
+              Location / venue
             </label>
             <Input
               value={location}
@@ -1454,8 +1436,8 @@ function EventEditorDialog({
 
           {/* Description */}
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground uppercase">
-              Event Description &amp; Details
+            <label className="text-xs font-semibold text-muted-foreground">
+              Event description &amp; details
             </label>
             <Textarea
               value={description}
@@ -1467,9 +1449,9 @@ function EventEditorDialog({
           </div>
 
           {/* Cover Photo Upload */}
-          <div className="space-y-2 p-3 bg-muted/20 border border-border rounded-xl">
-            <label className="text-xs font-semibold text-muted-foreground uppercase block">
-              Cover Image / Poster
+          <div className="space-y-2 p-3 bg-muted border border-border rounded-lg">
+            <label className="text-xs font-semibold text-muted-foreground block">
+              Cover image / poster
             </label>
             <div className="flex items-center gap-3">
               {coverImageUrl && (
@@ -1495,16 +1477,16 @@ function EventEditorDialog({
                       disabled={uploadingImage}
                       className="hidden"
                     />
-                    <span className="inline-flex items-center text-xs font-medium text-gold hover:underline">
+                    <span className="inline-flex items-center text-xs font-medium text-accent hover:underline">
                       <Upload className="h-3 w-3 mr-1" />
-                      {uploadingImage ? "Uploading…" : "Upload from Computer"}
+                      {uploadingImage ? "Uploading…" : "Upload from computer"}
                     </span>
                   </label>
                   {coverImageUrl && (
                     <button
                       type="button"
                       onClick={() => setCoverImageUrl("")}
-                      className="text-xs text-destructive hover:underline ml-auto"
+                      className="text-xs text-danger hover:underline ml-auto"
                     >
                       Remove
                     </button>
@@ -1515,10 +1497,10 @@ function EventEditorDialog({
           </div>
 
           {/* RSVP & Committee Toggles */}
-          <div className="grid sm:grid-cols-2 gap-3 pt-2">
-            <div className="p-3 rounded-xl border border-border bg-card space-y-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div className="p-3 rounded-lg border border-border bg-card space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">Requires RSVP / Signup</span>
+                <span className="text-xs font-semibold">Requires RSVP / signup</span>
                 <input
                   type="checkbox"
                   checked={requiresRsvp}
@@ -1526,14 +1508,14 @@ function EventEditorDialog({
                   className="h-4 w-4 accent-gold"
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 When enabled, agents can sign up as attendees.
               </p>
             </div>
 
-            <div className="p-3 rounded-xl border border-border bg-card space-y-2">
+            <div className="p-3 rounded-lg border border-border bg-card space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">Event Committee Opt-In</span>
+                <span className="text-xs font-semibold">Event committee opt-in</span>
                 <input
                   type="checkbox"
                   checked={allowsCommittee}
@@ -1541,7 +1523,7 @@ function EventEditorDialog({
                   className="h-4 w-4 accent-gold"
                 />
               </div>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Allows agents to volunteer to help plan/organize this event.
               </p>
             </div>
@@ -1549,10 +1531,10 @@ function EventEditorDialog({
 
           {/* Capacity Settings (If RSVP required) */}
           {requiresRsvp && (
-            <div className="p-4 rounded-xl border border-border bg-muted/20 space-y-3">
+            <div className="p-4 rounded-lg border border-border bg-muted space-y-3">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-muted-foreground uppercase">
-                  Capacity Mode
+                <label className="text-xs font-semibold text-muted-foreground">
+                  Capacity mode
                 </label>
                 <Select
                   value={capacityMode}
@@ -1562,18 +1544,18 @@ function EventEditorDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">No Capacity Limit (Open)</SelectItem>
-                    <SelectItem value="simple">Simple Total Cap (Seats Limit)</SelectItem>
-                    <SelectItem value="group">Group / Team Cap (Foursomes)</SelectItem>
+                    <SelectItem value="none">No capacity limit (open)</SelectItem>
+                    <SelectItem value="simple">Simple total cap (seats limit)</SelectItem>
+                    <SelectItem value="group">Group / team cap (foursomes)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               {capacityMode === "simple" && (
-                <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-border/50">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground">
-                      Max Total Spots
+                      Max total spots
                     </label>
                     <Input
                       type="number"
@@ -1594,7 +1576,7 @@ function EventEditorDialog({
                       />
                       Enable Waitlist when full
                     </label>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Allows overflow agents to queue up.
                     </p>
                   </div>
@@ -1602,10 +1584,10 @@ function EventEditorDialog({
               )}
 
               {capacityMode === "group" && (
-                <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-border/50">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground">
-                      Max Players Per Group
+                      Max players per group
                     </label>
                     <Input
                       type="number"
@@ -1618,7 +1600,7 @@ function EventEditorDialog({
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-foreground">
-                      Max Number of Groups (Optional)
+                      Max number of groups (optional)
                     </label>
                     <Input
                       type="number"
@@ -1635,13 +1617,13 @@ function EventEditorDialog({
           )}
 
           {/* Google Calendar Sync */}
-          <div className="p-3 rounded-xl border border-border bg-card flex items-center justify-between">
+          <div className="p-3 rounded-lg border border-border bg-card flex items-center justify-between">
             <div className="space-y-0.5">
               <span className="text-xs font-semibold flex items-center gap-1.5">
-                <CalendarIcon className="h-3.5 w-3.5 text-gold" />
-                Google Calendar Auto-Invite Sync
+                <CalendarIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                Google calendar auto-invite sync
               </span>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Sync this event and dispatch Google Calendar invites to confirmed signups.
               </p>
             </div>
@@ -1661,9 +1643,9 @@ function EventEditorDialog({
           <Button
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending || !title.trim()}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
           >
-            {saveMutation.isPending ? "Saving…" : event ? "Save Changes" : "Create Event"}
+            {saveMutation.isPending ? "Saving…" : event ? "Save changes" : "Create event"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1750,8 +1732,8 @@ function EventRosterDialog({
         <DialogHeader>
           <div className="flex items-center justify-between flex-wrap gap-2">
             <DialogTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-gold" />
-              Event Roster: {event.title}
+              <Users className="h-5 w-5 text-muted-foreground" />
+              Event roster: {event.title}
             </DialogTitle>
           </div>
           <DialogDescription>
@@ -1761,13 +1743,13 @@ function EventRosterDialog({
         </DialogHeader>
 
         {/* Tabs & Actions Bar */}
-        <div className="flex items-center justify-between flex-wrap gap-3 pt-2 border-b border-border pb-3">
+        <div className="flex items-center justify-between flex-wrap gap-3 pt-2 pb-3">
           <Tabs
             value={activeTab}
             onValueChange={(v) => setActiveTab(v as any)}
             className="h-8"
           >
-            <TabsList className="bg-muted/50 p-0.5 border border-border">
+            <TabsList className="bg-muted p-0.5 border border-border">
               <TabsTrigger value="attendees" className="text-xs">
                 Attendees ({signups.length})
               </TabsTrigger>
@@ -1786,7 +1768,7 @@ function EventRosterDialog({
                 disabled={signups.length === 0}
                 className="text-xs h-8"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-emerald-400" /> Export Attendees CSV
+                <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-success" /> Export attendees CSV
               </Button>
             ) : (
               <Button
@@ -1796,7 +1778,7 @@ function EventRosterDialog({
                 disabled={committee.length === 0}
                 className="text-xs h-8"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-emerald-400" /> Export Committee CSV
+                <FileSpreadsheet className="h-3.5 w-3.5 mr-1 text-success" /> Export committee CSV
               </Button>
             )}
 
@@ -1806,7 +1788,7 @@ function EventRosterDialog({
                 size="sm"
                 onClick={() => syncGcal.mutate()}
                 disabled={syncGcal.isPending}
-                className="text-xs h-8 border-gold/40 text-gold"
+                className="text-xs h-8 border-border"
                 title="Dispatch Google Calendar invites"
               >
                 <RefreshCw className={cn("h-3.5 w-3.5 mr-1", syncGcal.isPending && "animate-spin")} />
@@ -1821,26 +1803,26 @@ function EventRosterDialog({
           <div className="space-y-4 py-2">
             {/* Quick Stats */}
             <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="p-2.5 rounded-xl border border-border bg-card">
-                <span className="text-muted-foreground block text-[11px]">Confirmed</span>
-                <span className="text-lg font-bold text-emerald-400">{confirmed.length}</span>
+              <div className="p-2.5 rounded-lg border border-border bg-card">
+                <span className="text-muted-foreground block text-xs">Confirmed</span>
+                <span className="text-lg font-semibold text-success">{confirmed.length}</span>
               </div>
-              <div className="p-2.5 rounded-xl border border-border bg-card">
-                <span className="text-muted-foreground block text-[11px]">Waitlist</span>
-                <span className="text-lg font-bold text-amber-400">{waitlist.length}</span>
+              <div className="p-2.5 rounded-lg border border-border bg-card">
+                <span className="text-muted-foreground block text-xs">Waitlist</span>
+                <span className="text-lg font-semibold text-warning">{waitlist.length}</span>
               </div>
-              <div className="p-2.5 rounded-xl border border-border bg-card">
-                <span className="text-muted-foreground block text-[11px]">Groups / Teams</span>
-                <span className="text-lg font-bold text-gold">{groups.length}</span>
+              <div className="p-2.5 rounded-lg border border-border bg-card">
+                <span className="text-muted-foreground block text-xs">Groups / teams</span>
+                <span className="text-lg font-semibold text-accent">{groups.length}</span>
               </div>
             </div>
 
             {signups.length === 0 ? (
-              <div className="text-center py-10 border border-dashed border-border rounded-xl text-xs text-muted-foreground">
+              <div className="text-center py-10 border border-dashed border-border rounded-lg text-xs text-muted-foreground">
                 No signups yet for this event.
               </div>
             ) : (
-              <div className="border border-border rounded-xl overflow-hidden divide-y divide-border">
+              <div className="border border-border rounded-lg overflow-hidden divide-y divide-border">
                 {signups.map((s) => {
                   const p = s.user_id ? profileMap.get(s.user_id) : undefined;
                   const name = p
@@ -1852,35 +1834,35 @@ function EventRosterDialog({
                   return (
                     <div
                       key={s.id}
-                      className="p-3 flex items-center justify-between gap-3 text-xs bg-card/60 hover:bg-muted/30"
+                      className="p-3 flex items-center justify-between gap-3 text-xs bg-card hover:bg-muted"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-semibold text-foreground truncate">{name}</span>
                           {email && (
-                            <span className="text-muted-foreground text-[11px] truncate">
+                            <span className="text-muted-foreground text-xs truncate">
                               {email}
                             </span>
                           )}
                           <Badge
                             variant="outline"
                             className={cn(
-                              "text-[10px]",
+                              "text-xs",
                               s.status === "confirmed"
-                                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                : "bg-amber-500/10 text-amber-400 border-amber-500/30",
+                                ? "bg-success-subtle text-success border-success-line"
+                                : "bg-warning-subtle text-warning border-warning-line",
                             )}
                           >
                             {s.status === "confirmed" ? "Confirmed" : "Waitlist"}
                           </Badge>
                           {groupName && (
-                            <Badge variant="outline" className="text-[10px] bg-gold/10 text-gold border-gold/30">
+                            <Badge variant="outline" className="text-xs bg-surface-2 text-text-secondary border-border">
                               {groupName}
                             </Badge>
                           )}
                         </div>
                         {s.notes && (
-                          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
+                          <p className="text-xs text-muted-foreground mt-0.5 truncate">
                             Note: {s.notes}
                           </p>
                         )}
@@ -1897,20 +1879,20 @@ function EventRosterDialog({
                                 status: s.status === "confirmed" ? "waitlist" : "confirmed",
                               })
                             }
-                            className="h-7 text-[11px] px-2"
+                            className="h-7 text-xs px-2"
                           >
-                            {s.status === "confirmed" ? "Move to Waitlist" : "Confirm"}
+                            {s.status === "confirmed" ? "Move to waitlist" : "Confirm"}
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => {
-                              if (confirm(`Remove ${name} from this event?`)) {
+                            onClick={async () => {
+                              if (await confirmAction(`Remove ${name} from this event?`)) {
                                 removeAttendee.mutate(s.id);
                               }
                             }}
-                            className="h-7 w-7 text-destructive hover:text-destructive"
-                            title="Remove Attendee"
+                            className="h-7 w-7 text-danger hover:text-danger"
+                            title="Remove attendee"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -1928,11 +1910,11 @@ function EventRosterDialog({
         {activeTab === "committee" && (
           <div className="space-y-4 py-2">
             {committee.length === 0 ? (
-              <div className="text-center py-10 border border-dashed border-border rounded-xl text-xs text-muted-foreground">
+              <div className="text-center py-10 border border-dashed border-border rounded-lg text-xs text-muted-foreground">
                 No committee volunteers yet.
               </div>
             ) : (
-              <div className="border border-border rounded-xl overflow-hidden divide-y divide-border">
+              <div className="border border-border rounded-lg overflow-hidden divide-y divide-border">
                 {committee.map((c) => {
                   const p = c.user_id ? profileMap.get(c.user_id) : undefined;
                   const name = p
@@ -1943,18 +1925,18 @@ function EventRosterDialog({
                   return (
                     <div
                       key={c.id}
-                      className="p-3 flex items-center justify-between gap-3 text-xs bg-card/60 hover:bg-muted/30"
+                      className="p-3 flex items-center justify-between gap-3 text-xs bg-card hover:bg-muted"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground">{name}</span>
-                          {email && <span className="text-muted-foreground text-[11px]">{email}</span>}
-                          <Badge variant="outline" className="text-[10px] bg-gold/10 text-gold border-gold/30 flex items-center gap-1">
-                            <Star className="h-2.5 w-2.5 fill-current" /> Committee Member
+                          {email && <span className="text-muted-foreground text-xs">{email}</span>}
+                          <Badge variant="outline" className="text-xs bg-surface-2 text-text-secondary border-border flex items-center gap-1">
+                            <Star className="h-2.5 w-2.5 fill-current" /> Committee member
                           </Badge>
                         </div>
                       </div>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         Joined {format(new Date(c.created_at), "MMM d, yyyy")}
                       </span>
                     </div>

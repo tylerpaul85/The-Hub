@@ -53,10 +53,11 @@ import {
   type ArchiveSort,
 } from "@/lib/archive";
 import { BRANDS, BRAND_STYLES, PLATFORM_CHIP, type Brand } from "@/lib/content";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/archive")({
   component: ArchivePage,
-  head: () => ({ meta: [{ title: "Content Archive — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Content archive — MSREG Hub" }] }),
 });
 
 interface Member {
@@ -224,7 +225,7 @@ function ArchivePage() {
     <div className="p-6 space-y-6 max-w-[1400px] mx-auto">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold">Content Archive</h1>
+          <h1 className="text-2xl font-semibold">Content archive</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Searchable library of every finished asset.
           </p>
@@ -240,7 +241,7 @@ function ArchivePage() {
           </Button>
           <Button
             onClick={() => setUploadOpen(true)}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
           >
             <Plus className="h-4 w-4 mr-1.5" /> Upload
           </Button>
@@ -331,7 +332,7 @@ function ArchivePage() {
       </div>
 
       {filtered.length === 0 && !isLoading ? (
-        <div className="border border-dashed border-border rounded-xl p-16 text-center text-muted-foreground">
+        <div className="border border-dashed border-border rounded-lg p-16 text-center text-muted-foreground">
           {hasFilters
             ? "No assets match your filters."
             : "No assets yet. Upload your first piece to get started."}
@@ -399,14 +400,14 @@ function ArchiveCard({ item, onClick }: { item: ArchiveItem; onClick: () => void
   return (
     <button
       onClick={onClick}
-      className="group text-left bg-card border border-border rounded-lg overflow-hidden hover:border-gold/60 transition-colors"
+      className="group min-w-0 text-left bg-card border border-border rounded-lg overflow-hidden hover:border-text-muted transition-colors"
     >
-      <div className="aspect-square bg-muted/40 relative overflow-hidden flex items-center justify-center">
+      <div className="aspect-square bg-muted relative overflow-hidden flex items-center justify-center">
         {thumb ? (
           <img
             src={thumb}
             alt={item.title}
-            className="h-full w-full object-cover group-hover:scale-105 transition-transform"
+            className="h-full w-full object-cover transition-transform"
             loading="lazy"
           />
         ) : item.drive_url ? (
@@ -416,12 +417,12 @@ function ArchiveCard({ item, onClick }: { item: ArchiveItem; onClick: () => void
         ) : (
           <ImageIcon className="h-10 w-10 text-muted-foreground" />
         )}
-        <Badge className="absolute top-2 left-2 bg-background/90 text-foreground border border-border">
-          {item.content_type}
+        <Badge className="absolute left-2 top-2 max-w-[70%] border border-border bg-background text-foreground">
+          <span className="truncate">{item.content_type}</span>
         </Badge>
         <span
           className={cn(
-            "absolute top-2 right-2 text-[10px] font-bold px-1.5 py-0.5 rounded border",
+            "absolute top-2 right-2 text-xs font-semibold px-1.5 py-0.5 rounded border",
             BRAND_STYLES[(item.brand ?? "PP") as Brand],
           )}
         >
@@ -436,13 +437,13 @@ function ArchiveCard({ item, onClick }: { item: ArchiveItem; onClick: () => void
               <Badge
                 key={p}
                 variant="outline"
-                className={cn("text-[10px] px-1.5 py-0", PLATFORM_CHIP[p])}
+                className={cn("max-w-full text-xs px-1.5 py-0", PLATFORM_CHIP[p])}
               >
-                {p}
+                <span className="truncate">{p}</span>
               </Badge>
             ))}
             {(item.platforms || []).length > 3 && (
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+              <Badge variant="outline" className="text-xs px-1.5 py-0">
                 +{(item.platforms || []).length - 3}
               </Badge>
             )}
@@ -452,7 +453,7 @@ function ArchiveCard({ item, onClick }: { item: ArchiveItem; onClick: () => void
           <span className="truncate">{item.agent_name ?? "—"}</span>
           <span>{format(new Date(item.date_created), "MMM d, yyyy")}</span>
         </div>
-        <div className="text-[10px] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {item.drive_url ? "Google Drive" : formatBytes(item.file_size)}
         </div>
       </div>
@@ -716,7 +717,7 @@ function UploadDialog({
                     "flex items-center gap-2 px-3 py-1.5 border rounded-md text-sm cursor-pointer",
                     form.platforms.includes(p)
                       ? PLATFORM_CHIP[p]
-                      : "border-border hover:bg-accent/40",
+                      : "border-border hover:bg-surface-2",
                   )}
                 >
                   <Checkbox
@@ -741,7 +742,7 @@ function UploadDialog({
                     "px-3 py-1.5 border rounded-md text-sm font-semibold transition-colors",
                     form.brand === b
                       ? BRAND_STYLES[b]
-                      : "border-border text-muted-foreground hover:bg-accent/40",
+                      : "border-border text-muted-foreground hover:bg-surface-2",
                   )}
                 >
                   {b}
@@ -825,7 +826,7 @@ function UploadDialog({
                 className="mt-1.5"
                 value={form.campaign_tag}
                 onChange={(e) => setForm({ ...form, campaign_tag: e.target.value })}
-                placeholder="Spring Open House"
+                placeholder="Spring open house"
               />
             </div>
           </div>
@@ -849,7 +850,7 @@ function UploadDialog({
             <Button
               type="submit"
               disabled={mutation.isPending || uploading}
-              className="bg-gold text-gold-foreground hover:bg-gold/90"
+              className="bg-primary text-gold-foreground hover:bg-primary-hover"
             >
               {uploading
                 ? "Uploading…"
@@ -954,7 +955,7 @@ function DetailDialog({
               <DialogTitle>{item.title}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
-              <div className="bg-muted/30 rounded-lg overflow-hidden flex items-center justify-center min-h-[260px] max-h-[480px]">
+              <div className="bg-muted rounded-lg overflow-hidden flex items-center justify-center min-h-[260px] max-h-[480px]">
                 {item.drive_url ? (
                   <div className="p-10 text-center space-y-3">
                     <Film className="h-12 w-12 text-muted-foreground mx-auto" />
@@ -1014,7 +1015,7 @@ function DetailDialog({
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+              <div className="flex flex-wrap gap-2 pt-2">
                 {item.drive_url ? (
                   <Button asChild>
                     <a href={item.drive_url} target="_blank" rel="noopener noreferrer">
@@ -1045,7 +1046,7 @@ function DetailDialog({
                     }}
                   >
                     <CalendarPlus className="h-4 w-4 mr-1.5" />
-                    Add to Calendar
+                    Add to calendar
                   </Link>
                 </Button>
                 {user?.id === item.uploaded_by && (
@@ -1057,9 +1058,9 @@ function DetailDialog({
                     </Button>
                     <Button
                       variant="outline"
-                      className="text-destructive"
-                      onClick={() => {
-                        if (confirm("Delete this asset?")) del.mutate();
+                      className="text-danger"
+                      onClick={async () => {
+                        if (await confirmAction("Delete this asset?")) del.mutate();
                       }}
                     >
                       <Trash2 className="h-4 w-4 mr-1.5" />
@@ -1087,7 +1088,7 @@ function Meta({
 }) {
   return (
     <div className={cn(full && "col-span-2")}>
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="mt-0.5">{children}</div>
     </div>
   );

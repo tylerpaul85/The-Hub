@@ -107,7 +107,7 @@ export function ReclassifyIssueMenu({
           <Button
             size="icon"
             variant="ghost"
-            className="h-7 w-7 text-gold hover:text-gold"
+            className="h-7 w-7 text-accent hover:text-accent"
             title="Reclassify — not really an issue"
             disabled={m.isPending}
           >
@@ -117,7 +117,7 @@ export function ReclassifyIssueMenu({
           <Button
             size={size === "icon" ? "icon" : "sm"}
             variant="outline"
-            className="h-8 border-gold/40 text-gold hover:bg-gold/10 hover:text-gold"
+            className="h-8 border-border hover:bg-surface-2"
             disabled={m.isPending}
           >
             <Shuffle className="h-3.5 w-3.5 mr-1" /> Reclassify
@@ -130,11 +130,11 @@ export function ReclassifyIssueMenu({
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => m.mutate("announcement")} disabled={m.isPending}>
-          <Megaphone className="h-4 w-4 mr-2 text-gold" />
+          <Megaphone className="h-4 w-4 mr-2 text-muted-foreground" />
           Mark as Announcement
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => m.mutate("cascade")} disabled={m.isPending}>
-          <ArrowDownToLine className="h-4 w-4 mr-2 text-gold" />
+          <ArrowDownToLine className="h-4 w-4 mr-2 text-muted-foreground" />
           Mark as Cascade
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -44,32 +44,24 @@ export function SmsTermsPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground selection:bg-gold/30 selection:text-white pb-16 overflow-x-hidden">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[950px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.14),transparent)] pointer-events-none -z-10" />
+    <div className="relative min-h-screen bg-background text-foreground pb-16 overflow-x-hidden">
+      
 
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[650px] h-[420px] sm:h-[650px] pointer-events-none opacity-[0.03] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
+      
 
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-border/40 bg-surface-1/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface-1">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
             <img src={logo} alt="MSREG Logo" className="h-8 w-auto" />
-            <span className="text-sm font-semibold tracking-wide text-foreground">MSREG Hub</span>
+            <span className="text-sm font-semibold text-foreground">MSREG Hub</span>
           </Link>
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={handlePrint}
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border-border/60"
+              className="hidden sm:inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border-border"
             >
               <Printer className="h-3.5 w-3.5" />
               Print Terms
@@ -84,16 +76,16 @@ export function SmsTermsPage() {
       </header>
 
       {/* Hero Banner */}
-      <section className="border-b border-border/40 bg-gradient-to-b from-card/60 via-card/20 to-transparent py-12 px-4 sm:px-6">
+      <section className="border-b border-border bg-surface-1 py-12 px-4 sm:px-6">
         <div className="mx-auto max-w-5xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs font-medium text-gold mb-4">
+          <div className="inline-flex items-center gap-2 rounded-md bg-accent-subtle px-3 py-1 text-xs font-medium text-accent mb-4">
             <MessageSquare className="h-3.5 w-3.5" />
             SMS / Text Messaging Terms
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+          <h1 className="text-3xl sm:text-4xl font-semibold text-foreground">
             SMS Terms &amp; Conditions
           </h1>
-          <p className="mt-2 text-base font-medium text-gold">
+          <p className="mt-2 text-base font-medium text-accent">
             Matt Smith Real Estate Group Agent Alerts
           </p>
           <p className="mt-2 text-sm text-muted-foreground max-w-2xl leading-relaxed">
@@ -102,11 +94,11 @@ export function SmsTermsPage() {
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 text-gold" />
+              <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
               Effective Date: {lastUpdated}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Building className="h-3.5 w-3.5 text-gold" />
+              <Building className="h-3.5 w-3.5 text-muted-foreground" />
               Matt Smith Real Estate Group
             </span>
           </div>
@@ -118,30 +110,30 @@ export function SmsTermsPage() {
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-4">
           {/* Quick Summary Aside */}
           <aside className="hidden lg:block lg:col-span-1">
-            <div className="sticky top-20 rounded-xl border border-border/60 bg-card/40 p-4 text-xs space-y-3 backdrop-blur-sm">
-              <p className="font-semibold text-foreground uppercase tracking-wider text-[11px]">
+            <div className="sticky top-20 rounded-lg border border-border bg-card p-4 text-xs space-y-3">
+              <p className="font-semibold text-foreground text-xs">
                 Quick Summary
               </p>
               <div className="space-y-2 text-muted-foreground">
-                <div className="p-2 rounded-lg bg-surface-2/60 border border-border/40">
-                  <p className="font-semibold text-foreground text-[11px]">Program Name</p>
-                  <p className="text-[11px] mt-0.5">Matt Smith Real Estate Group Agent Alerts</p>
+                <div className="p-2 rounded-lg bg-surface-2">
+                  <p className="font-semibold text-foreground text-xs">Program Name</p>
+                  <p className="text-xs mt-0.5">Matt Smith Real Estate Group Agent Alerts</p>
                 </div>
-                <div className="p-2 rounded-lg bg-surface-2/60 border border-border/40">
-                  <p className="font-semibold text-foreground text-[11px]">To Opt Out</p>
-                  <p className="text-[11px] mt-0.5">
+                <div className="p-2 rounded-lg bg-surface-2">
+                  <p className="font-semibold text-foreground text-xs">To Opt Out</p>
+                  <p className="text-xs mt-0.5">
                     Reply <strong className="text-foreground">STOP</strong> at any time
                   </p>
                 </div>
-                <div className="p-2 rounded-lg bg-surface-2/60 border border-border/40">
-                  <p className="font-semibold text-foreground text-[11px]">For Help</p>
-                  <p className="text-[11px] mt-0.5">
+                <div className="p-2 rounded-lg bg-surface-2">
+                  <p className="font-semibold text-foreground text-xs">For Help</p>
+                  <p className="text-xs mt-0.5">
                     Reply <strong className="text-foreground">HELP</strong> or call 573-451-2020
                   </p>
                 </div>
-                <div className="p-2 rounded-lg bg-surface-2/60 border border-border/40">
-                  <p className="font-semibold text-foreground text-[11px]">Privacy Guarantee</p>
-                  <p className="text-[11px] mt-0.5">
+                <div className="p-2 rounded-lg bg-surface-2">
+                  <p className="font-semibold text-foreground text-xs">Privacy Guarantee</p>
+                  <p className="text-xs mt-0.5">
                     Mobile numbers &amp; opt-in data are never sold or shared for marketing.
                   </p>
                 </div>
@@ -152,24 +144,24 @@ export function SmsTermsPage() {
           {/* Right Document Sections */}
           <div className="lg:col-span-3 space-y-8 text-sm leading-relaxed text-muted-foreground">
             {/* Callout Notice */}
-            <div className="rounded-2xl border border-gold/40 bg-gold/10 p-5 text-foreground space-y-2">
-              <p className="font-bold text-sm sm:text-base flex items-center gap-2 text-foreground">
-                <FileText className="h-4 w-4 text-gold shrink-0" />
+            <div className="rounded-lg bg-accent-subtle p-5 text-foreground space-y-2">
+              <p className="font-semibold text-sm sm:text-base flex items-center gap-2 text-foreground">
+                <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
                 SMS Terms &amp; Conditions — Matt Smith Real Estate Group Agent Alerts
               </p>
-              <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed">
+              <p className="text-foreground leading-relaxed text-sm">
                 <strong>Program name:</strong> Matt Smith Real Estate Group Agent Alerts. For help,
                 reply <strong>HELP</strong> or contact{" "}
                 <a
                   href="mailto:info@mattsmithrealestategroup.com"
-                  className="text-gold underline hover:opacity-80 font-medium"
+                  className="text-accent underline hover:opacity-80 font-medium"
                 >
                   info@mattsmithrealestategroup.com
                 </a>{" "}
                 or{" "}
                 <a
                   href="tel:5734512020"
-                  className="text-gold underline hover:opacity-80 font-medium"
+                  className="text-accent underline hover:opacity-80 font-medium"
                 >
                   573-451-2020
                 </a>
@@ -180,8 +172,8 @@ export function SmsTermsPage() {
 
             {/* Program Name */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <CheckCircle2 className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <CheckCircle2 className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Program Name
               </h2>
               <p className="text-foreground font-medium">
@@ -191,8 +183,8 @@ export function SmsTermsPage() {
 
             {/* Program Description */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <FileText className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <FileText className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Program Description
               </h2>
               <p>
@@ -206,8 +198,8 @@ export function SmsTermsPage() {
 
             {/* Message Frequency */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <Calendar className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Calendar className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Message Frequency
               </h2>
               <p>
@@ -218,8 +210,8 @@ export function SmsTermsPage() {
 
             {/* Cost */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <AlertCircle className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <AlertCircle className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Cost
               </h2>
               <p>
@@ -229,8 +221,8 @@ export function SmsTermsPage() {
 
             {/* Opting Out */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <Shield className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Shield className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Opting Out
               </h2>
               <p>
@@ -242,22 +234,22 @@ export function SmsTermsPage() {
 
             {/* Help */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <HelpCircle className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <HelpCircle className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Help
               </h2>
               <p>
                 Reply <strong>HELP</strong> for help, or contact us at{" "}
                 <a
                   href="mailto:info@mattsmithrealestategroup.com"
-                  className="text-gold underline hover:opacity-80 font-medium"
+                  className="text-accent underline hover:opacity-80 font-medium"
                 >
                   info@mattsmithrealestategroup.com
                 </a>{" "}
                 or{" "}
                 <a
                   href="tel:5734512020"
-                  className="text-gold underline hover:opacity-80 font-medium"
+                  className="text-accent underline hover:opacity-80 font-medium"
                 >
                   573-451-2020
                 </a>
@@ -267,8 +259,8 @@ export function SmsTermsPage() {
 
             {/* Carrier Liability */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <Building className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Building className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Carrier Liability
               </h2>
               <p>Carriers are not liable for delayed or undelivered messages.</p>
@@ -276,8 +268,8 @@ export function SmsTermsPage() {
 
             {/* Consent */}
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <CheckCircle2 className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <CheckCircle2 className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Consent
               </h2>
               <p>
@@ -288,11 +280,11 @@ export function SmsTermsPage() {
 
             {/* Privacy */}
             <section className="space-y-3">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <Shield className="h-4.5 w-4.5 text-gold shrink-0" />
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Shield className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Privacy
               </h2>
-              <Card className="border-border/80 bg-card/60">
+              <Card className="border-border bg-card">
                 <CardContent className="p-4 sm:p-5 space-y-2 text-foreground">
                   <p className="font-semibold text-foreground">
                     Your mobile information will not be sold or shared with third parties for
@@ -305,7 +297,7 @@ export function SmsTermsPage() {
                   <div className="pt-2">
                     <Link
                       to="/privacy-policy"
-                      className="inline-flex items-center gap-1.5 text-xs text-gold underline font-medium hover:opacity-80"
+                      className="inline-flex items-center gap-1.5 text-xs text-accent underline font-medium hover:opacity-80"
                     >
                       See our Privacy Policy
                       <ExternalLink className="h-3 w-3" />
@@ -316,30 +308,30 @@ export function SmsTermsPage() {
             </section>
 
             {/* Contact */}
-            <section className="space-y-3 pt-4 border-t border-border/40">
-              <h2 className="text-lg font-semibold text-foreground tracking-tight flex items-center gap-2">
-                <Mail className="h-4.5 w-4.5 text-gold shrink-0" />
+            <section className="space-y-3 pt-4">
+              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+                <Mail className="h-4.5 w-4.5 text-muted-foreground shrink-0" />
                 Contact Information
               </h2>
-              <div className="rounded-xl border border-border/60 bg-card/40 p-4 text-xs space-y-2">
+              <div className="rounded-lg border border-border bg-card p-4 text-xs space-y-2">
                 <p className="font-semibold text-foreground text-sm">
                   Matt Smith Real Estate Group
                 </p>
                 <p className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
+                  <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   713 Missouri Avenue, St. Robert, MO 65584
                 </p>
                 <p className="flex items-center gap-2">
-                  <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
-                  <a href="tel:5734512020" className="hover:text-gold transition-colors">
+                  <Phone className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <a href="tel:5734512020" className="hover:text-accent transition-colors">
                     573-451-2020
                   </a>
                 </p>
                 <p className="flex items-center gap-2">
-                  <Mail className="h-3.5 w-3.5 text-gold shrink-0" />
+                  <Mail className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <a
                     href="mailto:info@mattsmithrealestategroup.com"
-                    className="hover:text-gold transition-colors"
+                    className="hover:text-accent transition-colors"
                   >
                     info@mattsmithrealestategroup.com
                   </a>
@@ -348,7 +340,7 @@ export function SmsTermsPage() {
             </section>
 
             {/* Bottom Actions */}
-            <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/40">
+            <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4">
               <Link
                 to="/"
                 className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -357,15 +349,15 @@ export function SmsTermsPage() {
                 Back to MSREG Hub
               </Link>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <Link to="/privacy-policy" className="hover:text-gold transition-colors">
+                <Link to="/privacy-policy" className="hover:text-accent transition-colors">
                   Privacy Policy
                 </Link>
                 <span>·</span>
-                <Link to="/data-deletion" className="hover:text-gold transition-colors">
+                <Link to="/data-deletion" className="hover:text-accent transition-colors">
                   Data Deletion
                 </Link>
               </div>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 © {new Date().getFullYear()} Matt Smith Real Estate Group. All rights reserved.
               </span>
             </div>

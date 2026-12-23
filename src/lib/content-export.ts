@@ -49,7 +49,7 @@ export function exportContentItems(items: ContentItem[], profiles: ExportProfile
       sched ? format(sched, "yyyy-MM-dd") : "",
       sched ? format(sched, "HH:mm") : "",
       PRIORITY_LABEL[it.priority as Priority] ?? it.priority,
-      it.target_publish_date ? format(new Date(it.target_publish_date), "yyyy-MM-dd") : "",
+      it.target_publish_date?.slice(0, 10) ?? "",
       it.link ?? "",
       ownerName(it.created_by),
       it.notes ?? "",

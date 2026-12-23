@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useSearch } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import {
-  ShieldAlert,
   Trash2,
   CheckCircle2,
   ExternalLink,
@@ -125,25 +124,17 @@ export function DataDeletionPage() {
   };
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground selection:bg-gold/30 selection:text-white pb-16 overflow-x-hidden">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[950px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.14),transparent)] pointer-events-none -z-10" />
+    <div className="relative min-h-screen bg-background text-foreground pb-16 overflow-x-hidden">
+      
 
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[650px] h-[420px] sm:h-[650px] pointer-events-none opacity-[0.03] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
+      
 
       {/* Top Header */}
-      <header className="sticky top-0 z-30 border-b border-border/40 bg-surface-1/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border bg-surface-1">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-3 transition-opacity hover:opacity-80">
             <img src={logo} alt="MSREG Logo" className="h-8 w-auto" />
-            <span className="text-sm font-semibold tracking-wide text-foreground">MSREG Hub</span>
+            <span className="text-sm font-semibold text-foreground">MSREG Hub</span>
           </Link>
           <div className="flex items-center gap-2">
             <Link to="/privacy-policy">
@@ -152,7 +143,7 @@ export function DataDeletionPage() {
               </Button>
             </Link>
             <Link to="/auth">
-              <Button variant="outline" size="sm" className="text-xs border-border/60">
+              <Button variant="outline" size="sm" className="text-xs border-border">
                 Sign In
               </Button>
             </Link>
@@ -161,13 +152,13 @@ export function DataDeletionPage() {
       </header>
 
       {/* Hero Banner */}
-      <section className="border-b border-border/40 bg-gradient-to-b from-card/60 via-card/20 to-transparent py-10 px-4 sm:px-6">
+      <section className="border-b border-border bg-surface-1 py-10 px-4 sm:px-6">
         <div className="mx-auto max-w-5xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-3 py-1 text-xs font-medium text-gold mb-3">
+          <div className="inline-flex items-center gap-2 rounded-md bg-accent-subtle px-3 py-1 text-xs font-medium text-accent mb-3">
             <Trash2 className="h-3.5 w-3.5" />
             Meta Platform Compliance & User Rights
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
+          <h1 className="text-3xl sm:text-4xl font-semibold text-foreground">
             User Data Deletion Instructions
           </h1>
           <p className="mt-2 text-sm sm:text-base text-muted-foreground max-w-2xl leading-relaxed">
@@ -177,33 +168,33 @@ export function DataDeletionPage() {
           </p>
 
           {/* Navigation Tabs */}
-          <div className="mt-8 flex flex-wrap gap-2 border-b border-border/60 pb-3">
+          <div className="mt-8 flex flex-wrap gap-2 pb-3">
             <button
               onClick={() => setActiveTab("instructions")}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "instructions"
-                  ? "bg-gold text-primary-foreground shadow-sm"
-                  : "bg-card/60 text-muted-foreground hover:text-foreground hover:bg-card border border-border/50"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-card text-muted-foreground hover:text-foreground hover:bg-surface-2 border border-border"
               }`}
             >
               1. Removal Instructions
             </button>
             <button
               onClick={() => setActiveTab("request")}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "request"
-                  ? "bg-gold text-primary-foreground shadow-sm"
-                  : "bg-card/60 text-muted-foreground hover:text-foreground hover:bg-card border border-border/50"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-card text-muted-foreground hover:text-foreground hover:bg-surface-2 border border-border"
               }`}
             >
               2. Submit Deletion Request
             </button>
             <button
               onClick={() => setActiveTab("status")}
-              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === "status"
-                  ? "bg-gold text-primary-foreground shadow-sm"
-                  : "bg-card/60 text-muted-foreground hover:text-foreground hover:bg-card border border-border/50"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-card text-muted-foreground hover:text-foreground hover:bg-surface-2 border border-border"
               }`}
             >
               3. Check Request Status
@@ -218,10 +209,10 @@ export function DataDeletionPage() {
         {activeTab === "instructions" && (
           <div className="space-y-8">
             {/* Meta / Facebook Step-by-Step */}
-            <Card className="border-border/60 bg-card/40">
+            <Card className="border-border bg-card">
               <CardHeader className="pb-3">
                 <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                  <ExternalLink className="h-5 w-5 text-gold" />
+                  <ExternalLink className="h-5 w-5 text-muted-foreground" />
                   How to Disconnect & Delete Data via Facebook / Meta
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -231,8 +222,8 @@ export function DataDeletionPage() {
               </CardHeader>
               <CardContent className="space-y-4 pt-2">
                 <div className="space-y-3">
-                  <div className="flex items-start gap-3 rounded-lg border border-border/40 bg-background/50 p-3.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-bold text-gold">
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted-foreground">
                       1
                     </span>
                     <div className="text-xs space-y-1">
@@ -244,8 +235,8 @@ export function DataDeletionPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 rounded-lg border border-border/40 bg-background/50 p-3.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-bold text-gold">
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted-foreground">
                       2
                     </span>
                     <div className="text-xs space-y-1">
@@ -259,8 +250,8 @@ export function DataDeletionPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 rounded-lg border border-border/40 bg-background/50 p-3.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-bold text-gold">
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted-foreground">
                       3
                     </span>
                     <div className="text-xs space-y-1">
@@ -273,8 +264,8 @@ export function DataDeletionPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 rounded-lg border border-border/40 bg-background/50 p-3.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-bold text-gold">
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted-foreground">
                       4
                     </span>
                     <div className="text-xs space-y-1">
@@ -290,8 +281,8 @@ export function DataDeletionPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3 rounded-lg border border-border/40 bg-background/50 p-3.5">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gold/20 text-xs font-bold text-gold">
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-background p-3.5">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-muted-foreground">
                       5
                     </span>
                     <div className="text-xs space-y-1">
@@ -310,7 +301,7 @@ export function DataDeletionPage() {
                     href="https://www.facebook.com/settings?tab=applications"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-gold hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
                   >
                     Open Facebook Apps & Websites Settings
                     <ExternalLink className="h-3 w-3" />
@@ -321,10 +312,10 @@ export function DataDeletionPage() {
 
             {/* Direct Server Deletion Info */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Card className="border-border/60 bg-card/40">
+              <Card className="border-border bg-card">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Trash2 className="h-4 w-4 text-gold" />
+                    <Trash2 className="h-4 w-4 text-muted-foreground" />
                     Complete Server Data Purge
                   </CardTitle>
                 </CardHeader>
@@ -339,17 +330,17 @@ export function DataDeletionPage() {
                     variant="outline"
                     size="sm"
                     onClick={() => setActiveTab("request")}
-                    className="mt-2 text-xs border-gold/40 text-gold hover:bg-gold/10"
+                    className="mt-2 text-xs border-accent-line text-accent hover:bg-surface-2"
                   >
                     Launch Deletion Request Form →
                   </Button>
                 </CardContent>
               </Card>
 
-              <Card className="border-border/60 bg-card/40">
+              <Card className="border-border bg-card">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-base font-semibold flex items-center gap-2">
-                    <Mail className="h-4 w-4 text-gold" />
+                    <Mail className="h-4 w-4 text-muted-foreground" />
                     Direct Email Request
                   </CardTitle>
                 </CardHeader>
@@ -357,7 +348,7 @@ export function DataDeletionPage() {
                   <p>
                     Prefer to email our compliance team directly? Send an email with the subject
                     line{" "}
-                    <code className="bg-muted px-1.5 py-0.5 rounded font-mono text-foreground text-[11px]">
+                    <code className="bg-muted px-1.5 py-0.5 rounded font-mono text-foreground text-xs">
                       Data Deletion Request
                     </code>{" "}
                     to:
@@ -365,12 +356,12 @@ export function DataDeletionPage() {
                   <p className="font-medium text-foreground pt-1">
                     <a
                       href="mailto:privacy@msreginternal.com?subject=Data%20Deletion%20Request"
-                      className="text-gold underline"
+                      className="text-accent underline"
                     >
                       privacy@msreginternal.com
                     </a>
                   </p>
-                  <p className="text-[11px]">
+                  <p className="text-xs">
                     Please include your full name and the email address or Facebook account used
                     with our service.
                   </p>
@@ -379,29 +370,29 @@ export function DataDeletionPage() {
             </div>
 
             {/* What gets deleted FAQ */}
-            <div className="rounded-xl border border-border/40 bg-card/20 p-5 space-y-3">
+            <div className="rounded-lg border border-border bg-card p-5 space-y-3">
               <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
-                <HelpCircle className="h-4 w-4 text-gold" />
+                <HelpCircle className="h-4 w-4 text-muted-foreground" />
                 What happens when you request data deletion?
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-lg border border-border/40 bg-background/40">
+                <div className="p-3 rounded-lg border border-border bg-background">
                   <p className="font-medium text-foreground mb-1">1. Token Revocation</p>
-                  <p className="text-muted-foreground text-[11px]">
+                  <p className="text-muted-foreground text-xs">
                     All active OAuth sessions, refresh tokens, and Meta API connections are
                     immediately revoked.
                   </p>
                 </div>
-                <div className="p-3 rounded-lg border border-border/40 bg-background/40">
+                <div className="p-3 rounded-lg border border-border bg-background">
                   <p className="font-medium text-foreground mb-1">2. Identity Purge</p>
-                  <p className="text-muted-foreground text-[11px]">
+                  <p className="text-muted-foreground text-xs">
                     Your name, email address, profile avatar, and user identifier are permanently
                     scrubbed from our active database.
                   </p>
                 </div>
-                <div className="p-3 rounded-lg border border-border/40 bg-background/40">
+                <div className="p-3 rounded-lg border border-border bg-background">
                   <p className="font-medium text-foreground mb-1">3. Regulatory Retention</p>
-                  <p className="text-muted-foreground text-[11px]">
+                  <p className="text-muted-foreground text-xs">
                     Statutory real estate transaction documents required by state licensing boards
                     are retained securely per legal retention schedules.
                   </p>
@@ -415,10 +406,10 @@ export function DataDeletionPage() {
         {activeTab === "request" && (
           <div className="max-w-xl mx-auto space-y-6">
             {!submittedCode ? (
-              <Card className="border-border/60 bg-card/40">
+              <Card className="border-border bg-card">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                    <Trash2 className="h-5 w-5 text-gold" />
+                    <Trash2 className="h-5 w-5 text-muted-foreground" />
                     Submit a Data Deletion Request
                   </CardTitle>
                   <CardDescription className="text-xs">
@@ -437,13 +428,13 @@ export function DataDeletionPage() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="John Doe"
-                        className="bg-background/60 text-xs"
+                        className="text-xs"
                       />
                     </div>
 
                     <div className="space-y-1.5">
                       <Label htmlFor="email" className="text-xs">
-                        Email Address <span className="text-destructive">*</span>
+                        Email Address <span className="text-danger">*</span>
                       </Label>
                       <Input
                         id="email"
@@ -452,9 +443,9 @@ export function DataDeletionPage() {
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         placeholder="john@example.com"
-                        className="bg-background/60 text-xs"
+                        className="text-xs"
                       />
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         The primary email associated with your Facebook or MSREG account.
                       </p>
                     </div>
@@ -468,7 +459,7 @@ export function DataDeletionPage() {
                         value={metaUserId}
                         onChange={(e) => setMetaUserId(e.target.value)}
                         placeholder="e.g. 1029384756 or facebook.com/username"
-                        className="bg-background/60 text-xs"
+                        className="text-xs"
                       />
                     </div>
 
@@ -482,13 +473,13 @@ export function DataDeletionPage() {
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         placeholder="Specify any particular records you would like verified or removed..."
-                        className="bg-background/60 text-xs"
+                        className="text-xs"
                       />
                     </div>
 
-                    <div className="rounded-lg border border-border/40 bg-muted/20 p-3 text-[11px] text-muted-foreground space-y-1">
+                    <div className="rounded-lg border border-border bg-muted p-3 text-xs text-muted-foreground space-y-1">
                       <p className="font-semibold text-foreground flex items-center gap-1.5">
-                        <Clock className="h-3 w-3 text-gold" />
+                        <Clock className="h-3 w-3 text-muted-foreground" />
                         Processing Window
                       </p>
                       <p>
@@ -500,7 +491,7 @@ export function DataDeletionPage() {
                     <Button
                       type="submit"
                       disabled={submitting}
-                      className="w-full bg-gold hover:bg-gold/90 text-primary-foreground font-semibold text-xs py-2.5"
+                      className="w-full bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs py-2.5"
                     >
                       {submitting ? "Registering Request..." : "Submit Deletion Request"}
                     </Button>
@@ -509,12 +500,12 @@ export function DataDeletionPage() {
               </Card>
             ) : (
               /* Success State */
-              <Card className="border-gold/40 bg-card/60">
+              <Card className="border-accent-line bg-card">
                 <CardHeader className="text-center pb-2">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold/20 text-gold mb-2">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-muted-foreground mb-2">
                     <CheckCircle2 className="h-7 w-7" />
                   </div>
-                  <CardTitle className="text-xl font-bold text-foreground">
+                  <CardTitle className="text-xl font-semibold text-foreground">
                     Request Received & Registered
                   </CardTitle>
                   <CardDescription className="text-xs">
@@ -522,12 +513,12 @@ export function DataDeletionPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 pt-2 text-center">
-                  <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 text-left">
-                    <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-medium">
+                  <div className="rounded-lg bg-accent-subtle p-4 text-left">
+                    <p className="text-xs text-muted-foreground font-medium">
                       Your Confirmation Tracking Code:
                     </p>
                     <div className="mt-1 flex items-center justify-between gap-2">
-                      <code className="text-sm font-mono font-bold text-gold break-all">
+                      <code className="text-sm font-mono font-semibold text-accent break-all">
                         {submittedCode}
                       </code>
                       <Button
@@ -537,7 +528,7 @@ export function DataDeletionPage() {
                         className="h-8 px-2 text-xs shrink-0"
                       >
                         {copied ? (
-                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-success" />
                         ) : (
                           <Copy className="h-3.5 w-3.5" />
                         )}
@@ -554,7 +545,7 @@ export function DataDeletionPage() {
                   <div className="pt-2 flex flex-col sm:flex-row gap-2">
                     <Button
                       variant="outline"
-                      className="w-full text-xs border-border/60"
+                      className="w-full text-xs border-border"
                       onClick={() => {
                         setLookupCode(submittedCode);
                         setActiveTab("status");
@@ -586,10 +577,10 @@ export function DataDeletionPage() {
         {/* TAB 3: CHECK REQUEST STATUS */}
         {activeTab === "status" && (
           <div className="max-w-xl mx-auto space-y-6">
-            <Card className="border-border/60 bg-card/40">
+            <Card className="border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-lg font-semibold flex items-center gap-2">
-                  <Search className="h-5 w-5 text-gold" />
+                  <Search className="h-5 w-5 text-muted-foreground" />
                   Check Data Deletion Status
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -603,28 +594,28 @@ export function DataDeletionPage() {
                     placeholder="Enter Confirmation Code (e.g. DEL-MSREG-123456)"
                     value={lookupCode}
                     onChange={(e) => setLookupCode(e.target.value)}
-                    className="bg-background/60 text-xs font-mono"
+                    className="text-xs tabular-nums"
                   />
                   <Button
                     onClick={() => handleLookup(lookupCode)}
-                    className="bg-gold hover:bg-gold/90 text-primary-foreground font-semibold text-xs px-4"
+                    className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs px-4"
                   >
                     Check
                   </Button>
                 </div>
 
                 {statusResult && (
-                  <div className="mt-4 rounded-xl border border-border/60 bg-card/50 p-4 space-y-3">
-                    <div className="flex items-center justify-between border-b border-border/40 pb-3">
+                  <div className="mt-4 rounded-lg border border-border bg-card p-4 space-y-3">
+                    <div className="flex items-center justify-between pb-3">
                       <div>
-                        <p className="text-[11px] text-muted-foreground uppercase tracking-wide">
+                        <p className="text-xs text-muted-foreground">
                           Request Code
                         </p>
-                        <p className="font-mono text-xs font-bold text-foreground">
+                        <p className="tabular-nums text-xs font-semibold text-foreground">
                           {statusResult.code}
                         </p>
                       </div>
-                      <Badge className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px]">
+                      <Badge className="bg-success-subtle text-success text-xs">
                         {statusResult.status}
                       </Badge>
                     </div>
@@ -643,12 +634,12 @@ export function DataDeletionPage() {
               </CardContent>
             </Card>
 
-            <div className="rounded-xl border border-border/40 bg-card/20 p-4 text-xs text-muted-foreground space-y-1">
+            <div className="rounded-lg border border-border bg-card p-4 text-xs text-muted-foreground space-y-1">
               <p className="font-semibold text-foreground flex items-center gap-1.5">
-                <AlertTriangle className="h-3.5 w-3.5 text-gold" />
+                <AlertTriangle className="h-3.5 w-3.5 text-muted-foreground" />
                 Meta Data Deletion Callback URL Note
               </p>
-              <p className="text-[11px]">
+              <p className="text-xs">
                 If Meta automated callback was invoked on your behalf when removing the app, your
                 deletion status URL automatically directs to this dashboard with your confirmation
                 code pre-loaded.
@@ -658,10 +649,10 @@ export function DataDeletionPage() {
         )}
 
         {/* Footer Link */}
-        <div className="mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border/40 text-xs text-muted-foreground">
+        <div className="mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
           <Link
             to="/privacy-policy"
-            className="inline-flex items-center gap-1.5 hover:text-gold transition-colors"
+            className="inline-flex items-center gap-1.5 hover:text-accent transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             View Full Privacy Policy

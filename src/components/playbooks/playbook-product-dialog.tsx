@@ -1,14 +1,7 @@
 import { useState, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import {
-  BookOpen,
-  Save,
-  Loader2,
-  Image as ImageIcon,
-  CheckCircle2,
-  Sparkles,
-} from "lucide-react";
+import { BookOpen, Save, Loader2, Image as ImageIcon } from "lucide-react";
 import {
   createAdminProduct,
   updateAdminProduct,
@@ -114,15 +107,15 @@ export function PlaybookProductDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-xl bg-surface-1 border-border shadow-2xl rounded-2xl">
+      <DialogContent className="max-w-xl bg-surface-1 border-border rounded-lg">
         <DialogHeader>
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accent">
+            <div className="h-10 w-10 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground">
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-foreground">
-                {product ? "Edit Playbook Product" : "Create New Playbook / Course"}
+              <DialogTitle className="text-base font-semibold text-foreground">
+                {product ? "Edit playbook product" : "Create new playbook / course"}
               </DialogTitle>
               <p className="text-xs text-muted-foreground">
                 Set up a high-level playbook product matching GoHighLevel LMS structure.
@@ -133,7 +126,7 @@ export function PlaybookProductDialog({
 
         <div className="space-y-4 py-2">
           {/* Cover Preview */}
-          <div className="relative aspect-video w-full rounded-xl overflow-hidden border border-border bg-surface-2 shadow-xs">
+          <div className="relative aspect-video w-full rounded-lg overflow-hidden bg-surface-2">
             {coverUrl ? (
               <img
                 src={coverUrl}
@@ -151,10 +144,10 @@ export function PlaybookProductDialog({
             )}
             <div className="absolute top-2 right-2">
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md ${
+                className={`px-2 py-0.5 rounded-md text-xs font-semibold border ${
                   status === "published"
-                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
-                    : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                    ? "bg-success-subtle text-success border-success-line"
+                    : "bg-warning-subtle text-warning border-warning-line"
                 }`}
               >
                 {status === "published" ? "Published" : "Draft"}
@@ -164,8 +157,8 @@ export function PlaybookProductDialog({
 
           {/* Preset covers picker */}
           <div>
-            <Label className="text-[11px] font-semibold text-muted-foreground mb-1.5 block">
-              Choose Preset Cover Image (16:9)
+            <Label className="text-xs font-semibold text-muted-foreground mb-1.5 block">
+              Choose preset cover image (16:9)
             </Label>
             <div className="grid grid-cols-4 gap-2">
               {PRESET_COVERS.map((preset) => (
@@ -173,14 +166,14 @@ export function PlaybookProductDialog({
                   key={preset.url}
                   type="button"
                   onClick={() => setCoverUrl(preset.url)}
-                  className={`relative rounded-lg overflow-hidden border transition-all cursor-pointer aspect-video ${
+                  className={`relative rounded-lg overflow-hidden border transition-colors cursor-pointer aspect-video ${
                     coverUrl === preset.url
-                      ? "border-gold ring-2 ring-gold/40 shadow-sm"
+                      ? "border-accent ring-2 ring-accent"
                       : "border-border opacity-70 hover:opacity-100"
                   }`}
                 >
                   <img src={preset.url} alt={preset.name} className="w-full h-full object-cover" />
-                  <span className="absolute inset-x-0 bottom-0 bg-black/80 text-[9px] text-white py-0.5 px-1 truncate block text-center">
+                  <span className="absolute inset-x-0 bottom-0 bg-black/80 text-xs text-white py-0.5 px-1 truncate block text-center">
                     {preset.name}
                   </span>
                 </button>
@@ -190,24 +183,24 @@ export function PlaybookProductDialog({
 
           {/* Name */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">Product Title *</Label>
+            <Label className="text-xs font-semibold text-muted-foreground">Product title *</Label>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Buyer Specialist Playbook"
-              className="bg-surface-2 border-border text-sm font-semibold"
+              className="text-sm font-semibold"
             />
           </div>
 
           {/* Description */}
           <div className="space-y-1.5">
-            <Label className="text-xs font-semibold text-muted-foreground">Description / Summary</Label>
+            <Label className="text-xs font-semibold text-muted-foreground">Description / summary</Label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Comprehensive step-by-step training, scripts, and SOPs for agents..."
               rows={2}
-              className="bg-surface-2 border-border text-xs"
+              className="text-xs"
             />
           </div>
 
@@ -219,8 +212,8 @@ export function PlaybookProductDialog({
               onChange={(e) => setStatus(e.target.value as any)}
               className="w-full h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground focus:outline-none"
             >
-              <option value="published">Published (Visible to Assigned Agents)</option>
-              <option value="draft">Draft (Admin Only)</option>
+              <option value="published">Published (visible to assigned agents)</option>
+              <option value="draft">Draft (admin only)</option>
             </select>
           </div>
         </div>
@@ -238,10 +231,10 @@ export function PlaybookProductDialog({
             size="sm"
             onClick={handleSave}
             disabled={isSaving}
-            className="text-xs bg-gold text-navy hover:bg-gold/90 font-bold cursor-pointer"
+            className="text-xs bg-primary text-primary-foreground hover:bg-primary-hover font-semibold cursor-pointer"
           >
             {isSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : <Save className="h-3.5 w-3.5 mr-1.5" />}
-            {product ? "Update Product" : "Create Product"}
+            {product ? "Update product" : "Create product"}
           </Button>
         </DialogFooter>
       </DialogContent>

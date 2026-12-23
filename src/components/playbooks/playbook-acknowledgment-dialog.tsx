@@ -2,26 +2,11 @@ import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import {
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Search,
-  Copy,
-  Users,
-  Mail,
-  Phone,
-  ShieldCheck,
-  Loader2,
-} from "lucide-react";
-import {
-  getPlaybookAcknowledgmentReport,
-  type AcknowledgmentReport,
-  type PlaybookRecord,
-} from "@/lib/playbooks.functions";
+import { CheckCircle2, Clock, Search, Copy, Users, ShieldCheck, Loader2 } from "lucide-react";
+import { getPlaybookAcknowledgmentReport, type PlaybookRecord } from "@/lib/playbooks.functions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 interface PlaybookAcknowledgmentDialogProps {
   open: boolean;
@@ -68,16 +53,16 @@ export function PlaybookAcknowledgmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl w-[95vw] h-[85vh] max-h-[85vh] p-0 flex flex-col bg-surface-1 border border-border shadow-2xl rounded-2xl overflow-hidden">
+      <DialogContent className="max-w-4xl w-[95vw] h-[85vh] max-h-[85vh] p-0 flex flex-col bg-surface-1 border border-border rounded-lg overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-surface-2/60 shrink-0">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-surface-2 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accent">
+            <div className="h-9 w-9 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground">
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
-              <DialogTitle className="text-base font-bold text-foreground">
-                Acknowledgment Report: {playbook?.title}
+              <DialogTitle className="text-base font-semibold text-foreground">
+                Acknowledgment report: {playbook?.title}
               </DialogTitle>
               <p className="text-xs text-muted-foreground">
                 Track team compliance and see which agents in assigned groups have read and acknowledged this playbook.
@@ -105,23 +90,23 @@ export function PlaybookAcknowledgmentDialog({
             <>
               {/* Compliance Stats Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 rounded-xl border border-border bg-surface-2/50 space-y-1">
+                <div className="p-4 rounded-lg bg-surface-2 space-y-1">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Total Assigned Agents</span>
+                    <span>Total assigned agents</span>
                     <Users className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  <div className="text-2xl font-extrabold text-foreground">{report.total_assigned}</div>
-                  <p className="text-[11px] text-muted-foreground">
+                  <div className="text-2xl font-semibold text-foreground">{report.total_assigned}</div>
+                  <p className="text-xs text-muted-foreground">
                     Across {playbook?.assigned_groups?.length || 0} assigned groups
                   </p>
                 </div>
 
-                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-1">
-                  <div className="flex items-center justify-between text-xs text-emerald-400">
+                <div className="p-4 rounded-lg bg-success-subtle space-y-1">
+                  <div className="flex items-center justify-between text-xs text-success">
                     <span>Acknowledged</span>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    <CheckCircle2 className="h-4 w-4 text-success" />
                   </div>
-                  <div className="text-2xl font-extrabold text-emerald-400">
+                  <div className="text-2xl font-semibold text-success">
                     {report.acknowledged_count}
                     <span className="text-xs font-semibold text-muted-foreground ml-2">
                       ({report.compliance_percent}%)
@@ -129,19 +114,19 @@ export function PlaybookAcknowledgmentDialog({
                   </div>
                   <div className="w-full bg-surface-3 h-1.5 rounded-full overflow-hidden mt-1">
                     <div
-                      className="bg-emerald-500 h-full rounded-full transition-all"
+                      className="bg-success h-full rounded-full transition-[width]"
                       style={{ width: `${report.compliance_percent}%` }}
                     />
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 space-y-1">
-                  <div className="flex items-center justify-between text-xs text-amber-400">
-                    <span>Pending Acknowledgment</span>
-                    <Clock className="h-4 w-4 text-amber-400" />
+                <div className="p-4 rounded-lg bg-warning-subtle space-y-1">
+                  <div className="flex items-center justify-between text-xs text-warning">
+                    <span>Pending acknowledgment</span>
+                    <Clock className="h-4 w-4 text-warning" />
                   </div>
-                  <div className="text-2xl font-extrabold text-amber-400">{report.pending_count}</div>
-                  <p className="text-[11px] text-muted-foreground">Action required from agents</p>
+                  <div className="text-2xl font-semibold text-warning">{report.pending_count}</div>
+                  <p className="text-xs text-muted-foreground">Action required from agents</p>
                 </div>
               </div>
 
@@ -154,18 +139,18 @@ export function PlaybookAcknowledgmentDialog({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search agents by name or email..."
-                    className="pl-9 h-9 text-xs bg-surface-2 border-border"
+                    className="pl-9 h-9 text-xs"
                   />
                 </div>
 
                 {/* Filter Tabs & Reminder button */}
                 <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                  <div className="flex items-center rounded-lg bg-surface-2 p-0.5 border border-border">
+                  <div className="flex items-center rounded-lg bg-surface-2 p-0.5">
                     <button
                       type="button"
                       onClick={() => setFilterTab("all")}
                       className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                        filterTab === "all" ? "bg-accent text-white" : "text-muted-foreground hover:text-foreground"
+                        filterTab === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       All ({report.total_assigned})
@@ -174,7 +159,7 @@ export function PlaybookAcknowledgmentDialog({
                       type="button"
                       onClick={() => setFilterTab("acknowledged")}
                       className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                        filterTab === "acknowledged" ? "bg-accent text-white" : "text-muted-foreground hover:text-foreground"
+                        filterTab === "acknowledged" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Signed ({report.acknowledged_count})
@@ -183,7 +168,7 @@ export function PlaybookAcknowledgmentDialog({
                       type="button"
                       onClick={() => setFilterTab("pending")}
                       className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
-                        filterTab === "pending" ? "bg-accent text-white" : "text-muted-foreground hover:text-foreground"
+                        filterTab === "pending" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
                       Pending ({report.pending_count})
@@ -197,7 +182,7 @@ export function PlaybookAcknowledgmentDialog({
                       onClick={handleCopyPendingEmails}
                       className="text-xs border-border hover:bg-surface-2 h-8"
                     >
-                      <Copy className="h-3 w-3 mr-1" /> Copy Pending Emails
+                      <Copy className="h-3 w-3 mr-1" /> Copy pending emails
                     </Button>
                   ) : null}
                 </div>
@@ -208,28 +193,28 @@ export function PlaybookAcknowledgmentDialog({
                 {/* Acknowledged List */}
                 {(filterTab === "all" || filterTab === "acknowledged") && filteredAcknowledged.length > 0 ? (
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" /> Acknowledged Agents
+                    <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-success" /> Acknowledged agents
                     </h4>
-                    <div className="rounded-xl border border-border bg-surface-2/40 overflow-hidden">
+                    <div className="rounded-lg bg-surface-2 overflow-hidden">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-surface-3/60 text-muted-foreground font-bold border-b border-border uppercase tracking-wider text-[10px]">
+                        <thead className="bg-surface-3 text-muted-foreground font-semibold border-b border-border text-xs">
                           <tr>
                             <th className="p-3">Agent</th>
                             <th className="p-3">Email</th>
                             <th className="p-3">Phone</th>
                             <th className="p-3">Version</th>
-                            <th className="p-3 text-right">Date Acknowledged</th>
+                            <th className="p-3 text-right">Date acknowledged</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border/60">
+                        <tbody className="divide-y divide-border">
                           {filteredAcknowledged.map((a) => (
-                            <tr key={a.agent_id} className="hover:bg-surface-2/80 transition-colors">
+                            <tr key={a.agent_id} className="hover:bg-surface-2 transition-colors">
                               <td className="p-3 font-semibold text-foreground">{a.full_name}</td>
                               <td className="p-3 text-muted-foreground">{a.email}</td>
                               <td className="p-3 text-muted-foreground">{a.phone || "—"}</td>
-                              <td className="p-3 font-mono text-gold">v{a.version_acknowledged}</td>
-                              <td className="p-3 text-right text-emerald-400 font-medium">
+                              <td className="p-3 tabular-nums text-accent">v{a.version_acknowledged}</td>
+                              <td className="p-3 text-right text-success font-medium">
                                 {new Date(a.acknowledged_at).toLocaleDateString()} at{" "}
                                 {new Date(a.acknowledged_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                               </td>
@@ -244,37 +229,37 @@ export function PlaybookAcknowledgmentDialog({
                 {/* Pending List */}
                 {(filterTab === "all" || filterTab === "pending") && filteredPending.length > 0 ? (
                   <div className="space-y-2 pt-2">
-                    <h4 className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
-                      <Clock className="h-3.5 w-3.5 text-amber-400" /> Pending Acknowledgment
+                    <h4 className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-warning" /> Pending acknowledgment
                     </h4>
-                    <div className="rounded-xl border border-border bg-surface-2/40 overflow-hidden">
+                    <div className="rounded-lg bg-surface-2 overflow-hidden">
                       <table className="w-full text-xs text-left">
-                        <thead className="bg-surface-3/60 text-muted-foreground font-bold border-b border-border uppercase tracking-wider text-[10px]">
+                        <thead className="bg-surface-3 text-muted-foreground font-semibold border-b border-border text-xs">
                           <tr>
                             <th className="p-3">Agent</th>
                             <th className="p-3">Email</th>
                             <th className="p-3">Phone</th>
-                            <th className="p-3">Assigned Groups</th>
+                            <th className="p-3">Assigned groups</th>
                             <th className="p-3 text-right">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-border/60">
+                        <tbody className="divide-y divide-border">
                           {filteredPending.map((a) => (
-                            <tr key={a.agent_id} className="hover:bg-surface-2/80 transition-colors">
+                            <tr key={a.agent_id} className="hover:bg-surface-2 transition-colors">
                               <td className="p-3 font-semibold text-foreground">{a.full_name}</td>
                               <td className="p-3 text-muted-foreground">{a.email}</td>
                               <td className="p-3 text-muted-foreground">{a.phone || "—"}</td>
                               <td className="p-3">
                                 <div className="flex flex-wrap gap-1">
                                   {a.assigned_group_names.map((g, i) => (
-                                    <span key={i} className="px-1.5 py-0.5 rounded bg-surface-3 text-[10px] text-muted-foreground">
+                                    <span key={i} className="px-1.5 py-0.5 rounded bg-surface-3 text-xs text-muted-foreground">
                                       {g}
                                     </span>
                                   ))}
                                 </div>
                               </td>
                               <td className="p-3 text-right">
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-warning-subtle text-warning">
                                   Pending
                                 </span>
                               </td>

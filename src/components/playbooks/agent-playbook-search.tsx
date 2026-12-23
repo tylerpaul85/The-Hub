@@ -1,9 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Search, X, BookOpen, Clock, ArrowRight, CornerDownLeft, Sparkles, CheckCircle2 } from "lucide-react";
+import { Search, X, BookOpen, ArrowRight, CornerDownLeft, Sparkles } from "lucide-react";
 import { searchPlaybooksFn, type AgentPlaybookSearchResult } from "@/lib/playbooks.functions";
 import { useAgentAuth } from "@/hooks/use-agent-auth";
-import { Badge } from "@/components/ui/badge";
 
 interface AgentPlaybookSearchProps {
   onSearchSubmit?: (query: string) => void;
@@ -197,7 +196,7 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
     const parts = text.split(regex);
     return parts.map((part, i) =>
       regex.test(part) ? (
-        <mark key={i} className="bg-gold/25 text-gold font-bold px-0.5 rounded">
+        <mark key={i} className="bg-accent-subtle text-accent font-semibold px-0.5 rounded">
           {part}
         </mark>
       ) : (
@@ -223,7 +222,7 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
               if (query.trim() && results.length > 0) setIsOpen(true);
             }}
             placeholder="Search playbooks, objection scripts, SOPs, checklists..."
-            className="w-full h-13 sm:h-14 pl-12 pr-28 rounded-2xl bg-surface-1/95 border border-border/90 text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-gold/60 focus:ring-4 focus:ring-gold/15 shadow-xl transition-all"
+            className="w-full h-13 sm:h-14 pl-12 pr-28 rounded-md bg-surface-1 border border-border text-sm sm:text-base text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-accent-line focus:ring-4 focus:ring-accent transition-colors"
             autoComplete="off"
             spellCheck="false"
           />
@@ -246,7 +245,7 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
               </button>
             )}
 
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-surface-2/90 border border-border text-[11px] font-mono text-muted-foreground select-none pointer-events-none shadow-xs">
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 px-2 py-1 rounded-md bg-surface-2 text-xs font-mono text-muted-foreground select-none pointer-events-none">
               <span>/</span>
             </kbd>
           </div>
@@ -257,12 +256,12 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
       {isOpen && (
         <div
           ref={dropdownRef}
-          className="absolute z-50 left-0 right-0 mt-2 rounded-2xl border border-border/80 bg-surface-1/95 backdrop-blur-xl shadow-2xl overflow-hidden divide-y divide-border/50 animate-in fade-in zoom-in-95 duration-150"
+          className="absolute z-50 left-0 right-0 mt-2 rounded-lg border border-border bg-surface-1 shadow-overlay overflow-hidden divide-y divide-border animate-in fade-in zoom-in-95 duration-150"
         >
           {loading ? (
             <div className="p-6 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
-              <Sparkles className="h-4 w-4 animate-spin text-gold" />
-              <span>Searching MSREG Playbook Library...</span>
+              <Sparkles className="h-4 w-4 animate-spin text-accent" />
+              <span>Searching MSREG playbook library...</span>
             </div>
           ) : results.length > 0 ? (
             <>
@@ -275,20 +274,20 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
                       type="button"
                       onClick={() => handleSelectResult(item)}
                       onMouseEnter={() => setActiveIndex(index)}
-                      className={`w-full text-left p-3 rounded-xl transition-all flex flex-col gap-1 cursor-pointer ${
+                      className={`w-full text-left p-3 rounded-md transition-colors flex flex-col gap-1 cursor-pointer ${
                         isActive
-                          ? "bg-surface-2 border border-gold/40 shadow-xs"
-                          : "hover:bg-surface-2/60 border border-transparent"
+                          ? "bg-surface-2 border border-border"
+                          : "hover:bg-surface-2 border border-transparent"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
-                          <BookOpen className={`h-4 w-4 shrink-0 ${isActive ? "text-gold" : "text-accent"}`} />
+                          <BookOpen className={`h-4 w-4 shrink-0 ${isActive ? "text-muted-foreground" : "text-muted-foreground"}`} />
                           <span className="font-semibold text-sm text-foreground truncate">
                             {highlightSnippet(item.title, query)}
                           </span>
                         </div>
-                        <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-2 text-muted-foreground border border-border/60">
+                        <span className="shrink-0 text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-muted-foreground">
                           {item.category}
                         </span>
                       </div>
@@ -299,10 +298,10 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
                       </p>
 
                       {/* Metadata */}
-                      <div className="flex items-center justify-between pl-6 pt-1 text-[11px] text-muted-foreground">
+                      <div className="flex items-center justify-between pl-6 pt-1 text-xs text-muted-foreground">
                         <span className="truncate">By {item.owner}</span>
                         {isActive && (
-                          <span className="text-gold font-medium inline-flex items-center gap-1 text-[11px]">
+                          <span className="text-accent font-medium inline-flex items-center gap-1 text-xs">
                             <span>Open</span>
                             <ArrowRight className="h-3 w-3" />
                           </span>
@@ -314,14 +313,14 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
               </div>
 
               {/* Footer row with Enter action */}
-              <div className="px-4 py-2.5 bg-surface-2/70 flex items-center justify-between text-xs text-muted-foreground">
-                <span className="text-[11px]">
+              <div className="px-4 py-2.5 bg-surface-2 flex items-center justify-between text-xs text-muted-foreground">
+                <span className="text-xs">
                   Found {results.length} result{results.length === 1 ? "" : "s"}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleSubmit()}
-                  className="font-medium text-foreground hover:text-gold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="font-medium text-foreground hover:text-accent flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <span>View all results</span>
                   <CornerDownLeft className="h-3 w-3" />
@@ -330,7 +329,7 @@ export function AgentPlaybookSearch({ onSearchSubmit, initialQuery = "" }: Agent
             </>
           ) : (
             <div className="p-8 text-center space-y-2">
-              <BookOpen className="h-8 w-8 text-muted-foreground/40 mx-auto" />
+              <BookOpen className="h-8 w-8 text-muted-foreground mx-auto" />
               <p className="text-sm font-medium text-foreground">No matching playbooks found</p>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto">
                 Try searching for broader keywords like &quot;listing&quot;, &quot;commission&quot;, &quot;buyer&quot;, or &quot;scripts&quot;.

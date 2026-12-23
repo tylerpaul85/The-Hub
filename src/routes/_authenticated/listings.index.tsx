@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
+import { todayKey } from "@/lib/dates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -206,9 +208,9 @@ function ListingsPage() {
   const SortIcon = ({ k }: { k: SortKey }) => {
     if (sortKey !== k) return <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />;
     return sortDir === "asc" ? (
-      <ArrowUp className="h-3.5 w-3.5 text-gold" />
+      <ArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
     ) : (
-      <ArrowDown className="h-3.5 w-3.5 text-gold" />
+      <ArrowDown className="h-3.5 w-3.5 text-muted-foreground" />
     );
   };
 
@@ -223,12 +225,11 @@ function ListingsPage() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 w-full min-w-0">
+    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       {/* Header */}
       <PageHeader
         title="Listings"
-        description="Manage listing lifecycle, marketing kits, social reposts, and active MLS inventory."
-        badge="MLS Inventory"
+        description="Every property we're marketing, with its photos, posts and flyers."
         actions={
           canManage && (
             <div className="flex flex-wrap items-center gap-2">
@@ -245,7 +246,7 @@ function ListingsPage() {
                 ) : (
                   <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 )}
-                Backfill 30-Day Reposts
+                Schedule missing reposts
               </Button>
               <Button
                 variant="outline"
@@ -253,14 +254,14 @@ function ListingsPage() {
                 onClick={() => setImportOpen(true)}
                 className="shrink-0 text-xs border-border bg-surface-1"
               >
-                <Upload className="h-3.5 w-3.5 mr-1.5" /> Bulk Import
+                <Upload className="h-3.5 w-3.5 mr-1.5" /> Import a list
               </Button>
               <Button
                 size="sm"
-                className="bg-accent hover:bg-accent-hover text-white font-semibold text-xs shadow-xs shrink-0"
+                className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs shrink-0"
                 onClick={() => setNewOpen(true)}
               >
-                <Plus className="h-3.5 w-3.5 mr-1.5" /> New Listing
+                <Plus className="h-3.5 w-3.5 mr-1.5" /> New listing
               </Button>
             </div>
           )
@@ -268,40 +269,33 @@ function ListingsPage() {
       />
 
       {/* Filter + search bar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between w-full min-w-0 bg-surface-1 p-3 rounded-xl border border-border shadow-xs">
-        <div className="flex gap-1 bg-surface-2/50 border border-border rounded-lg p-1 overflow-x-auto max-w-full no-scrollbar whitespace-nowrap shrink-0">
-          {(["all", "active", "under_contract", "sold"] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={cn(
-                "px-3 py-1.5 rounded-md text-xs font-medium transition-colors",
-                statusFilter === s
-                  ? "bg-accent text-white shadow-xs font-semibold"
-                  : "text-text-muted hover:text-text-primary",
-              )}
-            >
-              {s === "all" ? "All" : LISTING_STATUS_LABEL[s as ListingStatus]}
-              <span className="ml-1.5 text-[10px] opacity-75">{counts[s]}</span>
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between w-full min-w-0">
+        <SegmentedControl
+          label="Listing status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={(["all", "active", "under_contract", "sold"] as const).map((s) => ({
+            value: s,
+            label: s === "all" ? "All" : LISTING_STATUS_LABEL[s as ListingStatus],
+            count: counts[s],
+          }))}
+        />
         <div className="flex items-center gap-2 flex-1 sm:max-w-md justify-end">
           <Input
-            placeholder="Search address, agent, MLS…"
+            placeholder="Address, agent or MLS number"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-9 text-xs bg-surface-2 border-border"
+            
           />
-          <div className="inline-flex rounded-lg border border-border p-0.5 bg-surface-2 shrink-0">
+          <div className="inline-flex rounded-lg p-0.5 bg-surface-2 shrink-0">
             <button
               type="button"
               onClick={() => setViewMode("table")}
               className={cn(
                 "p-1.5 rounded-md transition-colors",
-                viewMode === "table" ? "bg-surface-1 text-accent shadow-xs" : "text-text-muted hover:text-text-primary"
+                viewMode === "table" ? "bg-surface-1 text-accent" : "text-text-muted hover:text-text-primary"
               )}
-              title="Table View"
+              title="Table view"
             >
               <List className="h-4 w-4" />
             </button>
@@ -310,9 +304,9 @@ function ListingsPage() {
               onClick={() => setViewMode("grid")}
               className={cn(
                 "p-1.5 rounded-md transition-colors",
-                viewMode === "grid" ? "bg-surface-1 text-accent shadow-xs" : "text-text-muted hover:text-text-primary"
+                viewMode === "grid" ? "bg-surface-1 text-accent" : "text-text-muted hover:text-text-primary"
               )}
-              title="Grid View"
+              title="Grid view"
             >
               <LayoutGrid className="h-4 w-4" />
             </button>
@@ -329,7 +323,7 @@ function ListingsPage() {
           title={listings.length === 0 ? "No listings yet" : "No listings match your current filters"}
           description={
             listings.length === 0
-              ? "Add your first listing to auto-schedule marketing reposts and push to the Agent Toolbox."
+              ? "Add your first listing to auto-schedule marketing reposts and push the Agent Toolbox."
               : "Try adjusting your search query or status filter."
           }
           action={
@@ -347,45 +341,45 @@ function ListingsPage() {
           {filtered.map((listing) => (
             <Card
               key={listing.id}
-              className="overflow-hidden border border-border bg-surface-1 hover:border-accent/40 transition-all duration-300 group shadow-xs hover:shadow-md flex flex-col justify-between rounded-xl"
+              className="overflow-hidden border border-border bg-surface-1 hover:border-text-muted transition-colors duration-150 group flex flex-col justify-between rounded-lg"
             >
               <div className="p-4 space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <StatusBadge className={LISTING_STATUS_CLASS[listing.status]}>
                     {LISTING_STATUS_LABEL[listing.status]}
                   </StatusBadge>
-                  <span className="text-xs text-text-muted font-mono">{listing.mls_id ? `#${listing.mls_id}` : ""}</span>
+                  <span className="text-xs text-text-muted tabular-nums">{listing.mls_id ? `#${listing.mls_id}` : ""}</span>
                 </div>
                 <div>
                   <Link
                     to="/listings/$id"
                     params={{ id: listing.id }}
-                    className="font-serif font-semibold text-base text-text-primary group-hover:text-accent transition-colors line-clamp-1"
+                    className="font-semibold text-base text-text-primary group-hover:text-accent transition-colors line-clamp-1"
                   >
                     {listing.address}
                   </Link>
-                  <div className="text-sm font-bold text-text-primary mt-1">
+                  <div className="text-sm font-semibold text-text-primary mt-1">
                     {formatPrice(listing.list_price)}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-border-subtle text-text-secondary">
+                <div className="grid grid-cols-2 gap-2 text-xs pt-2 text-text-secondary">
                   <div>
-                    <span className="text-text-muted block text-[11px]">Agent</span>
+                    <span className="text-text-muted block text-xs">Agent</span>
                     <span className="font-medium truncate block">{listing.agent_name ?? "—"}</span>
                   </div>
                   <div>
-                    <span className="text-text-muted block text-[11px]">Days Listed</span>
+                    <span className="text-text-muted block text-xs">Days listed</span>
                     <span className="font-medium block">{calcDaysListed(listing.list_date)} days</span>
                   </div>
                 </div>
               </div>
-              <div className="p-3 bg-surface-2/40 border-t border-border flex items-center justify-between">
-                <span className="text-[11px] text-text-muted">
+              <div className="p-3 bg-surface-2 border-t border-border flex items-center justify-between">
+                <span className="text-xs text-text-muted">
                   Listed {format(new Date(listing.list_date + "T00:00:00"), "MMM d, yyyy")}
                 </span>
                 <Link to="/listings/$id" params={{ id: listing.id }}>
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-accent hover:text-accent-hover hover:bg-accent/10 px-2">
-                    View Details <ChevronRight className="h-3.5 w-3.5" />
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1 text-accent hover:text-accent-hover hover:bg-surface-2 px-2">
+                    View details <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
                 </Link>
               </div>
@@ -394,10 +388,10 @@ function ListingsPage() {
         </div>
       ) : (
         /* High-Density Table View */
-        <div className="bg-surface-1 border border-border rounded-xl overflow-hidden min-w-0 w-full shadow-xs">
+        <div className="bg-surface-1 border border-border rounded-lg overflow-hidden min-w-0 w-full">
           <Table>
             <TableHeader>
-              <TableRow className="border-border hover:bg-transparent bg-surface-2/50">
+              <TableRow className="border-border hover:bg-transparent bg-surface-2">
                 <TableHead className="font-semibold text-text-primary">Address</TableHead>
                 <TableHead className="font-semibold text-text-primary">Agent</TableHead>
                 <TableHead className="font-semibold text-text-primary">MLS #</TableHead>
@@ -408,7 +402,7 @@ function ListingsPage() {
                     className="flex items-center gap-1.5 font-semibold text-text-primary hover:text-accent transition-colors"
                     onClick={() => toggleSort("list_date")}
                   >
-                    Date Listed <SortIcon k="list_date" />
+                    Date listed <SortIcon k="list_date" />
                   </button>
                 </TableHead>
                 <TableHead>
@@ -416,7 +410,7 @@ function ListingsPage() {
                     className="flex items-center gap-1.5 font-semibold text-text-primary hover:text-accent transition-colors"
                     onClick={() => toggleSort("days_listed")}
                   >
-                    Days Listed <SortIcon k="days_listed" />
+                    Days listed <SortIcon k="days_listed" />
                   </button>
                 </TableHead>
                 <TableHead className="text-right font-semibold text-text-primary">Actions</TableHead>
@@ -426,7 +420,7 @@ function ListingsPage() {
               {filtered.map((listing) => (
                 <TableRow
                   key={listing.id}
-                  className="border-border hover:bg-surface-2/40 transition-colors"
+                  className="border-border hover:bg-surface-2 transition-colors"
                 >
                   <TableCell className="font-medium max-w-[220px]">
                     <Link
@@ -440,7 +434,7 @@ function ListingsPage() {
                   <TableCell className="text-text-secondary">
                     {listing.agent_name ?? "—"}
                   </TableCell>
-                  <TableCell className="text-text-muted font-mono text-xs">
+                  <TableCell className="text-text-muted tabular-nums text-xs">
                     {listing.mls_id ?? "—"}
                   </TableCell>
                   <TableCell className="font-semibold text-text-primary">{formatPrice(listing.list_price)}</TableCell>
@@ -457,7 +451,7 @@ function ListingsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Link to="/listings/$id" params={{ id: listing.id }}>
-                      <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-text-secondary hover:text-accent hover:bg-accent/10">
+                      <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-text-secondary hover:text-accent hover:bg-surface-2">
                         View <ChevronRight className="h-3.5 w-3.5" />
                       </Button>
                     </Link>
@@ -509,7 +503,7 @@ function NewListingModal({
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const [form, setForm] = useState({
     address: "",
     agent_name: "",
@@ -570,7 +564,7 @@ function NewListingModal({
       <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto bg-surface-1 border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-text-primary">
-            <Home className="h-5 w-5 text-accent" /> New Listing
+            <Home className="h-5 w-5 text-muted-foreground" /> New listing
           </DialogTitle>
         </DialogHeader>
 
@@ -578,26 +572,26 @@ function NewListingModal({
           {/* Address */}
           <div className="grid gap-1.5">
             <Label htmlFor="nl-address">
-              Address <span className="text-destructive">*</span>
+              Address <span className="text-danger">*</span>
             </Label>
             <Input
               id="nl-address"
               placeholder="123 Main St, Rolla, MO 65401"
               value={form.address}
               onChange={(e) => set("address", e.target.value)}
-              className="bg-surface-2 border-border"
+             
             />
           </div>
 
           {/* Agent */}
           <div className="grid gap-1.5">
-            <Label htmlFor="nl-agent">Agent Name</Label>
+            <Label htmlFor="nl-agent">Agent name</Label>
             <Input
               id="nl-agent"
               placeholder="Agent full name"
               value={form.agent_name}
               onChange={(e) => set("agent_name", e.target.value)}
-              className="bg-surface-2 border-border"
+             
             />
           </div>
 
@@ -612,18 +606,18 @@ function NewListingModal({
                 placeholder="12345"
                 value={form.mls_id}
                 onChange={(e) => set("mls_id", e.target.value)}
-                className="bg-surface-2 border-border"
+               
               />
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor="nl-price">Listing Price</Label>
+              <Label htmlFor="nl-price">Listing price</Label>
               <Input
                 id="nl-price"
                 type="number"
                 placeholder="250000"
                 value={form.list_price}
                 onChange={(e) => set("list_price", e.target.value)}
-                className="bg-surface-2 border-border"
+               
               />
             </div>
           </div>
@@ -632,25 +626,25 @@ function NewListingModal({
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor="nl-list-date">
-                List Date <span className="text-destructive">*</span>
+                List date <span className="text-danger">*</span>
               </Label>
               <Input
                 id="nl-list-date"
                 type="date"
                 value={form.list_date}
                 onChange={(e) => set("list_date", e.target.value)}
-                className="bg-surface-2 border-border"
+               
               />
             </div>
             <div className="grid gap-1.5">
               <Label>Status</Label>
               <Select value={form.status} onValueChange={(v) => set("status", v)}>
-                <SelectTrigger className="bg-surface-2 border-border">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-surface-1 border-border">
                   <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="under_contract">Under Contract</SelectItem>
+                  <SelectItem value="under_contract">Under contract</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -658,15 +652,15 @@ function NewListingModal({
 
           {/* Brand select */}
           <div className="grid gap-1.5">
-            <Label>Marketing Brand / Destination</Label>
+            <Label>Marketing brand / destination</Label>
             <Select value={form.brand} onValueChange={(v) => set("brand", v)}>
-              <SelectTrigger className="bg-surface-2 border-border">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-surface-1 border-border">
-                <SelectItem value="PP">PP — Pinnacle Point</SelectItem>
+                <SelectItem value="PP">PP — pinnacle point</SelectItem>
                 <SelectItem value="LOZ">LOZ — Lake of the Ozarks</SelectItem>
-                <SelectItem value="MSREG ALL">MSREG ALL — All Brands</SelectItem>
+                <SelectItem value="MSREG ALL">MSREG ALL — all brands</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs text-muted-foreground">
@@ -675,9 +669,9 @@ function NewListingModal({
           </div>
 
           {/* Post Date + Time — the key scheduling fields */}
-          <div className="rounded-lg border border-accent/30 bg-surface-2/60 p-3 space-y-3">
+          <div className="rounded-lg border border-border bg-surface-2 p-3 space-y-3">
             <div>
-              <p className="text-xs font-semibold text-accent mb-0.5">📅 Listing Post Schedule</p>
+              <p className="text-xs font-semibold text-accent mb-0.5">📅 Listing post schedule</p>
               <p className="text-xs text-muted-foreground">
                 When is this listing going live on social? The Just Listed, 30, 60, and 90-day
                 reposts are all scheduled from this date and time.
@@ -686,29 +680,29 @@ function NewListingModal({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="nl-post-date">
-                  Post Date <span className="text-destructive">*</span>
+                  Post date <span className="text-danger">*</span>
                 </Label>
                 <Input
                   id="nl-post-date"
                   type="date"
                   value={form.post_date}
                   onChange={(e) => set("post_date", e.target.value)}
-                  className="bg-surface-1 border-border"
+                 
                 />
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="nl-post-time">Post Time</Label>
+                <Label htmlFor="nl-post-time">Post time</Label>
                 <Input
                   id="nl-post-time"
                   type="time"
                   value={form.post_time}
                   onChange={(e) => set("post_time", e.target.value)}
-                  className="bg-surface-1 border-border"
+                 
                 />
               </div>
             </div>
             {form.post_date && (
-              <div className="text-[11px] text-muted-foreground space-y-0.5">
+              <div className="text-xs text-muted-foreground space-y-0.5">
                 {[30, 60, 90].map((d) => {
                   const dt = new Date(form.post_date + "T00:00:00");
                   dt.setDate(dt.getDate() + d);
@@ -731,13 +725,13 @@ function NewListingModal({
           {/* Canva link */}
           <div className="grid gap-1.5">
             <Label htmlFor="nl-canva" className="flex items-center gap-1.5">
-              Canva Link <span className="text-muted-foreground text-xs">(optional)</span>
+              Canva link <span className="text-muted-foreground text-xs">(optional)</span>
             </Label>
             <div className="relative">
               <ExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 id="nl-canva"
-                className="pl-9 bg-surface-2 border-border"
+                className="pl-9"
                 placeholder="https://www.canva.com/design/…"
                 value={form.canva_link}
                 onChange={(e) => set("canva_link", e.target.value)}
@@ -751,13 +745,13 @@ function NewListingModal({
           {/* MSREG Website Link */}
           <div className="grid gap-1.5">
             <Label htmlFor="nl-website" className="flex items-center gap-1.5">
-              MSREG Website Link <span className="text-muted-foreground text-xs">(optional)</span>
+              MSREG website link <span className="text-muted-foreground text-xs">(optional)</span>
             </Label>
             <div className="relative">
               <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 id="nl-website"
-                className="pl-9 bg-surface-2 border-border"
+                className="pl-9"
                 placeholder="https://www.realtysignatures.com/properties/…"
                 value={form.website_link}
                 onChange={(e) => set("website_link", e.target.value)}
@@ -777,10 +771,10 @@ function NewListingModal({
           <Button
             onClick={() => mut.mutate()}
             disabled={mut.isPending}
-            className="bg-accent hover:bg-accent-hover text-white font-semibold"
+            className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold"
           >
             {mut.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            Create Listing
+            Create listing
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -790,9 +784,7 @@ function NewListingModal({
 
 // ─── Bulk Import Modal ────────────────────────────────────────────────────────
 
-const CSV_EXAMPLE = `Address,Agent,MLS #,Price,List Date,Status
-123 Main St Rolla,Erik Kean,12345,250000,2026-06-01,Active
-456 Oak Ave STR,Nicole Shaffer,12346,300000,2026-06-15,Active`;
+const CSV_EXAMPLE = `Address,Agent,MLS #,Price,List Date,Status 123 Main St Rolla,Erik Kean,12345,250000,2026-06-01,Active 456 Oak Ave STR,Nicole Shaffer,12346,300000,2026-06-15,Active`;
 
 function BulkImportModal({
   open,
@@ -845,7 +837,7 @@ function BulkImportModal({
       <DialogContent className="sm:max-w-[680px] max-h-[90vh] overflow-y-auto bg-surface-1 border-border">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-text-primary">
-            <Upload className="h-5 w-5 text-accent" /> Bulk Import Listings
+            <Upload className="h-5 w-5 text-muted-foreground" /> Bulk import listings
           </DialogTitle>
         </DialogHeader>
 
@@ -853,7 +845,7 @@ function BulkImportModal({
           <>
             <div className="grid gap-3">
               <div>
-                <Label>Paste CSV Data</Label>
+                <Label>Paste CSV data</Label>
                 <p className="text-xs text-muted-foreground mb-2 mt-0.5">
                   Include a header row or paste raw data. Columns: Address, Agent, MLS #, Price,
                   List Date, Status
@@ -863,19 +855,19 @@ function BulkImportModal({
                   placeholder={CSV_EXAMPLE}
                   value={csv}
                   onChange={(e) => setCsv(e.target.value)}
-                  className="font-mono text-xs bg-surface-2 border-border"
+                  className="tabular-nums text-xs"
                 />
               </div>
-              <div className="rounded-lg border border-accent/25 bg-surface-2/60 p-3">
+              <div className="rounded-lg border border-border bg-surface-2 p-3">
                 <p className="text-xs font-semibold text-accent mb-1.5">Example format:</p>
-                <pre className="text-[11px] text-muted-foreground whitespace-pre-wrap">
+                <pre className="text-xs text-muted-foreground whitespace-pre-wrap">
                   {CSV_EXAMPLE}
                 </pre>
               </div>
               {parseErrors.length > 0 && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 space-y-1">
+                <div className="rounded-lg bg-danger-subtle p-3 space-y-1">
                   {parseErrors.slice(0, 5).map((e, i) => (
-                    <p key={i} className="text-xs text-destructive flex items-center gap-1.5">
+                    <p key={i} className="text-xs text-danger flex items-center gap-1.5">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                       Row {e.row}: {e.message}
                     </p>
@@ -895,9 +887,9 @@ function BulkImportModal({
               <Button
                 onClick={parseAndPreview}
                 disabled={!csv.trim()}
-                className="bg-accent hover:bg-accent-hover text-white font-semibold"
+                className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold"
               >
-                Parse &amp; Preview
+                Parse &amp; preview
               </Button>
             </DialogFooter>
           </>
@@ -914,19 +906,19 @@ function BulkImportModal({
                 </Button>
               </div>
               {parseErrors.length > 0 && (
-                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
-                  <p className="text-xs text-amber-400 font-medium mb-1">
+                <div className="rounded-lg bg-warning-subtle p-3">
+                  <p className="text-xs text-warning font-medium mb-1">
                     {parseErrors.length} row{parseErrors.length !== 1 ? "s" : ""} had errors and
                     will be skipped:
                   </p>
                   {parseErrors.slice(0, 3).map((e, i) => (
-                    <p key={i} className="text-xs text-amber-300/80">
+                    <p key={i} className="text-xs text-warning">
                       Row {e.row}: {e.message}
                     </p>
                   ))}
                 </div>
               )}
-              <div className="border border-border rounded-lg overflow-hidden max-h-64 overflow-y-auto bg-surface-2/40">
+              <div className="rounded-lg overflow-hidden max-h-64 overflow-y-auto bg-surface-2">
                 <Table>
                   <TableHeader>
                     <TableRow className="border-border bg-surface-2">
@@ -934,16 +926,16 @@ function BulkImportModal({
                       <TableHead className="text-xs text-text-primary font-semibold">Agent</TableHead>
                       <TableHead className="text-xs text-text-primary font-semibold">MLS #</TableHead>
                       <TableHead className="text-xs text-text-primary font-semibold">Price</TableHead>
-                      <TableHead className="text-xs text-text-primary font-semibold">List Date</TableHead>
+                      <TableHead className="text-xs text-text-primary font-semibold">List date</TableHead>
                       <TableHead className="text-xs text-text-primary font-semibold">Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {preview.map((row, i) => (
-                      <TableRow key={i} className="text-xs border-border hover:bg-surface-2/50">
+                      <TableRow key={i} className="text-xs border-border hover:bg-surface-2">
                         <TableCell className="py-2 max-w-[160px] truncate font-medium text-text-primary">{row.address}</TableCell>
                         <TableCell className="py-2 text-text-secondary">{row.agent_name ?? "—"}</TableCell>
-                        <TableCell className="py-2 font-mono text-text-muted">{row.mls_id ?? "—"}</TableCell>
+                        <TableCell className="py-2 tabular-nums text-text-muted">{row.mls_id ?? "—"}</TableCell>
                         <TableCell className="py-2 font-semibold text-text-primary">{formatPrice(row.list_price)}</TableCell>
                         <TableCell className="py-2 text-text-secondary">{row.list_date}</TableCell>
                         <TableCell className="py-2">
@@ -968,7 +960,7 @@ function BulkImportModal({
               <Button
                 onClick={() => mut.mutate()}
                 disabled={mut.isPending || preview.length === 0}
-                className="bg-accent hover:bg-accent-hover text-white font-semibold"
+                className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold"
               >
                 {mut.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
                 Import {preview.length} Listing{preview.length !== 1 ? "s" : ""}

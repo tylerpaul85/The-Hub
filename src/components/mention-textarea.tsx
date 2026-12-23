@@ -122,7 +122,7 @@ export function MentionTextarea({
         onBlur={() => setTimeout(() => setQuery(null), 120)}
       />
       {filtered.length > 0 && (
-        <div className="absolute z-50 left-2 bottom-full mb-1 w-64 bg-popover border border-border rounded-md shadow-lg overflow-hidden">
+        <div className="absolute z-50 left-2 bottom-full mb-1 w-64 bg-popover border border-border rounded-md shadow-overlay overflow-hidden">
           {filtered.map((u, i) => {
             const name = displayName(u);
             return (
@@ -135,14 +135,14 @@ export function MentionTextarea({
                 }}
                 className={cn(
                   "w-full text-left px-3 py-1.5 text-sm flex items-center gap-2",
-                  i === active ? "bg-gold/15 text-gold" : "hover:bg-accent/40",
+                  i === active ? "bg-accent-subtle text-accent" : "hover:bg-surface-2",
                 )}
               >
-                <span className="h-5 w-5 rounded-full bg-gold/20 text-gold text-[10px] flex items-center justify-center font-semibold">
+                <span className="h-5 w-5 rounded-full bg-surface-2 text-muted-foreground text-xs flex items-center justify-center font-semibold">
                   {name[0]?.toUpperCase()}
                 </span>
                 <span className="flex-1 truncate">{name}</span>
-                <span className="text-[10px] text-muted-foreground">@{mentionHandle(u)}</span>
+                <span className="text-xs text-muted-foreground">@{mentionHandle(u)}</span>
               </button>
             );
           })}

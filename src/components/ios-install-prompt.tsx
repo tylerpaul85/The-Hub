@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Share, Plus, X } from "lucide-react";
+import { Share, X } from "lucide-react";
 
 const STORAGE_KEY = "msreg-ios-install-dismissed-v1";
 
@@ -59,30 +59,20 @@ export function IosInstallPrompt() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-3 bottom-3 z-[100] rounded-xl border border-gold/40 bg-card/95 backdrop-blur-md shadow-2xl p-4 text-sm text-foreground animate-in slide-in-from-bottom-4">
+    <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-[100] flex items-center gap-2 rounded-lg border border-border bg-surface-1 py-1 pl-4 pr-1 text-sm shadow-overlay animate-in fade-in-0 slide-in-from-bottom-2 duration-200 ease-out">
+      <p className="flex-1 py-2 leading-snug">
+        Keep the hub on your phone: tap{" "}
+        <Share className="mx-0.5 inline h-4 w-4 align-text-bottom" aria-label="Share" /> then{" "}
+        <span className="font-medium">Add to Home Screen</span>
+      </p>
       <button
+        type="button"
         onClick={dismiss}
         aria-label="Dismiss"
-        className="absolute top-2 right-2 p-1 text-muted-foreground hover:text-foreground"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-md text-muted-foreground hover:text-foreground"
       >
         <X className="h-4 w-4" />
       </button>
-      <div className="pr-6">
-        <div className="font-semibold text-gold mb-1">Install Content Hub</div>
-        <p className="text-muted-foreground leading-snug">
-          Tap <Share className="inline h-4 w-4 mx-0.5 align-text-bottom" /> in Safari, then{" "}
-          <span className="inline-flex items-center gap-1 font-medium text-foreground">
-            <Plus className="h-3.5 w-3.5" /> Add to Home Screen
-          </span>{" "}
-          to launch like an app.
-        </p>
-        <button
-          onClick={dismiss}
-          className="mt-3 text-xs uppercase tracking-wider text-gold hover:text-gold/80"
-        >
-          Got it
-        </button>
-      </div>
     </div>
   );
 }

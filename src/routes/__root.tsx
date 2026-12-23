@@ -16,6 +16,7 @@ import { AgentAuthProvider } from "@/hooks/use-agent-auth";
 import { ThemeProvider } from "@/components/theme-provider";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { ConfirmHost } from "@/components/confirm-action";
 import favicon from "@/assets/msreg-logo.png";
 import { registerServiceWorker } from "@/lib/register-sw";
 import { IosInstallPrompt } from "@/components/ios-install-prompt";
@@ -24,9 +25,10 @@ function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">The page doesn't exist.</p>
+        <h1 className="text-xl font-semibold">We can't find that page</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The link may be old, or the page may have moved.
+        </p>
         <div className="mt-6">
           <Link
             to="/"
@@ -81,26 +83,27 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground break-words">
-          {error?.message || "Something went wrong."}
+          Reload to try again. If it keeps happening, send the details below to whoever looks after
+          the Hub.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={handleHardReload}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 cursor-pointer"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary-hover"
           >
             Reload page
           </button>
           <a
             href="/"
-            className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent"
+            className="rounded-md border border-border bg-surface-1 px-4 py-2 text-sm font-medium hover:bg-surface-2"
           >
             Go home
           </a>
         </div>
         {error?.stack && (
-          <details className="mt-4 text-left text-xs text-muted-foreground bg-muted/40 p-2 rounded max-h-36 overflow-auto border border-border/40">
-            <summary className="cursor-pointer font-mono text-[11px] text-muted-foreground hover:text-foreground">Error Details</summary>
-            <pre className="mt-2 whitespace-pre-wrap font-mono text-[10px]">{error.stack}</pre>
+          <details className="mt-4 text-left text-xs text-muted-foreground max-h-36 overflow-auto rounded border border-border bg-surface-2 p-2">
+            <summary className="cursor-pointer hover:text-foreground">Details for support</summary>
+            <pre className="mt-2 whitespace-pre-wrap font-mono text-xs">{`${error.message}\n\n${error.stack}`}</pre>
           </details>
         )}
       </div>
@@ -113,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { name: "theme-color", content: "#0C0F17" },
+      { name: "theme-color", content: "#121315" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -152,7 +155,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300..900&family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap",
       },
       { rel: "stylesheet", href: appCss },
       { rel: "icon", type: "image/png", href: favicon },
@@ -168,11 +171,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("msreg-theme-preference")||"dark";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.remove("dark","light");r.classList.add(d?"dark":"light");r.style.colorScheme=d?"dark":"light";}catch(e){}})()`,
+            __html: `(function(){try{var t=localStorage.getItem("msreg-theme-preference")||"system";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.remove("dark","light");r.classList.add(d?"dark":"light");r.style.colorScheme=d?"dark":"light";}catch(e){}})()`,
           }}
         />
         <HeadContent />
@@ -211,6 +214,7 @@ function RootComponent() {
           <AgentAuthProvider>
             <Outlet />
             <Toaster />
+            <ConfirmHost />
             <IosInstallPrompt />
           </AgentAuthProvider>
         </AuthProvider>

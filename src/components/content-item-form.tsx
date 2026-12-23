@@ -127,7 +127,7 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Content Item</DialogTitle>
+          <DialogTitle>New content item</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -157,16 +157,16 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
           </div>
 
           <div>
-            <Label>Post Type</Label>
+            <Label>Post type</Label>
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
                 onClick={() => setForm({ ...form, post_type: "post" })}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+                  "px-3 py-1.5 rounded-md text-xs font-medium border transition-colors",
                   form.post_type === "post"
                     ? "bg-foreground text-background border-foreground"
-                    : "bg-background text-muted-foreground border-border hover:border-foreground/30",
+                    : "bg-background text-muted-foreground border-border hover:border-border",
                 )}
               >
                 Post
@@ -175,10 +175,10 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
                 type="button"
                 onClick={() => setForm({ ...form, post_type: "video" })}
                 className={cn(
-                  "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+                  "px-3 py-1.5 rounded-md text-xs font-medium border transition-colors",
                   form.post_type === "video"
-                    ? "bg-rose-500/10 text-rose-500 border-rose-500/30"
-                    : "bg-background text-muted-foreground border-border hover:border-foreground/30",
+                    ? "bg-danger-subtle text-danger border-danger-line"
+                    : "bg-background text-muted-foreground border-border hover:border-border",
                 )}
               >
                 🎥 Video
@@ -198,7 +198,7 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
                     "px-3 py-1.5 border rounded-md text-sm font-semibold transition-colors",
                     form.brand === b
                       ? BRAND_STYLES[b]
-                      : "border-border text-muted-foreground hover:bg-accent/40",
+                      : "border-border text-muted-foreground hover:bg-surface-2",
                   )}
                 >
                   {b}
@@ -217,7 +217,7 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
                     "flex items-center gap-2 px-3 py-1.5 border rounded-md cursor-pointer text-sm",
                     form.platforms.includes(p)
                       ? PLATFORM_CHIP[p]
-                      : "border-border hover:bg-accent/40",
+                      : "border-border hover:bg-surface-2",
                   )}
                 >
                   <Checkbox
@@ -231,8 +231,8 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
           </div>
 
           {hasPlatform("Blog") && (
-            <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-3">
-              <div className="text-xs font-semibold text-emerald-300">Blog details</div>
+            <div className="rounded-md bg-success-subtle p-3 space-y-3">
+              <div className="text-xs font-semibold text-success">Blog details</div>
               <div>
                 <Label className="text-xs">Blog content (for review)</Label>
                 <Textarea
@@ -257,8 +257,8 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
           )}
 
           {hasPlatform("YouTube") && (
-            <div className="rounded-md border border-red-500/30 bg-red-500/5 p-3 space-y-3">
-              <div className="text-xs font-semibold text-red-300">YouTube details</div>
+            <div className="rounded-md bg-danger-subtle p-3 space-y-3">
+              <div className="text-xs font-semibold text-danger">YouTube details</div>
               <div>
                 <Label className="text-xs">Video title</Label>
                 <Input
@@ -282,8 +282,8 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
           )}
 
           {hasPlatform("Mailchimp") && (
-            <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 space-y-3">
-              <div className="text-xs font-semibold text-amber-300">Email (Mailchimp) details</div>
+            <div className="rounded-md bg-warning-subtle p-3 space-y-3">
+              <div className="text-xs font-semibold text-warning">Email (Mailchimp) details</div>
               <div>
                 <Label className="text-xs">Subject line</Label>
                 <Input
@@ -307,8 +307,8 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
           )}
 
           {hasPlatform("Meta") && (
-            <div className="rounded-md border border-blue-500/30 bg-blue-500/5 p-3 space-y-3">
-              <div className="text-xs font-semibold text-blue-300">
+            <div className="rounded-md bg-info-subtle p-3 space-y-3">
+              <div className="text-xs font-semibold text-info">
                 Meta (Facebook/Instagram) details
               </div>
               <div>
@@ -363,7 +363,7 @@ export function ContentItemForm({ open, onOpenChange, initialDate, initial }: Pr
             <Button
               type="submit"
               disabled={mutation.isPending}
-              className="bg-gold text-gold-foreground hover:bg-gold/90"
+              className="bg-primary text-gold-foreground hover:bg-primary-hover"
             >
               {mutation.isPending ? "Saving..." : "Create"}
             </Button>

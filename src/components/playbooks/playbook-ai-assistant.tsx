@@ -120,24 +120,24 @@ export function PlaybookAiAssistant({
 
   return (
     <div
-      className={`rounded-2xl border border-gold/30 bg-gradient-to-b from-surface-1 via-surface-1 to-surface-2/40 shadow-lg overflow-hidden flex flex-col ${
+      className={`rounded-lg border border-border bg-surface-1 overflow-hidden flex flex-col ${
         compact ? "max-h-[70vh]" : ""
       }`}
     >
       {/* Header */}
-      <div className="px-4 sm:px-5 py-3.5 border-b border-border/70 bg-surface-2/50 flex items-center justify-between gap-3">
+      <div className="px-4 sm:px-5 py-3.5 border-b border-border bg-surface-2 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="h-9 w-9 rounded-xl bg-gold/15 border border-gold/35 flex items-center justify-center text-gold shrink-0">
+          <div className="h-9 w-9 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground shrink-0">
             <Sparkles className="h-4.5 w-4.5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-              <span>Ask MSREG Playbooks AI</span>
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold/15 text-gold border border-gold/30">
-                Reads All Courses
+            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+              <span>Ask MSREG playbooks AI</span>
+              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-accent-subtle text-accent">
+                Reads all courses
               </span>
             </h3>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Ask anything about scripts, checklists, blitzes, open houses, or team SOPs — instant cited answers.
             </p>
           </div>
@@ -152,7 +152,7 @@ export function PlaybookAiAssistant({
             className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer gap-1"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">New Chat</span>
+            <span className="hidden sm:inline">New chat</span>
           </Button>
         )}
       </div>
@@ -165,7 +165,7 @@ export function PlaybookAiAssistant({
       >
         {turns.length === 0 ? (
           <div className="space-y-3">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <p className="text-xs font-semibold text-muted-foreground">
               Popular questions agents ask
             </p>
             <div className="flex flex-wrap gap-2">
@@ -175,9 +175,9 @@ export function PlaybookAiAssistant({
                   type="button"
                   onClick={() => submitQuestion(prompt)}
                   disabled={isLoading}
-                  className="text-left text-xs px-3 py-2 rounded-xl bg-surface-2/80 hover:bg-gold/15 border border-border hover:border-gold/40 text-foreground/90 hover:text-gold transition-all cursor-pointer flex items-center gap-1.5"
+                  className="text-left text-xs px-3 py-2 rounded-md bg-surface-2 hover:bg-surface-3 border border-border hover:border-text-muted text-foreground hover:text-accent transition-colors cursor-pointer flex items-center gap-1.5"
                 >
-                  <MessageSquare className="h-3 w-3 text-gold shrink-0" />
+                  <MessageSquare className="h-3 w-3 text-muted-foreground shrink-0" />
                   <span>{prompt}</span>
                 </button>
               ))}
@@ -188,30 +188,30 @@ export function PlaybookAiAssistant({
             {turns.map((turn) =>
               turn.role === "user" ? (
                 <div key={turn.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-2.5 bg-gold text-navy text-xs sm:text-sm font-semibold shadow-sm">
+                  <div className="max-w-[85%] rounded-md rounded-tr-sm px-4 py-2.5 bg-primary text-primary-foreground font-semibold text-sm">
                     {turn.text}
                   </div>
                 </div>
               ) : (
                 <div key={turn.id} className="space-y-3">
-                  <div className="rounded-2xl rounded-tl-sm border border-border/80 bg-surface-2/50 p-4 sm:p-5 space-y-4 shadow-xs">
+                  <div className="rounded-lg rounded-tl-sm bg-surface-2 p-4 sm:p-5 space-y-4">
                     {/* Answer Markdown */}
                     <PlaybookContentRenderer content={turn.text} />
 
                     {/* Key Takeaways */}
                     {turn.ai?.key_takeaways && turn.ai.key_takeaways.length > 0 && (
-                      <div className="rounded-xl bg-gold/8 border border-gold/25 p-3.5 space-y-2">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+                      <div className="rounded-lg bg-accent-subtle p-3.5 space-y-2">
+                        <p className="text-xs font-semibold text-accent flex items-center gap-1.5">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Key Takeaways</span>
+                          <span>Key takeaways</span>
                         </p>
                         <ul className="space-y-1">
                           {turn.ai.key_takeaways.map((tk, i) => (
                             <li
                               key={i}
-                              className="text-xs text-foreground/90 flex items-start gap-2"
+                              className="text-xs text-foreground flex items-start gap-2"
                             >
-                              <span className="text-gold font-bold">•</span>
+                              <span className="text-accent font-semibold">•</span>
                               <span>{tk}</span>
                             </li>
                           ))}
@@ -222,8 +222,8 @@ export function PlaybookAiAssistant({
                     {/* Source Lesson Cards */}
                     {turn.ai?.sources && turn.ai.sources.length > 0 && (
                       <div className="space-y-2 pt-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          Cited From MSREG Playbooks
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          Cited from MSREG playbooks
                         </p>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {turn.ai.sources.map((src) =>
@@ -232,34 +232,34 @@ export function PlaybookAiAssistant({
                                 key={src.id}
                                 type="button"
                                 onClick={() => onNavigateLesson(src.slug)}
-                                className="text-left p-2.5 rounded-xl bg-surface-1 hover:bg-surface-2 border border-border hover:border-gold/50 transition-all cursor-pointer flex items-center justify-between gap-2 group"
+                                className="text-left p-2.5 rounded-md bg-surface-1 hover:bg-surface-2 border border-border hover:border-text-muted transition-colors cursor-pointer flex items-center justify-between gap-2 group"
                               >
                                 <div className="min-w-0">
-                                  <p className="text-[10px] font-semibold text-gold truncate">
+                                  <p className="text-xs font-semibold text-accent truncate">
                                     {src.course}
                                   </p>
-                                  <p className="text-xs font-bold text-foreground group-hover:text-gold truncate">
+                                  <p className="text-xs font-semibold text-foreground group-hover:text-accent truncate">
                                     {src.title}
                                   </p>
                                 </div>
-                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-gold shrink-0" />
+                                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-accent shrink-0" />
                               </button>
                             ) : (
                               <Link
                                 key={src.id}
                                 to="/playbooks/$slug"
                                 params={{ slug: src.slug }}
-                                className="p-2.5 rounded-xl bg-surface-1 hover:bg-surface-2 border border-border hover:border-gold/50 transition-all flex items-center justify-between gap-2 group"
+                                className="p-2.5 rounded-md bg-surface-1 hover:bg-surface-2 border border-border hover:border-text-muted transition-colors flex items-center justify-between gap-2 group"
                               >
                                 <div className="min-w-0">
-                                  <p className="text-[10px] font-semibold text-gold truncate">
+                                  <p className="text-xs font-semibold text-accent truncate">
                                     {src.course}
                                   </p>
-                                  <p className="text-xs font-bold text-foreground group-hover:text-gold truncate">
+                                  <p className="text-xs font-semibold text-foreground group-hover:text-accent truncate">
                                     {src.title}
                                   </p>
                                 </div>
-                                <BookOpen className="h-3.5 w-3.5 text-muted-foreground group-hover:text-gold shrink-0" />
+                                <BookOpen className="h-3.5 w-3.5 text-muted-foreground group-hover:text-accent shrink-0" />
                               </Link>
                             ),
                           )}
@@ -276,7 +276,7 @@ export function PlaybookAiAssistant({
                             type="button"
                             disabled={isLoading}
                             onClick={() => submitQuestion(fu)}
-                            className="text-[11px] px-2.5 py-1 rounded-full bg-surface-1 hover:bg-gold/15 border border-border hover:border-gold/40 text-muted-foreground hover:text-gold transition-colors cursor-pointer"
+                            className="text-xs px-2.5 py-1 rounded-md bg-surface-1 hover:bg-surface-2 border border-border hover:border-text-muted text-muted-foreground hover:text-accent transition-colors cursor-pointer"
                           >
                             {fu}
                           </button>
@@ -289,8 +289,8 @@ export function PlaybookAiAssistant({
             )}
 
             {isLoading && (
-              <div className="flex items-center gap-2.5 text-xs text-muted-foreground p-3 rounded-xl bg-surface-2/40 border border-border/60 w-fit">
-                <Loader2 className="h-4 w-4 animate-spin text-gold" />
+              <div className="flex items-center gap-2.5 text-xs text-muted-foreground p-3 rounded-lg bg-surface-2 w-fit">
+                <Loader2 className="h-4 w-4 animate-spin text-accent" />
                 <span>Searching MSREG playbooks &amp; courses...</span>
               </div>
             )}
@@ -306,19 +306,19 @@ export function PlaybookAiAssistant({
           e.preventDefault();
           submitQuestion(question);
         }}
-        className="p-3 sm:p-4 border-t border-border/70 bg-surface-1 flex items-center gap-2"
+        className="p-3 sm:p-4 border-t border-border bg-surface-1 flex items-center gap-2"
       >
         <Input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder='Ask anything... e.g. "What is our 10 day blitz?" or "How do I run a buyer consult?"'
           disabled={isLoading}
-          className="flex-1 h-10 bg-surface-2 border-border text-xs sm:text-sm rounded-xl"
+          className="flex-1 h-10 rounded-md text-sm"
         />
         <Button
           type="submit"
           disabled={isLoading || question.trim().length < 2}
-          className="h-10 px-4 rounded-xl bg-gold hover:bg-gold/90 text-navy font-bold text-xs shadow-sm cursor-pointer shrink-0 gap-1.5"
+          className="h-10 px-4 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs cursor-pointer shrink-0 gap-1.5"
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin" />

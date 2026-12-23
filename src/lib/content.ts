@@ -4,13 +4,13 @@ export const PLATFORMS = ["YouTube", "Meta", "Mailchimp", "Blog"] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
 export const PLATFORM_CHIP: Record<string, string> = {
-  YouTube: "bg-red-500/15 text-red-300 border-red-500/30",
-  Meta: "bg-blue-500/15 text-blue-300 border-blue-500/30",
+  YouTube: "bg-danger-subtle text-danger border-danger-line",
+  Meta: "bg-info-subtle text-info border-info-line",
   // Legacy keys for any historical chips still in flight
-  "Meta PP": "bg-blue-500/15 text-blue-300 border-blue-500/30",
-  "Meta LOZ": "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  Mailchimp: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  Blog: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  "Meta PP": "bg-info-subtle text-info border-info-line",
+  "Meta LOZ": "bg-plum-subtle text-plum border-plum-line",
+  Mailchimp: "bg-warning-subtle text-warning border-warning-line",
+  Blog: "bg-success-subtle text-success border-success-line",
 };
 
 export const BRANDS = ["LOZ", "PP", "AON", "MSREG ALL"] as const;
@@ -18,14 +18,14 @@ export type Brand = (typeof BRANDS)[number];
 
 // String-keyed so any legacy values still render with a chip during transition.
 export const BRAND_STYLES: Record<string, string> = {
-  LOZ: "bg-indigo-400/15 text-indigo-300 border-indigo-400/40",
-  PP: "bg-gold/15 text-gold border-gold/40",
-  "MSREG ALL": "bg-purple-400/15 text-purple-300 border-purple-400/40",
-  AON: "bg-sky-500/15 text-sky-400 border-sky-500/40",
+  LOZ: "bg-info-subtle text-info border-info-line",
+  PP: "bg-accent-subtle text-accent border-accent-line",
+  "MSREG ALL": "bg-plum-subtle text-plum border-plum-line",
+  AON: "bg-success-subtle text-success border-success-line",
   // Legacy fallbacks
-  "MSREG LOZ": "bg-indigo-400/15 text-indigo-300 border-indigo-400/40",
-  "MSREG PP": "bg-gold/15 text-gold border-gold/40",
-  MSREG: "bg-purple-400/15 text-purple-300 border-purple-400/40",
+  "MSREG LOZ": "bg-info-subtle text-info border-info-line",
+  "MSREG PP": "bg-accent-subtle text-accent border-accent-line",
+  MSREG: "bg-plum-subtle text-plum border-plum-line",
 };
 
 export const STATUSES = [
@@ -44,30 +44,29 @@ export type Priority = (typeof PRIORITIES)[number];
 
 export const STATUS_LABEL: Record<Status, string> = {
   draft: "Draft",
-  in_review: "In Review",
-  needs_revision: "Needs Revision",
-  pending_re_approval: "Pending Re-Approval",
+  in_review: "In review",
+  needs_revision: "Needs revision",
+  pending_re_approval: "Pending re-approval",
   approved: "Approved",
   scheduled: "Scheduled",
   published: "Published",
 };
 
 export const STATUS_CLASS: Record<Status, string> = {
-  draft: "bg-status-draft/25 text-status-draft border-status-draft/50",
-  in_review: "bg-status-review/25 text-status-review border-status-review/50",
-  needs_revision: "bg-destructive/20 text-destructive border-destructive/50",
-  pending_re_approval:
-    "bg-[oklch(0.72_0.18_55)]/20 text-[oklch(0.82_0.18_55)] border-[oklch(0.72_0.18_55)]/50",
-  approved: "bg-status-approved/25 text-status-approved border-status-approved/50",
-  scheduled: "bg-status-scheduled/25 text-status-scheduled border-status-scheduled/50",
-  published: "bg-status-published/25 text-status-published border-status-published/50",
+  draft: "bg-surface-2 text-text-secondary border-border",
+  in_review: "bg-warning-subtle text-warning border-warning-line",
+  needs_revision: "bg-danger-subtle text-danger border-danger-line",
+  pending_re_approval: "bg-accent-subtle text-accent border-accent-line",
+  approved: "bg-success-subtle text-success border-success-line",
+  scheduled: "bg-info-subtle text-info border-info-line",
+  published: "bg-plum-subtle text-plum border-plum-line",
 };
 
 export const PRIORITY_BORDER: Record<Priority, string> = {
-  urgent: "border-l-[3px] border-l-[oklch(0.62_0.22_25)]",
-  high: "border-l-[3px] border-l-[oklch(0.72_0.18_55)]",
-  normal: "border-l-[3px] border-l-gold",
-  low: "border-l-[3px] border-l-[oklch(0.6_0.02_260)]",
+  urgent: "border-l-[3px] border-l-danger",
+  high: "border-l-[3px] border-l-warning",
+  normal: "border-l-[3px] border-l-border",
+  low: "border-l-[3px] border-l-border",
 };
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
@@ -128,8 +127,8 @@ export const VIDEO_STAGE_LABEL: Record<VideoStage, string> = {
   backlog: "Backlog",
   idea: "Ideas",
   scheduled: "Filming",
-  ready_to_edit: "In Editing",
-  ready_to_post: "Ready to Publish",
+  ready_to_edit: "In editing",
+  ready_to_post: "Ready to publish",
   scheduled_post: "Scheduled",
 };
 

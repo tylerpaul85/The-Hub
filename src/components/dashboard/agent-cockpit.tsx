@@ -25,26 +25,15 @@ import {
   CreditCard,
   Store,
   Sparkles,
-  ExternalLink,
   Copy,
   Check,
   ArrowRight,
-  Calendar,
-  Clock,
-  Home,
-  CheckCircle2,
-  FileText,
   MapPin,
   QrCode as QrIcon,
   Phone,
   MessageSquare,
   Search,
-  DollarSign,
   Download,
-  Share,
-  Sliders,
-  Send,
-  User,
 } from "lucide-react";
 
 interface SwagCredit {
@@ -311,52 +300,52 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
   }, [vendorDirectory.vendors, selectedVendorCategory, vendorSearch]);
 
   return (
-    <div className="space-y-8 animate-in fade-in-50 duration-300">
+    <div className="space-y-8 animate-in fade-in-50 duration-150">
       {/* ─── Hero Spotlight: Swag Pass & Digital Card Launcher ─── */}
-      <section className="relative overflow-hidden rounded-3xl border border-amber-500/30 bg-gradient-to-br from-[#131826] via-[#101522] to-[#1c160c] p-6 sm:p-7 shadow-xl ring-1 ring-white/[0.06]">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+      <section className="relative overflow-hidden rounded-lg border border-warning-line bg-surface-1 p-6 sm:p-7">
+        <div className="absolute top-0 right-0 w-80 h-80 bg-warning-subtle rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-xl">
             <div className="flex items-center gap-2 flex-wrap">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-semibold">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-warning-subtle text-warning text-xs font-semibold">
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>MSREG Swag Store Pass</span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsDigitalPassOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-2 border border-border hover:border-gold/50 text-slate-300 hover:text-white text-xs font-semibold transition-all cursor-pointer shadow-sm hover:scale-105"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-surface-2 border border-border hover:border-text-muted text-foreground hover:text-white text-xs font-semibold transition-colors cursor-pointer"
               >
-                <QrIcon className="h-3.5 w-3.5 text-gold" />
+                <QrIcon className="h-3.5 w-3.5 text-muted-foreground" />
                 <span>My Digital Contact Pass &amp; QR</span>
               </button>
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-semibold text-foreground">
               {activeSwagCredit && swagBalance > 0 ? (
                 <>
-                  You have <span className="text-amber-400 font-mono">${swagBalance.toFixed(2)}</span> in swag credit ready!
+                  You have <span className="text-warning tabular-nums">${swagBalance.toFixed(2)}</span> in swag credit ready!
                 </>
               ) : (
                 <>Official Matt Smith Real Estate Group Swag Store</>
               )}
             </h2>
 
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed text-sm">
               Order your branded jackets, hats, tumblers, and apparel anytime. Credits are awarded for welcome onboarding, sales milestones, and Agent Level 2+ qualifications.
             </p>
 
             {activeSwagCredit && swagAmount > 0 && (
               <div className="pt-2 space-y-1.5 max-w-sm">
-                <div className="flex justify-between text-[11px] text-muted-foreground">
+                <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Available Balance</span>
-                  <span className="font-mono text-foreground font-semibold">
+                  <span className="tabular-nums text-foreground font-semibold">
                     ${swagBalance.toFixed(2)} of ${swagAmount.toFixed(2)} ({swagPercentLeft}%)
                   </span>
                 </div>
-                <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden border border-border/80">
+                <div className="h-2 w-full bg-surface-2 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-500"
+                    className="h-full bg-primary rounded-full transition-[width] duration-300"
                     style={{ width: `${swagPercentLeft}%` }}
                   />
                 </div>
@@ -366,21 +355,21 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
           <div className="flex flex-col sm:flex-row md:flex-col items-stretch md:items-end gap-3 shrink-0">
             {activeSwagCredit && swagBalance > 0 ? (
-              <div className="flex flex-col gap-2 bg-surface-2/90 border border-amber-500/40 p-3.5 rounded-2xl shadow-inner text-center md:text-right">
-                <div className="text-[10px] uppercase font-bold tracking-wider text-amber-400">
+              <div className="flex flex-col gap-2 bg-surface-2 border border-warning-line p-3.5 rounded-lg text-center md:text-right">
+                <div className="text-xs font-semibold text-warning">
                   Your Gift Card Code
                 </div>
                 <div className="flex items-center justify-center md:justify-end gap-2">
-                  <code className="font-mono text-base sm:text-lg font-bold text-foreground bg-surface-1 px-3 py-1 rounded-lg border border-border select-all">
+                  <code className="font-mono text-base sm:text-lg font-semibold text-foreground bg-surface-1 px-3 py-1 rounded-lg border border-border select-all">
                     {activeSwagCredit.gift_card_code}
                   </code>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handleCopyCode(activeSwagCredit.gift_card_code)}
-                    className="h-8 px-2.5 text-xs border-amber-500/40 hover:bg-amber-500/10 text-amber-300"
+                    className="h-8 px-2.5 text-xs border-warning-line hover:bg-warning-subtle text-warning"
                   >
-                    {copiedCode ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedCode ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
                   </Button>
                 </div>
               </div>
@@ -391,7 +380,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                 href="http://www.msregswag.com"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm shadow-md hover:shadow-amber-500/20 transition-all cursor-pointer w-full sm:w-auto"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-primary hover:bg-primary-hover text-primary-foreground font-semibold transition-colors cursor-pointer w-full sm:w-auto text-sm"
               >
                 <ShoppingBag className="h-4 w-4" />
                 <span>Shop Swag Store</span>
@@ -399,7 +388,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
               </a>
               <Link
                 to="/admin/swag-credits"
-                className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl border border-border bg-surface-2/80 hover:bg-surface-2 text-muted-foreground hover:text-foreground text-xs font-medium transition-colors"
+                className="inline-flex items-center justify-center px-3 py-2.5 rounded-md border border-border bg-surface-2 hover:bg-surface-3 text-muted-foreground hover:text-foreground text-xs font-medium transition-colors"
                 title="View All Credits"
               >
                 Credits Info
@@ -410,16 +399,16 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
       </section>
 
       {/* ─── Innovation 1: Interactive Deal & Net Proceeds Fast Estimator ─── */}
-      <section className="bg-surface-1 border border-border/80 rounded-3xl p-5 sm:p-6 shadow-md relative overflow-hidden ring-1 ring-white/[0.04]">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3 mb-5">
+      <section className="bg-surface-1 border border-border rounded-lg p-5 sm:p-6 relative overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-5">
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-gold/10 text-gold border border-gold/20 shadow-inner">
+            <div className="p-2.5 rounded-lg bg-accent-subtle text-accent">
               <Calculator className="h-5 w-5 stroke-[1.75]" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-semibold text-foreground flex items-center gap-2">
                 <span>Instant Deal &amp; Net Proceeds Estimator</span>
-                <Badge variant="outline" className="bg-gold/10 text-gold border-gold/25 text-[10px]">
+                <Badge variant="outline" className="bg-accent-subtle text-accent border-accent-line text-xs">
                   On-the-Fly Math
                 </Badge>
               </h3>
@@ -434,15 +423,15 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
               size="sm"
               variant="outline"
               onClick={handleCopyClientEstimate}
-              className="text-xs h-8 border-border hover:bg-surface-2 text-slate-300 hover:text-white"
+              className="text-xs h-8 border-border hover:bg-surface-2 text-foreground hover:text-white"
             >
-              <Copy className="h-3.5 w-3.5 mr-1 text-gold" />
+              <Copy className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
               Copy SMS to Client
             </Button>
             <Button
               size="sm"
               onClick={handleLaunchFullDesigner}
-              className="text-xs h-8 bg-gold text-navy hover:bg-gold/90 font-bold shadow-sm"
+              className="text-xs h-8 bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
             >
               <span>Full 3-Scenario PDF</span>
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -455,10 +444,10 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
           <div className="lg:col-span-7 space-y-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   Listing / Sale Price
                 </Label>
-                <span className="font-mono text-base font-bold text-gold">
+                <span className="tabular-nums text-base font-semibold text-accent">
                   ${calcPrice.toLocaleString()}
                 </span>
               </div>
@@ -471,7 +460,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                 onChange={(e) => setCalcPrice(Number(e.target.value))}
                 className="w-full accent-gold cursor-pointer"
               />
-              <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
+              <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
                 <span>$75,000</span>
                 <span>$500,000</span>
                 <span>$1,200,000+</span>
@@ -481,7 +470,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
               {/* Mortgage Payoff */}
               <div className="space-y-1">
-                <Label className="text-[11px] font-semibold text-muted-foreground">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   Est. Loan Payoff ($)
                 </Label>
                 <div className="relative">
@@ -491,7 +480,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                     step={1000}
                     value={calcPayoff || ""}
                     onChange={(e) => setCalcPayoff(Number(e.target.value))}
-                    className="h-8 pl-6 text-xs bg-surface-2 border-border font-mono text-foreground"
+                    className="h-8 pl-6 text-xs bg-surface-2 border-border tabular-nums text-foreground"
                     placeholder="180000"
                   />
                 </div>
@@ -499,7 +488,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
               {/* Commission Rate */}
               <div className="space-y-1">
-                <Label className="text-[11px] font-semibold text-muted-foreground">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   Total Commission (%)
                 </Label>
                 <div className="flex items-center gap-1">
@@ -508,9 +497,9 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                       key={rate}
                       type="button"
                       onClick={() => setCalcCommRate(rate)}
-                      className={`flex-1 h-8 rounded-lg text-xs font-semibold border transition-all ${
+                      className={`flex-1 h-8 rounded-lg text-xs font-semibold border transition-colors ${
                         calcCommRate === rate
-                          ? "bg-gold text-navy border-gold"
+                          ? "bg-primary text-primary-foreground border-accent"
                           : "bg-surface-2 border-border text-muted-foreground hover:text-foreground"
                       }`}
                     >
@@ -522,7 +511,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
               {/* Title & Closing Fees */}
               <div className="space-y-1">
-                <Label className="text-[11px] font-semibold text-muted-foreground">
+                <Label className="text-xs font-semibold text-muted-foreground">
                   Closing Fees ($)
                 </Label>
                 <div className="relative">
@@ -532,7 +521,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                     step={250}
                     value={calcClosingFees || ""}
                     onChange={(e) => setCalcClosingFees(Number(e.target.value))}
-                    className="h-8 pl-6 text-xs bg-surface-2 border-border font-mono text-foreground"
+                    className="h-8 pl-6 text-xs bg-surface-2 border-border tabular-nums text-foreground"
                     placeholder="2500"
                   />
                 </div>
@@ -541,36 +530,36 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
           </div>
 
           {/* Right output breakdown card */}
-          <div className="lg:col-span-5 bg-surface-2/80 border border-border/80 rounded-2xl p-4.5 space-y-3 shadow-inner">
+          <div className="lg:col-span-5 bg-surface-2 rounded-lg p-4.5 space-y-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              <span className="text-xs font-semibold text-muted-foreground">
                 Estimated Net Proceeds
               </span>
-              <span className="text-xl sm:text-2xl font-black font-mono text-emerald-400">
+              <span className="text-xl sm:text-2xl font-semibold tabular-nums text-success">
                 ${calcEstimatedNet.toLocaleString()}
               </span>
             </div>
 
-            <div className="space-y-1.5 text-xs divide-y divide-border/50 border-t border-border/60 pt-2">
+            <div className="space-y-1.5 text-xs divide-y divide-border pt-2">
               <div className="flex justify-between text-muted-foreground pt-1">
                 <span>Sale Price</span>
-                <span className="font-mono text-foreground">${calcPrice.toLocaleString()}</span>
+                <span className="tabular-nums text-foreground">${calcPrice.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-muted-foreground pt-1">
                 <span>Mortgage Payoff</span>
-                <span className="font-mono text-rose-400">-${calcPayoff.toLocaleString()}</span>
+                <span className="tabular-nums text-danger">-${calcPayoff.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-muted-foreground pt-1">
                 <span>Total Commissions ({calcCommRate}%)</span>
-                <span className="font-mono text-rose-400">-${calcCommission.toLocaleString()}</span>
+                <span className="tabular-nums text-danger">-${calcCommission.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-muted-foreground pt-1">
                 <span>Est. Title &amp; Closing Costs</span>
-                <span className="font-mono text-rose-400">-${calcClosingFees.toLocaleString()}</span>
+                <span className="tabular-nums text-danger">-${calcClosingFees.toLocaleString()}</span>
               </div>
               <div className="flex justify-between text-muted-foreground pt-1">
                 <span>Your Commission Split (Est. 50%)</span>
-                <span className="font-mono text-amber-400 font-bold">
+                <span className="tabular-nums text-warning font-semibold">
                   ${calcAgentCommissionShare.toLocaleString()}
                 </span>
               </div>
@@ -581,11 +570,11 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
       {/* ─── The 4 Agent Power Pillars (Core Daily Deal Actions) ─── */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between border-b border-border/60 pb-2">
+        <div className="flex items-center justify-between pb-2">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
+            <h3 className="text-base sm:text-lg font-semibold text-foreground flex items-center gap-2">
               <span>⚡ High-Velocity Agent Launchpad</span>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-accent bg-accent/10 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-accent bg-accent-subtle px-2 py-0.5 rounded-md">
                 Core Daily Tools
               </span>
             </h3>
@@ -599,112 +588,112 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
           {/* Card 1: Net Proceeds */}
           <Link
             to="/seller-net-proceeds"
-            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-border/80 bg-surface-1/90 hover:bg-surface-1 hover:border-amber-500/50 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(245,158,11,0.22)] hover:-translate-y-1 active:translate-y-0 active:scale-[0.985] transition-all duration-300 backdrop-blur-md min-h-[190px] ring-1 ring-inset ring-white/[0.06] overflow-hidden"
+            className="group relative flex flex-col justify-between p-5 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-warning-line active:scale-[0.97] transition-colors duration-150 min-h-[190px] overflow-hidden"
           >
-            <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-500/40 to-transparent" />
+            
             <div className="flex items-start justify-between">
-              <div className="h-11 w-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
+              <div className="h-11 w-11 rounded-lg bg-warning-subtle flex items-center justify-center text-warning transition-transform">
                 <Calculator className="h-5 w-5 stroke-[1.75]" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-warning bg-warning-subtle px-2 py-0.5 rounded-md">
                 Listing Tool
               </span>
             </div>
             <div className="space-y-1 my-3 text-left">
-              <h4 className="text-base font-bold text-foreground group-hover:text-amber-400 transition-colors">
+              <h4 className="text-base font-semibold text-foreground group-hover:text-warning transition-colors">
                 Seller Net Proceeds
               </h4>
               <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                 Generate clean, branded net sheets for listing appointments, offers, and price adjustments.
               </p>
             </div>
-            <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] font-semibold text-amber-400">
+            <div className="pt-2 flex items-center justify-between text-xs font-semibold text-warning">
               <span>Calculate Proceeds →</span>
-              <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="h-3 w-3 transition-transform" />
             </div>
           </Link>
 
           {/* Card 2: Open Houses */}
           <Link
             to="/open-houses"
-            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-border/80 bg-surface-1/90 hover:bg-surface-1 hover:border-blue-500/50 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(59,130,246,0.22)] hover:-translate-y-1 active:translate-y-0 active:scale-[0.985] transition-all duration-300 backdrop-blur-md min-h-[190px] ring-1 ring-inset ring-white/[0.06] overflow-hidden"
+            className="group relative flex flex-col justify-between p-5 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-info-line active:scale-[0.97] transition-colors duration-150 min-h-[190px] overflow-hidden"
           >
-            <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-blue-500/40 to-transparent" />
+            
             <div className="flex items-start justify-between">
-              <div className="h-11 w-11 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 group-hover:scale-110 transition-transform">
+              <div className="h-11 w-11 rounded-lg bg-info-subtle flex items-center justify-center text-info transition-transform">
                 <DoorOpen className="h-5 w-5 stroke-[1.75]" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-blue-400 bg-blue-500/10 border border-blue-500/25 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-info bg-info-subtle px-2 py-0.5 rounded-md">
                 Lead Kiosk
               </span>
             </div>
             <div className="space-y-1 my-3 text-left">
-              <h4 className="text-base font-bold text-foreground group-hover:text-blue-400 transition-colors">
+              <h4 className="text-base font-semibold text-foreground group-hover:text-info transition-colors">
                 Open House Kiosks
               </h4>
               <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                 Launch iPad sign-in mode, display QR visitor registration, and auto-sync attendee leads directly to Follow Up Boss.
               </p>
             </div>
-            <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] font-semibold text-blue-400">
+            <div className="pt-2 flex items-center justify-between text-xs font-semibold text-info">
               <span>Manage &amp; Launch Kiosk →</span>
-              <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="h-3 w-3 transition-transform" />
             </div>
           </Link>
 
           {/* Card 3: Closing Gifts */}
           <Link
             to="/closing-gift"
-            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-border/80 bg-surface-1/90 hover:bg-surface-1 hover:border-emerald-500/50 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(16,185,129,0.22)] hover:-translate-y-1 active:translate-y-0 active:scale-[0.985] transition-all duration-300 backdrop-blur-md min-h-[190px] ring-1 ring-inset ring-white/[0.06] overflow-hidden"
+            className="group relative flex flex-col justify-between p-5 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-success-line active:scale-[0.97] transition-colors duration-150 min-h-[190px] overflow-hidden"
           >
-            <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-emerald-500/40 to-transparent" />
+            
             <div className="flex items-start justify-between">
-              <div className="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+              <div className="h-11 w-11 rounded-lg bg-success-subtle flex items-center justify-center text-success transition-transform">
                 <Gift className="h-5 w-5 stroke-[1.75]" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-success bg-success-subtle px-2 py-0.5 rounded-md">
                 Client Care
               </span>
             </div>
             <div className="space-y-1 my-3 text-left">
-              <h4 className="text-base font-bold text-foreground group-hover:text-emerald-400 transition-colors">
+              <h4 className="text-base font-semibold text-foreground group-hover:text-success transition-colors">
                 Closing Gift Package
               </h4>
               <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                 Order custom client housewarming shirts, personalized move-in gifts, and schedule courier delivery.
               </p>
             </div>
-            <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] font-semibold text-emerald-400">
+            <div className="pt-2 flex items-center justify-between text-xs font-semibold text-success">
               <span>Submit Gift Request →</span>
-              <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="h-3 w-3 transition-transform" />
             </div>
           </Link>
 
           {/* Card 4: Outbound Referrals */}
           <Link
             to="/referral-form"
-            className="group relative flex flex-col justify-between p-5 rounded-2xl border border-border/80 bg-surface-1/90 hover:bg-surface-1 hover:border-purple-500/50 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(168,85,247,0.22)] hover:-translate-y-1 active:translate-y-0 active:scale-[0.985] transition-all duration-300 backdrop-blur-md min-h-[190px] ring-1 ring-inset ring-white/[0.06] overflow-hidden"
+            className="group relative flex flex-col justify-between p-5 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-plum-line active:scale-[0.97] transition-colors duration-150 min-h-[190px] overflow-hidden"
           >
-            <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-purple-500/40 to-transparent" />
+            
             <div className="flex items-start justify-between">
-              <div className="h-11 w-11 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
+              <div className="h-11 w-11 rounded-lg bg-plum-subtle flex items-center justify-center text-plum transition-transform">
                 <Share2 className="h-5 w-5 stroke-[1.75]" />
               </div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-purple-400 bg-purple-500/10 border border-purple-500/25 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-plum bg-plum-subtle px-2 py-0.5 rounded-md">
                 Commission 25%
               </span>
             </div>
             <div className="space-y-1 my-3 text-left">
-              <h4 className="text-base font-bold text-foreground group-hover:text-purple-400 transition-colors">
+              <h4 className="text-base font-semibold text-foreground group-hover:text-plum transition-colors">
                 Outbound Referral Sheet
               </h4>
               <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">
                 Connect your moving or investing client with top vetted agents nationwide and lock in your referral fee.
               </p>
             </div>
-            <div className="pt-2 border-t border-border/40 flex items-center justify-between text-[11px] font-semibold text-purple-400">
+            <div className="pt-2 flex items-center justify-between text-xs font-semibold text-plum">
               <span>Send Outbound Client →</span>
-              <ArrowRight className="h-3 w-3 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="h-3 w-3 transition-transform" />
             </div>
           </Link>
         </div>
@@ -713,15 +702,15 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
       {/* ─── Two-Column Middle Section: Upcoming Open Houses Radar + Recent Net Sheets ─── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Weekend Open Houses Radar */}
-        <section className="bg-surface-1 border border-border/80 rounded-2xl shadow-sm p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-border/50 pb-3">
+        <section className="bg-surface-1 border border-border rounded-lg p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+              <div className="p-2 rounded-lg bg-info-subtle text-info">
                 <DoorOpen className="h-4 w-4" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-foreground">Upcoming Open Houses Radar</h4>
-                <p className="text-[11px] text-muted-foreground">Digital sign-ins and kiosk links for this week</p>
+                <h4 className="text-sm font-semibold text-foreground">Upcoming Open Houses Radar</h4>
+                <p className="text-xs text-muted-foreground">Digital sign-ins and kiosk links for this week</p>
               </div>
             </div>
             <Link
@@ -732,14 +721,14 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
             </Link>
           </div>
 
-          <div className="divide-y divide-border/40">
+          <div className="divide-y divide-border">
             {isOpenHousesLoading && (
               <div className="py-6 text-center text-xs text-muted-foreground">Loading open houses...</div>
             )}
 
             {!isOpenHousesLoading && openHouses.length === 0 && (
               <div className="py-8 text-center space-y-2">
-                <DoorOpen className="h-6 w-6 text-muted-foreground/40 mx-auto" />
+                <DoorOpen className="h-6 w-6 text-muted-foreground mx-auto" />
                 <p className="text-xs text-muted-foreground">No upcoming open houses scheduled right now.</p>
                 <Link
                   to="/open-houses"
@@ -754,19 +743,19 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
               openHouses.map((oh) => (
                 <div
                   key={oh.id}
-                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-surface-2/40 px-2 rounded-xl transition-colors"
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-surface-2 px-2 rounded-lg transition-colors"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-xs font-bold text-foreground truncate flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                    <div className="text-xs font-semibold text-foreground truncate flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <span className="truncate">{oh.address}</span>
                     </div>
-                    <div className="text-[11px] text-muted-foreground flex items-center gap-2">
+                    <div className="text-xs text-muted-foreground flex items-center gap-2">
                       <span>{oh.agent_name || "Team Agent"}</span>
                       {oh.open_house_at && (
                         <>
                           <span>•</span>
-                          <span className="text-slate-300">
+                          <span className="text-foreground">
                             {format(new Date(oh.open_house_at), "EEE, MMM d · h:mm a")}
                           </span>
                         </>
@@ -779,7 +768,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                       size="sm"
                       variant="outline"
                       onClick={() => handleCopyOpenHouseLink(oh.id, oh.address)}
-                      className="h-7 px-2 text-[11px] border-border hover:bg-surface-2 text-muted-foreground hover:text-foreground"
+                      className="h-7 px-2 text-xs border-border hover:bg-surface-2 text-muted-foreground hover:text-foreground"
                     >
                       <Copy className="h-3 w-3 mr-1" />
                       Copy Link
@@ -787,7 +776,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                     <Link
                       to={`/open-house-signin/${oh.id}` as any}
                       target="_blank"
-                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/30 text-blue-400 text-[11px] font-semibold transition-colors"
+                      className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-info-subtle hover:bg-info-subtle text-info text-xs font-semibold transition-colors"
                     >
                       <QrIcon className="h-3 w-3" />
                       Kiosk
@@ -799,15 +788,15 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
         </section>
 
         {/* Recent Net Sheets Stream */}
-        <section className="bg-surface-1 border border-border/80 rounded-2xl shadow-sm p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-border/50 pb-3">
+        <section className="bg-surface-1 border border-border rounded-lg p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+              <div className="p-2 rounded-lg bg-warning-subtle text-warning">
                 <Calculator className="h-4 w-4" />
               </div>
               <div>
-                <h4 className="text-sm font-bold text-foreground">Recent Net Sheets</h4>
-                <p className="text-[11px] text-muted-foreground">Quick access to recent seller pricing sheets</p>
+                <h4 className="text-sm font-semibold text-foreground">Recent Net Sheets</h4>
+                <p className="text-xs text-muted-foreground">Quick access to recent seller pricing sheets</p>
               </div>
             </div>
             <Link
@@ -818,14 +807,14 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
             </Link>
           </div>
 
-          <div className="divide-y divide-border/40">
+          <div className="divide-y divide-border">
             {isNetSheetsLoading && (
               <div className="py-6 text-center text-xs text-muted-foreground">Loading net sheets...</div>
             )}
 
             {!isNetSheetsLoading && recentNetSheets.length === 0 && (
               <div className="py-8 text-center space-y-2">
-                <Calculator className="h-6 w-6 text-muted-foreground/40 mx-auto" />
+                <Calculator className="h-6 w-6 text-muted-foreground mx-auto" />
                 <p className="text-xs text-muted-foreground">No net sheets generated yet.</p>
                 <Link
                   to="/seller-net-proceeds"
@@ -840,15 +829,15 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
               recentNetSheets.map((sheet) => (
                 <div
                   key={sheet.id}
-                  className="py-3 flex items-center justify-between gap-3 hover:bg-surface-2/40 px-2 rounded-xl transition-colors"
+                  className="py-3 flex items-center justify-between gap-3 hover:bg-surface-2 px-2 rounded-lg transition-colors"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="text-xs font-bold text-foreground truncate">
+                    <div className="text-xs font-semibold text-foreground truncate">
                       {sheet.property_address || "Listing Presentation"}
                     </div>
-                    <div className="text-[11px] text-muted-foreground">
-                      Sale Price: <span className="font-mono text-slate-300">${sheet.sale_price?.toLocaleString() || "0"}</span> • Est. Net:{" "}
-                      <span className="font-mono text-emerald-400 font-semibold">
+                    <div className="text-xs text-muted-foreground">
+                      Sale Price: <span className="tabular-nums text-foreground">${sheet.sale_price?.toLocaleString() || "0"}</span> • Est. Net:{" "}
+                      <span className="tabular-nums text-success font-semibold">
                         ${sheet.estimated_net?.toLocaleString() || "0"}
                       </span>
                     </div>
@@ -856,7 +845,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
                   <Link
                     to="/seller-net-proceeds"
-                    className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-surface-2 border border-border text-muted-foreground hover:text-foreground text-[11px] font-medium transition-colors"
+                    className="shrink-0 inline-flex items-center gap-1 h-7 px-2.5 rounded-lg bg-surface-2 border border-border text-muted-foreground hover:text-foreground text-xs font-medium transition-colors"
                   >
                     View <ArrowRight className="h-3 w-3" />
                   </Link>
@@ -867,16 +856,16 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
       </div>
 
       {/* ─── Innovation 2: Vetted Vendor Speed-Dial & Field Directory ─── */}
-      <section className="bg-surface-1 border border-border/80 rounded-3xl p-5 sm:p-6 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60 pb-3">
+      <section className="bg-surface-1 border border-border rounded-lg p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3">
           <div className="flex items-center gap-2.5">
-            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20">
+            <div className="p-2.5 rounded-lg bg-plum-subtle text-plum">
               <Phone className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-bold text-foreground flex items-center gap-2">
+              <h3 className="text-base sm:text-lg font-semibold text-foreground flex items-center gap-2">
                 <span>Vendor Speed-Dial &amp; Field Directory</span>
-                <Badge variant="outline" className="bg-purple-500/10 text-purple-400 border-purple-500/25 text-[10px]">
+                <Badge variant="outline" className="bg-plum-subtle text-plum border-plum-line text-xs">
                   1-Tap Call &amp; Text
                 </Badge>
               </h3>
@@ -911,9 +900,9 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
           <button
             type="button"
             onClick={() => setSelectedVendorCategory("all")}
-            className={`px-3 py-1 rounded-full font-semibold transition-all text-xs shrink-0 cursor-pointer ${
+            className={`px-3 py-1 rounded-md font-semibold transition-colors text-xs shrink-0 cursor-pointer ${
               selectedVendorCategory === "all"
-                ? "bg-purple-500 text-white shadow-sm"
+                ? "bg-plum text-on-status"
                 : "bg-surface-2 text-muted-foreground hover:text-foreground border border-border"
             }`}
           >
@@ -924,9 +913,9 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
               key={cat.id}
               type="button"
               onClick={() => setSelectedVendorCategory(cat.id)}
-              className={`px-3 py-1 rounded-full font-semibold transition-all text-xs shrink-0 cursor-pointer ${
+              className={`px-3 py-1 rounded-md font-semibold transition-colors text-xs shrink-0 cursor-pointer ${
                 selectedVendorCategory === cat.id
-                  ? "bg-purple-500 text-white shadow-sm"
+                  ? "bg-plum text-on-status"
                   : "bg-surface-2 text-muted-foreground hover:text-foreground border border-border"
               }`}
             >
@@ -945,35 +934,35 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
             filteredVendors.slice(0, 9).map((v) => (
               <div
                 key={v.id}
-                className="p-3.5 rounded-2xl bg-surface-2/60 border border-border/80 hover:bg-surface-2 hover:border-purple-500/40 transition-all flex flex-col justify-between gap-2.5"
+                className="p-3.5 rounded-lg bg-surface-2 border border-border hover:bg-surface-3 hover:border-plum-line transition-colors flex flex-col justify-between gap-2.5"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
-                    <span className="font-bold text-xs text-foreground truncate">{v.name}</span>
+                    <span className="font-semibold text-xs text-foreground truncate">{v.name}</span>
                     {v.category?.name && (
-                      <span className="text-[10px] text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full font-semibold border border-purple-500/20 shrink-0">
+                      <span className="text-xs text-plum bg-plum-subtle px-2 py-0.5 rounded-md font-semibold shrink-0">
                         {v.category.name}
                       </span>
                     )}
                   </div>
                   {v.company && (
-                    <div className="text-[11px] text-muted-foreground truncate mt-0.5">{v.company}</div>
+                    <div className="text-xs text-muted-foreground truncate mt-0.5">{v.company}</div>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 pt-2 border-t border-border/50 text-[11px]">
+                <div className="flex items-center gap-1.5 pt-2 text-xs">
                   {v.phone && (
                     <>
                       <a
                         href={`tel:${v.phone.replace(/[^0-9]/g, "")}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg bg-surface-1 hover:bg-emerald-500/15 border border-border hover:border-emerald-500/30 text-emerald-400 font-semibold transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg bg-surface-1 hover:bg-success-subtle border border-border hover:border-success-line text-success font-semibold transition-colors"
                       >
                         <Phone className="h-3 w-3" />
                         <span>Call</span>
                       </a>
                       <a
                         href={`sms:${v.phone.replace(/[^0-9]/g, "")}`}
-                        className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg bg-surface-1 hover:bg-blue-500/15 border border-border hover:border-blue-500/30 text-blue-400 font-semibold transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1 h-7 rounded-lg bg-surface-1 hover:bg-info-subtle border border-border hover:border-info-line text-info font-semibold transition-colors"
                       >
                         <MessageSquare className="h-3 w-3" />
                         <span>Text</span>
@@ -998,8 +987,8 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
       {/* ─── Agent Brand, Marketing & Knowledge Suite ─── */}
       <section className="space-y-3">
-        <div className="border-b border-border/60 pb-2">
-          <h3 className="text-base font-bold text-foreground tracking-tight">
+        <div className="pb-2">
+          <h3 className="text-base font-semibold text-foreground">
             My Brand &amp; Essential Agent Resources
           </h3>
           <p className="text-xs text-muted-foreground">
@@ -1010,16 +999,16 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           <Link
             to="/signatures"
-            className="p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-accent/40 transition-all flex items-start gap-3 group"
+            className="p-4 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted transition-colors flex items-start gap-3 group"
           >
-            <div className="p-2.5 rounded-lg bg-surface-2 border border-border text-accent group-hover:scale-105 transition-transform shrink-0">
+            <div className="p-2.5 rounded-lg bg-surface-2 text-accent transition-transform shrink-0">
               <Mail className="h-4 w-4" />
             </div>
             <div>
               <h5 className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
                 Email Signatures
               </h5>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                 Generate compliant MSREG signature and push directly to your Google Workspace account.
               </p>
             </div>
@@ -1027,16 +1016,16 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
           <Link
             to="/toolbox"
-            className="p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-accent/40 transition-all flex items-start gap-3 group"
+            className="p-4 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted transition-colors flex items-start gap-3 group"
           >
-            <div className="p-2.5 rounded-lg bg-surface-2 border border-border text-accent group-hover:scale-105 transition-transform shrink-0">
+            <div className="p-2.5 rounded-lg bg-surface-2 text-accent transition-transform shrink-0">
               <CreditCard className="h-4 w-4" />
             </div>
             <div>
               <h5 className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
                 Brand Kit &amp; Canva
               </h5>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                 Download official logos, social templates, hex colors, font guides, and marketing assets.
               </p>
             </div>
@@ -1044,16 +1033,16 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
           <Link
             to="/vendors"
-            className="p-4 rounded-xl border border-border bg-surface-1 hover:bg-surface-2 hover:border-accent/40 transition-all flex items-start gap-3 group"
+            className="p-4 rounded-md border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted transition-colors flex items-start gap-3 group"
           >
-            <div className="p-2.5 rounded-lg bg-surface-2 border border-border text-accent group-hover:scale-105 transition-transform shrink-0">
+            <div className="p-2.5 rounded-lg bg-surface-2 text-accent transition-transform shrink-0">
               <Store className="h-4 w-4" />
             </div>
             <div>
               <h5 className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
                 Trusted Vendors
               </h5>
-              <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+              <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                 Search vetted home inspectors, title companies, painters, stagers, and lenders.
               </p>
             </div>
@@ -1063,14 +1052,14 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
 
       {/* ─── Digital Agent Pass & vCard Contact QR Modal ─── */}
       <Dialog open={isDigitalPassOpen} onOpenChange={setIsDigitalPassOpen}>
-        <DialogContent className="bg-surface-1 border-border text-foreground max-w-sm sm:max-w-md shadow-2xl p-0 overflow-hidden">
-          <div className="bg-gradient-to-br from-[#1c160c] via-surface-1 to-[#0f172a] p-6 text-center space-y-4 border-b border-border/60">
-            <img src={logo} alt="MSREG" className="h-10 w-auto mx-auto drop-shadow-md" />
+        <DialogContent className="bg-surface-1 border-border text-foreground max-w-sm sm:max-w-md p-0 overflow-hidden">
+          <div className="bg-surface-1 p-6 text-center space-y-4 border-b border-border">
+            <img src={logo} alt="MSREG" className="h-10 w-auto mx-auto" />
 
             <div>
-              <h3 className="text-lg font-bold text-foreground">{agentFullName}</h3>
-              <p className="text-xs text-gold font-medium">Realtor® · Matt Smith Real Estate Group</p>
-              <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">{agentEmail}</p>
+              <h3 className="text-lg font-semibold text-foreground">{agentFullName}</h3>
+              <p className="text-xs text-accent font-medium">Realtor® · Matt Smith Real Estate Group</p>
+              <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">{agentEmail}</p>
             </div>
 
             {/* QR Card Presentation */}
@@ -1088,7 +1077,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
             </div>
           </div>
 
-          <div className="p-4 bg-surface-2/60 flex items-center justify-between gap-3">
+          <div className="p-4 bg-surface-2 flex items-center justify-between gap-3">
             <Button
               type="button"
               variant="outline"
@@ -1096,7 +1085,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
               onClick={handleDownloadVCard}
               className="flex-1 text-xs border-border hover:bg-surface-2"
             >
-              <Download className="h-3.5 w-3.5 mr-1 text-gold" />
+              <Download className="h-3.5 w-3.5 mr-1 text-muted-foreground" />
               Download .vcf File
             </Button>
             <Button
@@ -1108,7 +1097,7 @@ Let me know if you would like me to prepare an official 3-scenario net sheet!`;
                 );
                 toast.success("Contact info copied to clipboard!");
               }}
-              className="flex-1 text-xs bg-gold text-navy hover:bg-gold/90 font-bold"
+              className="flex-1 text-xs bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
             >
               <Copy className="h-3.5 w-3.5 mr-1" />
               Copy Text Info

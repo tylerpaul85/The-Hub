@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 type Theme = "dark" | "light" | "system";
 
@@ -9,23 +10,26 @@ interface ThemeContextValue {
   toggleTheme: () => void;
 }
 
+// Layout effect in the browser, nothing during server rendering
+const useIsoLayoutEffect = typeof window === "undefined" ? () => {} : useLayoutEffect;
+
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 const THEME_STORAGE_KEY = "msreg-theme-preference";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === "undefined") return "dark";
+    if (typeof window === "undefined") return "system";
     try {
       const stored = localStorage.getItem(THEME_STORAGE_KEY) as Theme;
       if (stored === "dark" || stored === "light" || stored === "system") return stored;
     } catch {}
-    return "dark"; // Default is dark
+    return "system"; // Follow the device until someone chooses
   });
 
   const [resolvedTheme, setResolvedTheme] = useState<"dark" | "light">("dark");
 
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     const root = document.documentElement;
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -45,7 +49,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
       // Update PWA theme-color meta tag
       const metaThemeColor = document.querySelector('meta[name="theme-color"]');
-      const targetColor = active === "dark" ? "#0C0F17" : "#F8FAFC";
+      const targetColor = active === "dark" ? "#121315" : "#f8f9fa";
       if (metaThemeColor) {
         metaThemeColor.setAttribute("content", targetColor);
       }
@@ -65,7 +69,35 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
     } catch {}
-    setThemeState(nextTheme);
+
+    const apply = () => flushSync(() => setThemeState(nextTheme));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduced) {
+      apply();
+      return;
+    }
+
+    // Reveal the new theme through a circle that opens from the theme button
+    const trigger = document.querySelector("[data-theme-trigger]")?.getBoundingClientRect();
+    const x = trigger ? trigger.left + trigger.width / 2 : window.innerWidth / 2;
+    const y = trigger ? trigger.top + trigger.height / 2 : 0;
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+    const transition = document.startViewTransition(apply);
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          {
+            duration: 350,
+            easing: "cubic-bezier(0.77, 0, 0.175, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          },
+        );
+      })
+      .catch(() => {});
   };
 
   const toggleTheme = () => {

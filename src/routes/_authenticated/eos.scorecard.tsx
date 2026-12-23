@@ -31,7 +31,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
-  BarChart3,
   Trash2,
   Plus,
   Pencil,
@@ -51,7 +50,7 @@ import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/eos/scorecard")({
   component: ScorecardPage,
-  head: () => ({ meta: [{ title: "Scorecard — EOS — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Scorecard — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
@@ -127,20 +126,18 @@ function ScorecardPage() {
   return (
     <div className="p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
       <header>
-        <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-          <BarChart3 className="h-7 w-7 text-gold" /> Scorecard
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Submit your weekly numbers and see how the team is tracking against its goals.
+        <h1 className="text-2xl font-semibold leading-tight">Scorecard</h1>
+        <p className="mt-1 text-sm text-text-secondary">
+          Enter your numbers each week and see how the team is doing against its goals.
         </p>
       </header>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="submit">My Numbers</TabsTrigger>
-          <TabsTrigger value="history">Full History</TabsTrigger>
+          <TabsTrigger value="submit">My numbers</TabsTrigger>
+          <TabsTrigger value="history">Full history</TabsTrigger>
           {isAdmin && <TabsTrigger value="settings">Settings</TabsTrigger>}
-          {isAdmin && <TabsTrigger value="import">Bulk Import</TabsTrigger>}
+          {isAdmin && <TabsTrigger value="import">Bulk import</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="submit" className="mt-6">
@@ -262,7 +259,7 @@ function SubmitSection({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 bg-card border border-border rounded-xl p-3">
+      <div className="flex items-center gap-3 bg-card border border-border rounded-lg p-3">
         <Button
           size="sm"
           variant="ghost"
@@ -272,11 +269,11 @@ function SubmitSection({ userId }: { userId: string }) {
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">Week of</div>
+          <div className="text-xs text-muted-foreground">Week of</div>
           <div className="font-semibold">
             {format(monday, "MMM d")} –{" "}
             {format(new Date(monday.getTime() + 6 * 86400000), "MMM d, yyyy")}
-            {isCurrent && <span className="ml-2 text-xs text-gold">(current)</span>}
+            {isCurrent && <span className="ml-2 text-xs text-accent">(current)</span>}
           </div>
         </div>
         <Button
@@ -298,11 +295,11 @@ function SubmitSection({ userId }: { userId: string }) {
       </div>
 
       {mine.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground">
+        <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
           You're not assigned to any scorecard metrics. An admin can assign metrics to you from Settings.
         </div>
       ) : (
-        <div className="bg-card border border-border rounded-xl overflow-x-auto">
+        <div className="bg-card border border-border rounded-lg overflow-x-auto">
           <div className="px-5 py-3 border-b border-border flex items-center justify-between min-w-[700px]">
             <div className="font-semibold">My metrics (Last 5 Weeks)</div>
           </div>
@@ -314,7 +311,7 @@ function SubmitSection({ userId }: { userId: string }) {
                 <col key={i} className="w-[12%]" />
               ))}
             </colgroup>
-            <thead className="text-xs text-muted-foreground bg-muted/30">
+            <thead className="text-xs text-muted-foreground bg-muted">
               <tr>
                 <th className="text-left py-2 px-4 font-normal">Measurable</th>
                 <th className="text-right py-2 px-4 font-normal">Goal</th>
@@ -328,10 +325,10 @@ function SubmitSection({ userId }: { userId: string }) {
             <tbody className="divide-y divide-border">
               {mine.map((m) => {
                 return (
-                  <tr key={m.id} className="hover:bg-accent/10 transition-colors">
+                  <tr key={m.id} className="hover:bg-surface-2 transition-colors">
                     <td className="py-3 px-4">
                       <div className="font-medium truncate">{m.label}</div>
-                      <div className="text-[10px] text-muted-foreground truncate">
+                      <div className="text-xs text-muted-foreground truncate">
                         {m.source || "Uncategorized"}
                       </div>
                     </td>
@@ -351,10 +348,10 @@ function SubmitSection({ userId }: { userId: string }) {
                         
                         if (prevActual !== undefined) {
                           if (actual === prevActual) {
-                            trendArrow = <span className="text-muted-foreground/50 ml-1 text-[10px] inline-block w-[12px] text-center">→</span>;
+                            trendArrow = <span className="text-muted-foreground ml-1 text-xs inline-block w-[12px] text-center">→</span>;
                           } else {
                             const improved = m.goal_direction === "lower_is_better" ? actual < prevActual : actual > prevActual;
-                            trendArrow = <span className={cn("ml-1 text-[10px] inline-block w-[12px] text-center", improved ? "text-emerald-400" : "text-destructive")}>{improved ? "↑" : "↓"}</span>;
+                            trendArrow = <span className={cn("ml-1 text-xs inline-block w-[12px] text-center", improved ? "text-success" : "text-danger")}>{improved ? "↑" : "↓"}</span>;
                           }
                         }
                       }
@@ -370,8 +367,8 @@ function SubmitSection({ userId }: { userId: string }) {
                             <Input
                               type="number"
                               className={cn(
-                                "w-20 text-right h-8 tabular-nums font-mono text-[13px]",
-                                has && comparable && (hit ? "text-emerald-400 border-emerald-500/40" : "text-destructive border-destructive/40")
+                                "w-20 text-right h-8 tabular-nums text-sm",
+                                has && comparable && (hit ? "text-success border-success-line" : "text-danger border-danger-line")
                               )}
                               defaultValue={has ? actual : ""}
                               placeholder="—"
@@ -464,7 +461,7 @@ function HistorySection() {
   };
 
   return (
-    <div className="bg-card border border-border rounded-xl">
+    <div className="bg-card border border-border rounded-lg">
       <div className="px-5 py-3 border-b border-border flex items-center justify-between gap-3 flex-wrap">
         <div className="font-semibold">Weekly history</div>
         <div className="flex items-center gap-2">
@@ -499,9 +496,9 @@ function HistorySection() {
       </div>
       <div className="overflow-x-auto">
         <table className="text-sm min-w-full border-collapse">
-          <thead className="bg-muted/30 sticky top-0">
+          <thead className="bg-muted sticky top-0">
             <tr className="text-xs text-muted-foreground">
-              <th className="text-left p-2 pl-5 sticky left-0 bg-muted/30 z-10 min-w-[220px]">
+              <th className="text-left p-2 pl-5 sticky left-0 bg-muted z-10 min-w-[220px]">
                 Metric
               </th>
               <th className="text-left p-2 min-w-[120px]">Owner</th>
@@ -556,16 +553,16 @@ function FragmentGroup({
 }) {
   return (
     <>
-      <tr className="bg-navy-deep/40">
+      <tr className="bg-surface-2">
         <td
           colSpan={3 + visibleWeeks.length}
-          className="px-5 py-2 text-xs uppercase tracking-wider text-gold font-semibold border-t border-b border-border"
+          className="px-5 py-2 text-xs text-accent font-semibold border-t border-b border-border"
         >
           {source}
         </td>
       </tr>
       {list.map((m) => (
-        <tr key={m.id} className="border-b border-border/60 hover:bg-muted/20">
+        <tr key={m.id} className="border-b border-border hover:bg-muted">
           <td className="p-2 pl-5 sticky left-0 bg-card z-10">{m.label}</td>
           <td className="p-2 text-muted-foreground">{nameOf(m.owner_id)}</td>
           <td className="p-2 text-right text-muted-foreground">{m.weekly_target}</td>
@@ -585,7 +582,7 @@ function FragmentGroup({
                 key={ymd(w)}
                 className={cn(
                   "p-2 text-right font-medium",
-                  comparable ? (hit ? "text-emerald-400" : "text-destructive") : "text-foreground",
+                  comparable ? (hit ? "text-success" : "text-danger") : "text-foreground",
                 )}
               >
                 {v}
@@ -656,7 +653,7 @@ function SettingsSection() {
   }, [measurables]);
 
   const nameOf = (id: string | null) => {
-    if (!id) return <span className="text-destructive">Unassigned</span>;
+    if (!id) return <span className="text-danger">Unassigned</span>;
     const m = members.find((x) => x.id === id);
     return m ? displayName(m) : "—";
   };
@@ -673,8 +670,8 @@ function SettingsSection() {
       </div>
 
       {Object.entries(grouped).map(([source, list]) => (
-        <div key={source} className="bg-card border border-border rounded-xl">
-          <div className="px-5 py-3 border-b border-border text-xs uppercase tracking-wider text-gold font-semibold">
+        <div key={source} className="bg-card border border-border rounded-lg">
+          <div className="px-5 py-3 border-b border-border text-xs text-accent font-semibold">
             {source}
           </div>
           <div className="divide-y divide-border">
@@ -705,7 +702,7 @@ function SettingsSection() {
                     <Pencil className="h-4 w-4" />
                   </Button>
                   <Button size="icon" variant="ghost" onClick={() => setDeleting(m)}>
-                    <Trash2 className="h-4 w-4 text-destructive" />
+                    <Trash2 className="h-4 w-4 text-danger" />
                   </Button>
                 </div>
               </div>
@@ -715,7 +712,7 @@ function SettingsSection() {
       ))}
 
       {measurables.length === 0 && (
-        <div className="bg-card border border-border rounded-xl p-8 text-center text-muted-foreground">
+        <div className="bg-card border border-border rounded-lg p-8 text-center text-muted-foreground">
           No measurables yet. Click "Add measurable" to create your first one.
         </div>
       )}
@@ -754,7 +751,7 @@ function SettingsSection() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-danger text-destructive-foreground hover:bg-danger"
               onClick={() => {
                 if (deleting) {
                   remove.mutate(deleting.id);
@@ -898,7 +895,7 @@ function MeasurableEditor({
               onChange={(e) => setTarget(e.target.value)}
               placeholder="e.g. 50, 80%, Yes"
             />
-            <p className="text-[10px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Can be a number, percentage, or word (e.g. Yes/No).
             </p>
           </div>
@@ -1246,14 +1243,14 @@ function ImportSection() {
 
   return (
     <div className="space-y-4">
-      <div className="bg-card border border-border rounded-xl p-5 space-y-3">
+      <div className="bg-card border border-border rounded-lg p-5 space-y-3">
         <div className="flex items-start gap-3">
-          <Upload className="h-5 w-5 text-gold mt-0.5" />
+          <Upload className="h-5 w-5 text-muted-foreground mt-0.5" />
           <div>
             <div className="font-semibold">Bulk import / backfill</div>
             <p className="text-sm text-muted-foreground mt-1">
               Paste CSV or upload a file matching your scorecard layout. Required columns:{" "}
-              <span className="text-foreground">Source, Metric, Owner, Goal</span>, then one column
+              <span className="text-foreground">Source, metric, owner, goal</span>, then one column
               per week with a header like <span className="text-foreground">6/1-6/7</span>.
               Re-running is safe — existing weeks update in place.
             </p>
@@ -1268,7 +1265,7 @@ function ImportSection() {
               value={year}
               onChange={(e) => setYear(Number(e.target.value) || new Date().getFullYear())}
             />
-            <p className="text-[11px] text-muted-foreground mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Year for the first week column; rolls over automatically.
             </p>
           </div>
@@ -1308,7 +1305,7 @@ function ImportSection() {
             placeholder={
               'Source,Metric,Owner,Goal,6/1-6/7,6/8-6/14\nFUB,Leads,Sarah,50,42,55\nMailchimp,Opens,John,2000,"2,820",1980'
             }
-            className="font-mono text-xs h-40"
+            className="tabular-nums text-xs h-40"
           />
         </div>
 
@@ -1326,7 +1323,7 @@ function ImportSection() {
       </div>
 
       {parsed && (
-        <div className="bg-card border border-border rounded-xl">
+        <div className="bg-card border border-border rounded-lg">
           <div className="px-5 py-3 border-b border-border flex flex-wrap items-center gap-4 text-sm">
             <div>
               <span className="text-muted-foreground">Metrics:</span>{" "}
@@ -1341,13 +1338,13 @@ function ImportSection() {
               <span className="font-semibold">{totalValues}</span>
             </div>
             {parsed.rowErrors.length > 0 && (
-              <div className="text-destructive flex items-center gap-1">
+              <div className="text-danger flex items-center gap-1">
                 <AlertTriangle className="h-4 w-4" /> {parsed.rowErrors.length} row error
                 {parsed.rowErrors.length === 1 ? "" : "s"}
               </div>
             )}
             {parsed.unparsedWeeks.length > 0 && (
-              <div className="text-destructive flex items-center gap-1">
+              <div className="text-danger flex items-center gap-1">
                 <AlertTriangle className="h-4 w-4" /> {parsed.unparsedWeeks.length} unrecognized
                 week header{parsed.unparsedWeeks.length === 1 ? "" : "s"}
               </div>
@@ -1355,8 +1352,8 @@ function ImportSection() {
           </div>
 
           {parsed.unparsedWeeks.length > 0 && (
-            <div className="px-5 py-3 border-b border-border bg-destructive/5 text-xs">
-              <div className="font-semibold text-destructive mb-1">
+            <div className="px-5 py-3 border-b border-border bg-danger-subtle text-xs">
+              <div className="font-semibold text-danger mb-1">
                 Unrecognized week headers (skipped):
               </div>
               <div className="text-muted-foreground">{parsed.unparsedWeeks.join(", ")}</div>
@@ -1364,8 +1361,8 @@ function ImportSection() {
           )}
 
           {parsed.rowErrors.length > 0 && (
-            <div className="px-5 py-3 border-b border-border bg-destructive/5 text-xs space-y-1">
-              <div className="font-semibold text-destructive">Row errors (skipped):</div>
+            <div className="px-5 py-3 border-b border-border bg-danger-subtle text-xs space-y-1">
+              <div className="font-semibold text-danger">Row errors (skipped):</div>
               {parsed.rowErrors.map((e, i) => (
                 <div key={i} className="text-muted-foreground">
                   <span className="text-foreground">Line {e.line}:</span> {e.reason}
@@ -1376,7 +1373,7 @@ function ImportSection() {
 
           <div className="overflow-x-auto">
             <table className="text-xs min-w-full">
-              <thead className="bg-muted/30">
+              <thead className="bg-muted">
                 <tr className="text-left text-muted-foreground">
                   <th className="p-2 pl-5">Source</th>
                   <th className="p-2">Metric</th>
@@ -1395,13 +1392,13 @@ function ImportSection() {
                       (x.owner_id ?? null) === (r.ownerId ?? null),
                   );
                   return (
-                    <tr key={i} className="border-t border-border/60">
-                      <td className="p-2 pl-5 text-gold">{r.source || "—"}</td>
+                    <tr key={i} className="border-t border-border">
+                      <td className="p-2 pl-5 text-accent">{r.source || "—"}</td>
                       <td className="p-2 font-medium">{r.metric}</td>
                       <td className="p-2 text-muted-foreground">
                         {r.ownerName || "—"}
                         {r.ownerName && !r.ownerId && (
-                          <span className="text-destructive"> (unmatched)</span>
+                          <span className="text-danger"> (unmatched)</span>
                         )}
                       </td>
                       <td className="p-2 text-right">{r.goal}</td>
@@ -1409,16 +1406,16 @@ function ImportSection() {
                       <td className="p-2">
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded-full border text-[11px]",
+                            "px-2 py-0.5 rounded-md border text-xs",
                             existing
-                              ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                              : "bg-gold/10 text-gold border-gold/30",
+                              ? "bg-success-subtle text-success border-success-line"
+                              : "bg-surface-2 text-text-secondary border-border",
                           )}
                         >
                           {existing ? "Existing metric" : "New metric"}
                         </span>
                         {r.warnings.length > 0 && (
-                          <div className="text-[11px] text-destructive mt-1">
+                          <div className="text-xs text-danger mt-1">
                             {r.warnings.join("; ")}
                           </div>
                         )}

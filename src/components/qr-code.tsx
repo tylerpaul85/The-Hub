@@ -76,7 +76,7 @@ export function QrCode({
     return (
       <div
         style={{ width: size, height: size }}
-        className={`flex items-center justify-center bg-slate-100 dark:bg-slate-800 rounded text-[10px] text-muted-foreground animate-pulse ${className}`}
+        className={`flex items-center justify-center bg-surface-2 dark:bg-surface-2 rounded text-xs text-muted-foreground animate-pulse ${className}`}
       >
         QR...
       </div>
@@ -96,7 +96,7 @@ export function QrCode({
       <button
         type="button"
         onClick={handleImageClick}
-        className={`shrink-0 inline-block focus:outline-none focus:ring-2 focus:ring-gold/50 rounded transition-opacity ${
+        className={`shrink-0 inline-block focus:outline-none focus:ring-2 focus:ring-accent rounded transition-opacity ${
           showModal || onClick ? "cursor-pointer hover:opacity-90" : "cursor-default"
         } ${className}`}
         title={showModal ? "Tap to enlarge QR Code" : undefined}
@@ -115,7 +115,7 @@ export function QrCode({
           <DialogContent className="max-w-md text-center">
             <DialogHeader>
               <DialogTitle>Scan with Camera</DialogTitle>
-              <DialogDescription className="break-all text-xs font-mono">
+              <DialogDescription className="break-all text-xs tabular-nums">
                 {targetUrl}
               </DialogDescription>
             </DialogHeader>
@@ -129,7 +129,7 @@ export function QrCode({
                 href={targetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs text-gold font-medium hover:underline break-all"
+                className="text-xs text-accent font-medium hover:underline break-all"
               >
                 Open link directly
               </a>

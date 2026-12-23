@@ -1,11 +1,12 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-import logo from "@/assets/msreg-logo.png";
+import { FocusedScreen } from "@/components/agent-page";
+import { BrandLogo } from "@/components/brand-logo";
 
 export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
@@ -86,84 +87,53 @@ function ResetPasswordPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center bg-background px-4 py-8 overflow-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[650px] sm:w-[850px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.16),transparent)] pointer-events-none -z-10" />
-
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] sm:w-[550px] h-[380px] sm:h-[550px] pointer-events-none opacity-[0.035] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
-
-      <div className="relative z-10 w-full max-w-md space-y-6">
-        <div className="flex flex-col items-center text-center space-y-2">
-          <img src={logo} alt="Matt Smith Real Estate Group" className="h-20 w-auto mb-1 drop-shadow-sm" />
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Set New Password</h1>
-          <p className="text-xs text-muted-foreground">Matt Smith Real Estate Group Hub</p>
+    <FocusedScreen
+      footer={
+        <Link to="/auth" className="underline-offset-4 hover:text-foreground hover:underline">
+          Back to sign in
+        </Link>
+      }
+    >
+      <BrandLogo className="w-36" />
+      <h1 className="mt-8 text-2xl font-semibold leading-tight">Choose a new password</h1>
+      <p className="mt-1.5 text-sm leading-relaxed text-text-secondary" role="status">
+        {ready
+          ? "Use at least 8 characters."
+          : "Checking your reset link. If this doesn't finish, request a new one from the sign-in page."}
+      </p>
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="pw">New password</Label>
+          <Input
+            id="pw"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="h-11"
+            required
+            minLength={8}
+            disabled={!ready}
+          />
         </div>
-
-        <div className="bg-surface-1/95 border border-border/80 rounded-2xl p-6 sm:p-7 shadow-2xl backdrop-blur-md ring-1 ring-inset ring-white/[0.06] space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-base font-bold text-foreground">Choose your new password</h2>
-            <p className="text-xs text-muted-foreground">
-              {ready
-                ? "Enter your new account password below (min 8 characters)."
-                : "Verifying secure recovery link…"}
-            </p>
-          </div>
-
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div className="space-y-1.5">
-              <Label htmlFor="pw" className="text-xs font-semibold text-foreground">New Password</Label>
-              <Input
-                id="pw"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="h-10 text-xs sm:text-sm bg-surface-2 border-border/80 rounded-xl focus-visible:ring-gold"
-                required
-                minLength={8}
-                disabled={!ready}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="pw2" className="text-xs font-semibold text-foreground">Confirm New Password</Label>
-              <Input
-                id="pw2"
-                type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                placeholder="••••••••"
-                className="h-10 text-xs sm:text-sm bg-surface-2 border-border/80 rounded-xl focus-visible:ring-gold"
-                required
-                minLength={8}
-                disabled={!ready}
-              />
-            </div>
-            <Button
-              type="submit"
-              disabled={!ready || saving}
-              className="w-full bg-gold text-navy hover:bg-gold/90 font-bold text-xs sm:text-sm h-10 rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer"
-            >
-              {saving ? "Saving…" : "Set Password & Proceed"}
-            </Button>
-          </form>
+        <div className="space-y-1.5">
+          <Label htmlFor="pw2">Type it again</Label>
+          <Input
+            id="pw2"
+            type="password"
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            className="h-11"
+            required
+            minLength={8}
+            disabled={!ready}
+          />
         </div>
-
-        <div className="text-center">
-          <button
-            onClick={() => navigate({ to: "/auth" })}
-            className="text-xs text-muted-foreground hover:text-gold transition-colors"
-          >
-            ← Back to Sign In
-          </button>
-        </div>
-      </div>
-    </div>
+        <Button type="submit" size="lg" disabled={!ready || saving} className="w-full">
+          {saving ? "Saving…" : "Save password"}
+        </Button>
+      </form>
+    </FocusedScreen>
   );
 }

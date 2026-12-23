@@ -7,14 +7,14 @@ export type ListingStatus = (typeof LISTING_STATUSES)[number];
 
 export const LISTING_STATUS_LABEL: Record<ListingStatus, string> = {
   active: "Active",
-  under_contract: "Under Contract",
+  under_contract: "Under contract",
   sold: "Sold",
 };
 
 export const LISTING_STATUS_CLASS: Record<ListingStatus, string> = {
-  active: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  under_contract: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  sold: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  active: "bg-success-subtle text-success border-success-line",
+  under_contract: "bg-warning-subtle text-warning border-warning-line",
+  sold: "bg-danger-subtle text-danger border-danger-line",
 };
 
 // ─── Post type ───────────────────────────────────────────────────────────────
@@ -30,20 +30,20 @@ export const POST_TYPES = [
 export type PostType = (typeof POST_TYPES)[number];
 
 export const POST_TYPE_LABEL: Record<PostType, string> = {
-  active: "Just Listed",
+  active: "Just listed",
   repost_30: "30-Day Repost",
   repost_60: "60-Day Repost",
   repost_90: "90-Day Repost",
-  under_contract: "Under Contract",
-  manual: "Manual Post",
+  under_contract: "Under contract",
+  manual: "Manual post",
 };
 
 export const POST_TYPE_CLASS: Record<PostType, string> = {
-  active: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  repost_30: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  repost_60: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  repost_90: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  under_contract: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+  active: "bg-success-subtle text-success border-success-line",
+  repost_30: "bg-plum-subtle text-plum border-plum-line",
+  repost_60: "bg-info-subtle text-info border-info-line",
+  repost_90: "bg-surface-3 text-text-primary border-border",
+  under_contract: "bg-warning-subtle text-warning border-warning-line",
   manual: "bg-muted text-muted-foreground border-border",
 };
 
@@ -59,9 +59,9 @@ export const POST_STATUS_LABEL: Record<PostStatus, string> = {
 };
 
 export const POST_STATUS_CLASS: Record<PostStatus, string> = {
-  scheduled: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  posted: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  cancelled: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  scheduled: "bg-info-subtle text-info border-info-line",
+  posted: "bg-success-subtle text-success border-success-line",
+  cancelled: "bg-danger-subtle text-danger border-danger-line",
 };
 
 // ─── Data types ───────────────────────────────────────────────────────────────

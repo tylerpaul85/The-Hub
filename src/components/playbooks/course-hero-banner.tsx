@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Play, Sparkles, Award } from "lucide-react";
+import { Play, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { AgentPlaybookItem } from "@/lib/playbooks.functions";
 
@@ -18,7 +18,7 @@ export function CourseHeroBanner({
   const nextLesson = playbooks.find((p) => !p.acknowledged) || playbooks[0];
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-border/80 shadow-2xl min-h-[220px] sm:min-h-[280px] lg:min-h-[300px] flex items-center justify-center text-center p-6 sm:p-10">
+    <div className="relative overflow-hidden rounded-lg border border-border min-h-[220px] sm:min-h-[280px] lg:min-h-[300px] flex items-center justify-center text-center p-6 sm:p-10">
       {/* Background Cinematic Image */}
       <img
         src="/playbooks-banner.jpg"
@@ -28,7 +28,7 @@ export function CourseHeroBanner({
 
       {/* Dark luxury gradient overlays */}
       <div className="absolute inset-0 bg-gradient-to-t from-bg via-black/40 to-black/60 pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_50%,rgba(196,90,44,0.18),transparent)] pointer-events-none" />
+      
 
       {/* Center Certification Stamp Watermark */}
       <div className="absolute inset-0 flex items-center justify-center opacity-15 pointer-events-none select-none">
@@ -41,25 +41,25 @@ export function CourseHeroBanner({
 
       {/* Hero Content */}
       <div className="relative z-10 max-w-2xl space-y-4">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-1/80 border border-gold/40 text-gold text-xs font-semibold backdrop-blur-md shadow-lg">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-surface-1 border border-border text-text-secondary text-xs font-semibold">
           <Award className="h-3.5 w-3.5" />
-          <span>MSREG Agent Certification Series</span>
+          <span>MSREG agent certification series</span>
         </div>
 
-        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-white drop-shadow-md">
+        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-semibold text-white">
           {title}
         </h1>
 
-        <p className="text-xs sm:text-sm text-gray-300 max-w-lg mx-auto leading-relaxed">
+        <p className="text-foreground max-w-lg mx-auto leading-relaxed text-sm">
           {subtitle}
         </p>
 
         {nextLesson && (
           <div className="pt-2">
             <Link to="/playbooks/$slug" params={{ slug: nextLesson.slug }}>
-              <Button className="h-11 sm:h-12 px-8 rounded-xl bg-gold text-navy hover:bg-gold/90 font-extrabold text-sm shadow-xl shadow-gold/25 transition-all hover:scale-105 cursor-pointer">
+              <Button className="h-11 sm:h-12 px-8 rounded-md bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm transition-colors cursor-pointer">
                 <Play className="h-4 w-4 fill-current mr-2" />
-                <span>{completedCount === 0 ? "Start Course" : "Resume Course"}</span>
+                <span>{completedCount === 0 ? "Start course" : "Resume course"}</span>
               </Button>
             </Link>
           </div>

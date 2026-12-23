@@ -1,19 +1,5 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  BookOpen,
-  Users,
-  Layers,
-  MoreVertical,
-  Edit,
-  Trash2,
-  Eye,
-  CheckCircle2,
-  Clock,
-  Sparkles,
-  ChevronRight,
-  ExternalLink,
-} from "lucide-react";
+import { BookOpen, Users, Layers, MoreVertical, Edit, Trash2, ChevronRight } from "lucide-react";
 import type { PlaybookProduct } from "@/lib/playbooks.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,7 +29,7 @@ export function PlaybookProductCard({
   return (
     <div
       onClick={() => onSelect(product)}
-      className="group relative flex flex-col rounded-2xl border border-border/70 bg-surface-1/90 overflow-hidden hover:border-gold/50 hover:shadow-xl hover:shadow-black/40 transition-all duration-300 cursor-pointer"
+      className="group relative flex flex-col rounded-lg border border-border bg-surface-1 overflow-hidden hover:border-text-muted transition-colors duration-150 cursor-pointer"
     >
       {/* 16:9 Image Aspect Ratio Container matching GHL Screenshot */}
       <div className="relative aspect-video w-full overflow-hidden bg-surface-2">
@@ -52,13 +38,13 @@ export function PlaybookProductCard({
             src={product.cover_image_url}
             alt={product.name}
             onError={() => setImageError(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full object-cover transition-transform duration-150"
             loading="lazy"
           />
         ) : (
-          <div className="h-full w-full flex flex-col items-center justify-center p-6 bg-gradient-to-br from-surface-2 via-surface-1 to-black text-center">
-            <BookOpen className="h-10 w-10 text-gold/60 mb-2 group-hover:scale-110 transition-transform" />
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <div className="h-full w-full flex flex-col items-center justify-center p-6 bg-surface-1 text-center">
+            <BookOpen className="h-10 w-10 text-muted-foreground mb-2 transition-transform" />
+            <span className="text-xs font-semibold text-muted-foreground">
               {product.name}
             </span>
           </div>
@@ -71,10 +57,10 @@ export function PlaybookProductCard({
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
           <Badge
             variant="outline"
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shadow-sm backdrop-blur-md ${
+            className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
               product.status === "published"
-                ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
-                : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                ? "bg-success-subtle text-success border-success-line"
+                : "bg-warning-subtle text-warning border-warning-line"
             }`}
           >
             {product.status === "published" ? "Published" : "Draft"}
@@ -87,10 +73,10 @@ export function PlaybookProductCard({
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/10 backdrop-blur-md cursor-pointer"
+                  className="h-7 w-7 rounded-full bg-black/60 hover:bg-black/90 text-white border border-border cursor-pointer"
                 >
                   <MoreVertical className="h-3.5 w-3.5" />
-                  <span className="sr-only">Product Actions</span>
+                  <span className="sr-only">Product actions</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48 bg-surface-1 border-border">
@@ -98,8 +84,8 @@ export function PlaybookProductCard({
                   onClick={() => onSelect(product)}
                   className="cursor-pointer text-xs flex items-center gap-2"
                 >
-                  <Layers className="h-3.5 w-3.5 text-gold" />
-                  <span>Build Curriculum</span>
+                  <Layers className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Build curriculum</span>
                 </DropdownMenuItem>
                 {onEditProduct && (
                   <DropdownMenuItem
@@ -107,7 +93,7 @@ export function PlaybookProductCard({
                     className="cursor-pointer text-xs flex items-center gap-2"
                   >
                     <Edit className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Edit Details</span>
+                    <span>Edit details</span>
                   </DropdownMenuItem>
                 )}
                 {onDeleteProduct && (
@@ -115,10 +101,10 @@ export function PlaybookProductCard({
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       onClick={() => onDeleteProduct(product)}
-                      className="cursor-pointer text-xs flex items-center gap-2 text-destructive focus:text-destructive"
+                      className="cursor-pointer text-xs flex items-center gap-2 text-danger focus:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      <span>Delete Product</span>
+                      <span>Delete product</span>
                     </DropdownMenuItem>
                   </>
                 )}
@@ -128,9 +114,9 @@ export function PlaybookProductCard({
         </div>
 
         {/* Bottom stats pill over image */}
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-white/90">
-          <span className="flex items-center gap-1.5 font-medium bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/10">
-            <Layers className="h-3 w-3 text-gold" />
+        <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs text-white/90">
+          <span className="flex items-center gap-1.5 font-medium bg-black/60 px-2 py-0.5 rounded-md border border-border">
+            <Layers className="h-3 w-3 text-muted-foreground" />
             <span>
               {product.sections_count} Sections • {product.lessons_count} Lessons
             </span>
@@ -141,7 +127,7 @@ export function PlaybookProductCard({
       {/* Card Body */}
       <div className="p-4 flex flex-col flex-1 justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-foreground group-hover:text-gold transition-colors line-clamp-1">
+          <h3 className="text-base font-semibold text-foreground group-hover:text-accent transition-colors line-clamp-1">
             {product.name}
           </h3>
 
@@ -153,13 +139,13 @@ export function PlaybookProductCard({
         </div>
 
         {/* Footer info matching GHL screenshot: "0 members" */}
-        <div className="pt-2 border-t border-border/40 flex items-center justify-between text-xs text-muted-foreground">
+        <div className="pt-2 flex items-center justify-between text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-muted-foreground/80" />
+            <Users className="h-3.5 w-3.5 text-muted-foreground" />
             <span>{product.members_count || 0} members</span>
           </span>
 
-          <span className="flex items-center gap-1 text-[11px] font-semibold text-gold group-hover:translate-x-0.5 transition-transform">
+          <span className="flex items-center gap-1 text-xs font-semibold text-accent transition-transform">
             <span>Manage</span>
             <ChevronRight className="h-3 w-3" />
           </span>

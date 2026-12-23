@@ -149,7 +149,7 @@ function PlaybookLessonPlayerPage() {
   if (isLoading) {
     return (
       <div className="py-24 text-center space-y-3">
-        <Loader2 className="h-8 w-8 animate-spin text-gold mx-auto" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent mx-auto" />
         <p className="text-xs text-muted-foreground">Loading lesson...</p>
       </div>
     );
@@ -158,14 +158,14 @@ function PlaybookLessonPlayerPage() {
   if (error || !data?.lesson) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center space-y-4">
-        <BookOpen className="h-10 w-10 text-gold/60 mx-auto" />
-        <h2 className="text-lg font-bold text-foreground">Lesson Not Found</h2>
+        <BookOpen className="h-10 w-10 text-muted-foreground mx-auto" />
+        <h2 className="text-lg font-semibold text-foreground">Lesson not found</h2>
         <p className="text-xs text-muted-foreground">
           This playbook lesson may have been moved or unpublished.
         </p>
         <Link to="/playbooks">
-          <Button className="bg-gold text-navy hover:bg-gold/90 font-bold text-xs">
-            Back to Course Catalog
+          <Button className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs">
+            Back to course catalog
           </Button>
         </Link>
       </div>
@@ -179,29 +179,29 @@ function PlaybookLessonPlayerPage() {
   const syllabusContent = course ? (
     <div className="flex flex-col h-full">
       {/* Course Title + Progress */}
-      <div className="p-4 border-b border-border/70 space-y-2.5">
+      <div className="p-4 border-b border-border space-y-2.5">
         <Link
           to="/playbooks"
           search={{ course: course.slug }}
-          className="text-xs font-bold text-gold hover:underline inline-flex items-center gap-1"
+          className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1"
         >
           <ArrowLeft className="h-3 w-3" />
-          <span>Course Overview</span>
+          <span>Course overview</span>
         </Link>
 
-        <h2 className="text-sm font-extrabold text-foreground leading-snug">{course.name}</h2>
+        <h2 className="text-sm font-semibold text-foreground leading-snug">{course.name}</h2>
 
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-muted-foreground">
               {course.completed_lessons}/{course.total_lessons} lessons
             </span>
-            <span className="font-bold text-gold tabular-nums">{course.percent_complete}%</span>
+            <span className="font-semibold text-accent tabular-nums">{course.percent_complete}%</span>
           </div>
           <div className="h-1.5 rounded-full bg-surface-2 overflow-hidden">
             <div
-              className={`h-full transition-all ${
-                course.percent_complete === 100 ? "bg-emerald-400" : "bg-gold"
+              className={`h-full transition-[width] ${
+                course.percent_complete === 100 ? "bg-success" : "bg-primary"
               }`}
               style={{ width: `${course.percent_complete}%` }}
             />
@@ -213,7 +213,7 @@ function PlaybookLessonPlayerPage() {
       <div className="flex-1 overflow-y-auto p-3 space-y-4">
         {course.sections.map((sec) => (
           <div key={sec.name} className="space-y-1">
-            <p className="px-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="px-2 text-xs font-semibold text-muted-foreground">
               {sec.name}
             </p>
             <div className="space-y-0.5">
@@ -225,18 +225,18 @@ function PlaybookLessonPlayerPage() {
                     to="/playbooks/$slug"
                     params={{ slug: l.slug }}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-start gap-2.5 px-2.5 py-2 rounded-xl text-xs transition-colors ${
+                    className={`flex items-start gap-2.5 px-2.5 py-2 rounded-md text-xs transition-colors ${
                       active
-                        ? "bg-gold/15 text-gold font-bold border border-gold/35"
-                        : "text-foreground/85 hover:bg-surface-2/80 border border-transparent"
+                        ? "bg-accent-subtle text-accent font-semibold"
+                        : "text-foreground hover:bg-surface-2 border border-transparent"
                     }`}
                   >
                     {l.status === "completed" ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 text-success shrink-0 mt-0.5" />
                     ) : active ? (
-                      <PlayCircle className="h-4 w-4 text-gold shrink-0 mt-0.5" />
+                      <PlayCircle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     ) : (
-                      <Circle className="h-4 w-4 text-muted-foreground/50 shrink-0 mt-0.5" />
+                      <Circle className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
                     )}
                     <span className="leading-snug flex-1">{l.title}</span>
                   </Link>
@@ -251,18 +251,18 @@ function PlaybookLessonPlayerPage() {
                     setMobileMenuOpen(false);
                     setActiveQuizId(qz.id);
                   }}
-                  className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs bg-gold/[0.06] hover:bg-gold/15 border border-gold/25 text-foreground transition-colors cursor-pointer mt-1"
+                  className="w-full text-left flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-xs bg-accent-subtle hover:bg-surface-2 text-foreground transition-colors cursor-pointer mt-1"
                 >
                   <span className="flex items-center gap-2 min-w-0 font-semibold">
                     <ClipboardCheck
                       className={`h-4 w-4 shrink-0 ${
-                        qz.passed ? "text-emerald-400" : "text-gold"
+                        qz.passed ? "text-success" : "text-muted-foreground"
                       }`}
                     />
                     <span className="truncate">{qz.title}</span>
                   </span>
                   {qz.passed && (
-                    <span className="text-[10px] font-bold text-emerald-400 shrink-0">
+                    <span className="text-xs font-semibold text-success shrink-0">
                       {qz.best_score}%
                     </span>
                   )}
@@ -279,7 +279,7 @@ function PlaybookLessonPlayerPage() {
     <div className="flex min-h-[calc(100vh-4rem)]">
       {/* Desktop Collapsible Left Syllabus */}
       {course && sidebarOpen && (
-        <aside className="hidden lg:block w-80 shrink-0 border-r border-border/80 bg-surface-1/70 sticky top-16 h-[calc(100vh-4rem)]">
+        <aside className="hidden lg:block w-80 shrink-0 border-r border-border bg-surface-1 sticky top-16 h-[calc(100vh-4rem)]">
           {syllabusContent}
         </aside>
       )}
@@ -287,9 +287,9 @@ function PlaybookLessonPlayerPage() {
       {/* Mobile Syllabus Drawer */}
       {course && mobileMenuOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-80 max-w-[85vw] bg-surface-1 border-r border-border h-full flex flex-col shadow-2xl">
+          <div className="w-80 max-w-[85vw] bg-surface-1 border-r border-border h-full flex flex-col">
             <div className="p-3 border-b border-border flex items-center justify-between">
-              <span className="text-xs font-bold text-foreground">Course Curriculum</span>
+              <span className="text-xs font-semibold text-foreground">Course curriculum</span>
               <Button
                 size="icon"
                 variant="ghost"
@@ -302,7 +302,7 @@ function PlaybookLessonPlayerPage() {
             <div className="flex-1 overflow-hidden">{syllabusContent}</div>
           </div>
           <div
-            className="flex-1 bg-black/60 backdrop-blur-xs"
+            className="flex-1 bg-black/60"
             onClick={() => setMobileMenuOpen(false)}
           />
         </div>
@@ -311,7 +311,7 @@ function PlaybookLessonPlayerPage() {
       {/* Main Lesson Content */}
       <div className="flex-1 min-w-0">
         {/* Lesson Sub-Toolbar */}
-        <div className="sticky top-16 z-20 px-4 sm:px-8 py-2.5 border-b border-border/70 bg-background/90 backdrop-blur-md flex items-center justify-between gap-3">
+        <div className="sticky top-16 z-20 px-4 sm:px-8 py-2.5 border-b border-border bg-background flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             {course && (
               <>
@@ -326,7 +326,7 @@ function PlaybookLessonPlayerPage() {
                   ) : (
                     <PanelLeftOpen className="h-4 w-4" />
                   )}
-                  <span>{sidebarOpen ? "Hide Menu" : "Syllabus"}</span>
+                  <span>{sidebarOpen ? "Hide menu" : "Syllabus"}</span>
                 </Button>
 
                 <Button
@@ -350,7 +350,7 @@ function PlaybookLessonPlayerPage() {
             size="sm"
             variant="outline"
             onClick={() => setAiDialogOpen(true)}
-            className="h-8 px-3 rounded-xl border-gold/40 bg-gold/10 text-gold hover:bg-gold/20 text-xs font-bold cursor-pointer gap-1.5 shrink-0"
+            className="h-8 px-3 rounded-md border-border bg-surface-2 text-text-secondary hover:bg-surface-2 text-xs font-semibold cursor-pointer gap-1.5 shrink-0"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span>Ask AI</span>
@@ -360,11 +360,11 @@ function PlaybookLessonPlayerPage() {
         {/* Reading & Video Area */}
         <article className="max-w-4xl mx-auto px-4 sm:px-8 py-8 space-y-6">
           {/* Header */}
-          <div className="space-y-3 border-b border-border/60 pb-5">
+          <div className="space-y-3 pb-5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
-                className="text-[10px] font-bold bg-gold/10 text-gold border-gold/30"
+                className="text-xs font-semibold bg-surface-2 text-text-secondary border-border"
               >
                 {lesson.subcategory}
               </Badge>
@@ -373,13 +373,13 @@ function PlaybookLessonPlayerPage() {
                 {lesson.estimated_minutes} min read
               </span>
               {isCompleted && (
-                <Badge className="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold gap-1">
+                <Badge className="bg-success-subtle text-success text-xs font-semibold gap-1">
                   <CheckCircle2 className="h-3 w-3" /> Completed
                 </Badge>
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-foreground">
               {lesson.title}
             </h1>
 
@@ -390,10 +390,10 @@ function PlaybookLessonPlayerPage() {
 
           {/* Dedicated Hero Video Player (if video_url is set on lesson) */}
           {videoEmbed && (
-            <div className="rounded-2xl overflow-hidden border border-border bg-surface-2 shadow-xl">
-              <div className="px-4 py-2 bg-surface-1 border-b border-border/60 flex items-center gap-2 text-xs font-semibold text-foreground">
-                <Film className="h-3.5 w-3.5 text-gold" />
-                <span>Lesson Training Video</span>
+            <div className="rounded-lg overflow-hidden bg-surface-2">
+              <div className="px-4 py-2 bg-surface-1 border-b border-border flex items-center gap-2 text-xs font-semibold text-foreground">
+                <Film className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Lesson training video</span>
               </div>
               <div className="aspect-video w-full bg-black">
                 {videoEmbed.type === "video" ? (
@@ -412,16 +412,16 @@ function PlaybookLessonPlayerPage() {
           )}
 
           {/* Markdown Body */}
-          <div className="rounded-2xl border border-border/70 bg-surface-1/70 p-6 sm:p-8 shadow-xs">
+          <div className="rounded-lg border border-border bg-surface-1 p-6 sm:p-8">
             <PlaybookContentRenderer content={lesson.content} />
           </div>
 
           {/* Attachments / Downloads */}
           {lesson.attachments && lesson.attachments.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface-1 p-5 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                <FileDown className="h-3.5 w-3.5 text-gold" />
-                <span>Downloads &amp; Resources</span>
+            <div className="rounded-lg border border-border bg-surface-1 p-5 space-y-3">
+              <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                <FileDown className="h-3.5 w-3.5 text-muted-foreground" />
+                <span>Downloads &amp; resources</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {lesson.attachments.map((att: any, idx: number) => (
@@ -430,12 +430,12 @@ function PlaybookLessonPlayerPage() {
                     href={att.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3 rounded-xl bg-surface-2/60 hover:bg-surface-2 border border-border hover:border-gold/40 flex items-center justify-between gap-2 transition-colors"
+                    className="p-3 rounded-md bg-surface-2 hover:bg-surface-3 border border-border hover:border-text-muted flex items-center justify-between gap-2 transition-colors"
                   >
                     <span className="text-xs font-semibold text-foreground truncate">
                       {att.name}
                     </span>
-                    <FileDown className="h-4 w-4 text-gold shrink-0" />
+                    <FileDown className="h-4 w-4 text-muted-foreground shrink-0" />
                   </a>
                 ))}
               </div>
@@ -444,33 +444,33 @@ function PlaybookLessonPlayerPage() {
 
           {/* End-of-Section Quiz Callout (if this is the last lesson in a section with a quiz) */}
           {sectionQuiz && (
-            <div className="rounded-2xl border border-gold/40 bg-gradient-to-r from-gold/10 via-surface-1 to-surface-1 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="rounded-lg border border-border bg-surface-1 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <div className="h-11 w-11 rounded-xl bg-gold/20 border border-gold/40 flex items-center justify-center text-gold shrink-0">
+                <div className="h-11 w-11 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground shrink-0">
                   <ClipboardCheck className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-gold">
-                    Section Knowledge Check
+                  <p className="text-xs font-semibold text-accent">
+                    Section knowledge check
                   </p>
-                  <h4 className="text-base font-bold text-foreground">{sectionQuiz.title}</h4>
+                  <h4 className="text-base font-semibold text-foreground">{sectionQuiz.title}</h4>
                   <p className="text-xs text-muted-foreground">
-                    {sectionQuiz.question_count} questions • Pass with {sectionQuiz.passing_score}%
+                    {sectionQuiz.question_count} questions • pass with {sectionQuiz.passing_score}%
                     {sectionQuiz.passed ? ` • Passed (${sectionQuiz.best_score}%)` : ""}
                   </p>
                 </div>
               </div>
               <Button
                 onClick={() => setActiveQuizId(sectionQuiz.id)}
-                className="h-9 px-4 bg-gold hover:bg-gold/90 text-navy font-bold text-xs cursor-pointer shrink-0"
+                className="h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs cursor-pointer shrink-0"
               >
-                {sectionQuiz.passed ? "Retake / Review Quiz" : "Take Section Quiz"}
+                {sectionQuiz.passed ? "Retake / review quiz" : "Take section quiz"}
               </Button>
             </div>
           )}
 
           {/* Bottom Navigation & Complete Action Bar */}
-          <div className="pt-4 border-t border-border/70 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div>
               {prevLesson ? (
                 <Link to="/playbooks/$slug" params={{ slug: prevLesson.slug }}>
@@ -489,7 +489,7 @@ function PlaybookLessonPlayerPage() {
                     className="w-full sm:w-auto h-10 px-4 text-xs border-border bg-surface-1 cursor-pointer gap-1.5"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Course Overview</span>
+                    <span>Course overview</span>
                   </Button>
                 </Link>
               )}
@@ -501,7 +501,7 @@ function PlaybookLessonPlayerPage() {
                   variant="outline"
                   disabled={savingComplete}
                   onClick={() => handleToggleComplete(false)}
-                  className="h-10 px-4 text-xs border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer gap-1.5"
+                  className="h-10 px-4 text-xs border-success-line bg-success-subtle text-success hover:bg-success-subtle cursor-pointer gap-1.5"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   <span>Completed</span>
@@ -512,7 +512,7 @@ function PlaybookLessonPlayerPage() {
                 <Button
                   disabled={savingComplete}
                   onClick={() => handleToggleComplete(true)}
-                  className="h-10 px-5 bg-gold hover:bg-gold/90 text-navy font-extrabold text-xs cursor-pointer gap-1.5 shadow-md"
+                  className="h-10 px-5 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs cursor-pointer gap-1.5"
                 >
                   {savingComplete ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -520,7 +520,7 @@ function PlaybookLessonPlayerPage() {
                     <CheckCircle2 className="h-4 w-4" />
                   )}
                   <span className="truncate max-w-[220px]">
-                    {isCompleted ? `Next: ${nextLesson.title}` : "Mark Complete & Continue"}
+                    {isCompleted ? `Next: ${nextLesson.title}` : "Mark complete & continue"}
                   </span>
                   <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                 </Button>
@@ -528,10 +528,10 @@ function PlaybookLessonPlayerPage() {
                 <Button
                   disabled={savingComplete}
                   onClick={() => handleToggleComplete(true)}
-                  className="h-10 px-5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xs cursor-pointer gap-1.5 shadow-md"
+                  className="h-10 px-5 bg-success hover:bg-success text-on-status font-semibold text-xs cursor-pointer gap-1.5"
                 >
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>{isCompleted ? "Course Finished ✓" : "Complete Final Lesson"}</span>
+                  <span>{isCompleted ? "Course finished ✓" : "Complete final lesson"}</span>
                 </Button>
               )}
             </div>
@@ -543,7 +543,7 @@ function PlaybookLessonPlayerPage() {
       <Dialog open={aiDialogOpen} onOpenChange={setAiDialogOpen}>
         <DialogContent className="max-w-3xl w-[95vw] p-0 bg-transparent border-0 shadow-none">
           <DialogHeader className="sr-only">
-            <DialogTitle>Ask MSREG Playbooks AI</DialogTitle>
+            <DialogTitle>Ask MSREG playbooks AI</DialogTitle>
           </DialogHeader>
           <PlaybookAiAssistant
             compact

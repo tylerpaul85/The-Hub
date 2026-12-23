@@ -1,11 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Calculator,
-  LogIn,
-  UserPlus,
-  LogOut,
   Save,
   Download,
   RotateCcw,
@@ -13,14 +10,9 @@ import {
   Trash2,
   Edit3,
   ArrowLeft,
-  Check,
   Building,
-  Phone,
-  Mail,
   MapPin,
   DollarSign,
-  AlertCircle,
-  FileText,
   Search,
   Eye,
   SlidersHorizontal,
@@ -29,15 +21,13 @@ import {
   Percent,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAgentAuth, isValidAgentEmail, type AgentAccount } from "@/hooks/use-agent-auth";
+import { useAgentAuth, type AgentAccount } from "@/hooks/use-agent-auth";
 import { AgentAuthView } from "@/components/agent-auth-view";
 import { AgentNav } from "@/components/agent-nav";
-import logo from "@/assets/msreg-logo.png";
 import logoBlack from "@/assets/msreg-logo-black.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -48,7 +38,6 @@ import {
 } from "@/components/ui/dialog";
 import { ToolCanvas } from "@/components/tool-canvas";
 import { EmptyState } from "@/components/empty-state";
-import { PageHeader } from "@/components/page-header";
 import { generateSellerNetPdf } from "@/lib/generate-seller-net-pdf";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +46,7 @@ export const Route = createFileRoute("/seller-net-proceeds")({
   component: SellerNetProceedsPage,
   head: () => ({
     meta: [
-      { title: "Seller Net Proceeds Calculator — MSREG Hub" },
+      { title: "Net proceeds — MSREG Hub" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -186,8 +175,8 @@ function SellerNetProceedsPage() {
     return (
       <div className="min-h-screen bg-bg text-foreground flex items-center justify-center p-4">
         <div className="text-center space-y-3">
-          <Calculator className="h-8 w-8 animate-pulse text-accent mx-auto" />
-          <p className="text-sm text-muted-foreground">Loading Seller Net Proceeds...</p>
+          <Calculator className="h-8 w-8 text-muted-foreground mx-auto" />
+          <p className="text-sm text-muted-foreground">Loading seller net proceeds...</p>
         </div>
       </div>
     );
@@ -196,7 +185,7 @@ function SellerNetProceedsPage() {
   if (!agent) {
     return (
       <AgentAuthView
-        title="Seller Net Proceeds"
+        title="Seller net proceeds"
         subtitle="Sign in with your @mattsmithrealestategroup.com agent account to create and manage net sheets."
         onSuccessRedirectTo="/seller-net-proceeds"
       />
@@ -204,21 +193,13 @@ function SellerNetProceedsPage() {
   }
 
   return (
-    <div className="relative min-h-screen bg-bg text-foreground flex flex-col antialiased overflow-x-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[950px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.14),transparent)] pointer-events-none -z-10" />
+    <div className="relative min-h-screen bg-bg text-foreground flex flex-col overflow-x-hidden">
+      
 
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[650px] h-[420px] sm:h-[650px] pointer-events-none opacity-[0.03] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
+      
 
       {/* Persistent Navigation */}
-      <AgentNav activeTool="proceeds" />
+      <AgentNav />
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
@@ -313,11 +294,11 @@ function DashboardView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-            <FileSpreadsheet className="h-6 w-6 text-accent" />
-            Saved Seller Net Sheets
+          <h1 className="text-2xl font-semibold text-foreground flex items-center gap-2">
+            <FileSpreadsheet className="h-6 w-6 text-muted-foreground" />
+            Saved seller net sheets
           </h1>
           <p className="text-xs text-muted-foreground mt-1">
             Access and manage saved estimated net proceeds worksheets for your listing
@@ -326,9 +307,9 @@ function DashboardView({
         </div>
         <Button
           onClick={onOpenNew}
-          className="bg-accent text-white hover:bg-accent/90 text-xs font-semibold h-9.5 px-4 shadow-xs shrink-0"
+          className="bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold h-9.5 px-4 shrink-0"
         >
-          <Plus className="h-4 w-4 mr-1.5" /> New Net Sheet
+          <Plus className="h-4 w-4 mr-1.5" /> New net sheet
         </Button>
       </div>
 
@@ -339,7 +320,7 @@ function DashboardView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by property address or seller last name..."
-            className="pl-9 h-9 text-xs bg-surface-1 border-border"
+            className="pl-9 h-9 text-xs"
           />
         </div>
       )}
@@ -369,20 +350,20 @@ function DashboardView({
           {filteredSheets.map((sheet) => (
             <div
               key={sheet.id}
-              className="group rounded-xl border border-border bg-surface-1 p-5 shadow-xs hover:shadow-sm hover:border-accent/40 transition-all flex flex-col justify-between"
+              className="group rounded-lg border border-border bg-surface-1 p-5 hover:border-text-muted transition-colors flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="p-2 rounded-lg bg-surface-2 border border-border text-foreground">
-                      <MapPin className="h-4 w-4 text-accent" />
+                    <span className="p-2 rounded-lg bg-surface-2 text-foreground">
+                      <MapPin className="h-4 w-4 text-muted-foreground" />
                     </span>
-                    <span className="text-[11px] font-medium px-2 py-0.5 rounded-md bg-surface-2 text-muted-foreground border border-border">
+                    <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-surface-2 text-muted-foreground">
                       {sheet.num_scenarios} {sheet.num_scenarios === 1 ? "Scenario" : "Scenarios"}
                     </span>
                   </div>
                   {(sheet.sheet_data?.seller_last_name || (sheet as any).seller_last_name) && (
-                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-accent/10 text-accent border border-accent/20">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-accent-subtle text-accent">
                       Seller:{" "}
                       {sheet.sheet_data?.seller_last_name || (sheet as any).seller_last_name}
                     </span>
@@ -400,20 +381,20 @@ function DashboardView({
                 </div>
 
                 {sheet.sheet_data && (
-                  <div className="pt-2 border-t border-border/60 grid grid-cols-2 gap-2 text-xs">
+                  <div className="pt-2 grid grid-cols-2 gap-2 text-xs">
                     <div>
-                      <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                        List Price
+                      <div className="text-xs text-muted-foreground font-semibold">
+                        List price
                       </div>
-                      <div className="font-mono font-medium text-foreground">
+                      <div className="tabular-nums font-medium text-foreground">
                         {formatCurrency(sheet.sheet_data.scenario1_price)}
                       </div>
                     </div>
                     <div>
-                      <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                        Estimated Taxes
+                      <div className="text-xs text-muted-foreground font-semibold">
+                        Estimated taxes
                       </div>
-                      <div className="font-mono text-muted-foreground">
+                      <div className="tabular-nums text-muted-foreground">
                         {formatCurrency(sheet.sheet_data.estimated_taxes || 0)}
                       </div>
                     </div>
@@ -421,7 +402,7 @@ function DashboardView({
                 )}
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-4 mt-4 border-t border-border/60">
+              <div className="flex items-center justify-between gap-2 pt-4 mt-4">
                 <Button
                   size="sm"
                   variant="outline"
@@ -450,7 +431,7 @@ function DashboardView({
                   size="sm"
                   variant="ghost"
                   onClick={() => setDeleteId(sheet.id)}
-                  className="text-xs h-8 px-2.5 text-muted-foreground hover:text-red-500"
+                  className="text-xs h-8 px-2.5 text-muted-foreground hover:text-danger"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </Button>
@@ -464,7 +445,7 @@ function DashboardView({
       <Dialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
         <DialogContent className="max-w-md bg-surface-1 border-border">
           <DialogHeader>
-            <DialogTitle>Delete Seller Net Sheet</DialogTitle>
+            <DialogTitle>Delete seller net sheet</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Are you sure you want to permanently delete this net sheet? This action cannot be
               undone.
@@ -478,9 +459,9 @@ function DashboardView({
               size="sm"
               disabled={deleteMutation.isPending}
               onClick={() => deleteId && deleteMutation.mutate(deleteId)}
-              className="bg-red-600 text-white hover:bg-red-700 text-xs font-semibold"
+              className="bg-danger text-on-status hover:bg-danger text-xs font-semibold"
             >
-              {deleteMutation.isPending ? "Deleting..." : "Delete Permanently"}
+              {deleteMutation.isPending ? "Deleting..." : "Delete permanently"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -775,25 +756,25 @@ function CalculatorView({
   return (
     <div className="space-y-6">
       {/* Top Action Controls Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-1 border border-border p-3.5 rounded-xl shadow-2xs print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-1 border border-border p-3.5 rounded-lg print:hidden">
         <Button
           size="sm"
           variant="outline"
           onClick={onBackToDashboard}
           className="text-xs border-border hover:bg-surface-2 text-foreground"
         >
-          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Saved Sheets
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to saved sheets
         </Button>
 
         {/* Mobile View Toggle */}
-        <div className="lg:hidden flex items-center rounded-lg border border-border bg-surface-2 p-0.5 text-xs">
+        <div className="lg:hidden flex items-center rounded-lg bg-surface-2 p-0.5 text-xs">
           <button
             type="button"
             onClick={() => setMobileTab("edit")}
             className={cn(
               "px-3 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5",
               mobileTab === "edit"
-                ? "bg-surface-1 text-foreground shadow-2xs font-semibold"
+                ? "bg-surface-1 text-foreground font-semibold"
                 : "text-muted-foreground",
             )}
           >
@@ -805,11 +786,11 @@ function CalculatorView({
             className={cn(
               "px-3 py-1 rounded-md transition-colors font-medium flex items-center gap-1.5",
               mobileTab === "preview"
-                ? "bg-surface-1 text-foreground shadow-2xs font-semibold"
+                ? "bg-surface-1 text-foreground font-semibold"
                 : "text-muted-foreground",
             )}
           >
-            <Eye className="h-3.5 w-3.5" /> Client Preview
+            <Eye className="h-3.5 w-3.5" /> Client preview
           </button>
         </div>
 
@@ -828,16 +809,16 @@ function CalculatorView({
             onClick={handlePrintPdf}
             className="text-xs border-border hover:bg-surface-2 text-foreground"
           >
-            <Download className="h-3.5 w-3.5 mr-1 text-accent" /> Export PDF
+            <Download className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> Export PDF
           </Button>
           <Button
             size="sm"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending}
-            className="bg-accent text-white hover:bg-accent/90 font-semibold text-xs h-9 px-4 shadow-xs"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs h-9 px-4"
           >
             <Save className="h-3.5 w-3.5 mr-1.5" />
-            {saveMutation.isPending ? "Saving..." : "Save Sheet"}
+            {saveMutation.isPending ? "Saving..." : "Save sheet"}
           </Button>
         </div>
       </div>
@@ -852,14 +833,14 @@ function CalculatorView({
           )}
         >
           {/* Section 1: Property & Scenarios */}
-          <div className="bg-surface-1 border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border/60 pb-3">
+          <div className="bg-surface-1 border border-border rounded-lg p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3">
               <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-accent" />
-                Property & Scenarios
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                Property & scenarios
               </h2>
               {/* Scenarios count toggle */}
-              <div className="flex items-center gap-1 bg-surface-2 p-0.5 rounded-lg border border-border text-xs">
+              <div className="flex items-center gap-1 bg-surface-2 p-0.5 rounded-lg text-xs">
                 {([1, 2, 3] as const).map((n) => (
                   <button
                     key={n}
@@ -868,7 +849,7 @@ function CalculatorView({
                     className={cn(
                       "px-2.5 py-0.5 rounded-md font-medium text-xs transition-colors",
                       data.num_scenarios === n
-                        ? "bg-accent text-white font-semibold shadow-2xs"
+                        ? "bg-primary text-primary-foreground font-semibold"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -882,27 +863,27 @@ function CalculatorView({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div className="sm:col-span-2">
                   <Label htmlFor="prop-address" className="text-xs font-medium text-foreground">
-                    Property Address <span className="text-accent">*</span>
+                    Property address <span className="text-accent">*</span>
                   </Label>
                   <Input
                     id="prop-address"
                     value={data.property_address}
                     onChange={(e) => updateField("property_address", e.target.value)}
                     placeholder="e.g. 1244 Oak Ridge Dr, Rolla, MO"
-                    className="mt-1 h-9 text-xs bg-surface-2 border-border"
+                    className="mt-1 h-9 text-xs"
                     required
                   />
                 </div>
                 <div>
                   <Label htmlFor="seller-last-name" className="text-xs font-medium text-foreground">
-                    Seller Last Name
+                    Seller last name
                   </Label>
                   <Input
                     id="seller-last-name"
                     value={data.seller_last_name || ""}
                     onChange={(e) => updateField("seller_last_name", e.target.value)}
                     placeholder="e.g. Smith"
-                    className="mt-1 h-9 text-xs bg-surface-2 border-border"
+                    className="mt-1 h-9 text-xs"
                   />
                 </div>
               </div>
@@ -910,7 +891,7 @@ function CalculatorView({
               {/* Price inputs for scenarios */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                 <div>
-                  <Label className="text-[11px] text-muted-foreground">Scenario 1 Price</Label>
+                  <Label className="text-xs text-muted-foreground">Scenario 1 price</Label>
                   <Input
                     type="number"
                     step="5000"
@@ -918,12 +899,12 @@ function CalculatorView({
                     onChange={(e) =>
                       updateField("scenario1_price", parseFloat(e.target.value) || 0)
                     }
-                    className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                    className="mt-1 h-8 text-xs tabular-nums"
                   />
                 </div>
                 {data.num_scenarios >= 2 && (
                   <div>
-                    <Label className="text-[11px] text-muted-foreground">Scenario 2 Price</Label>
+                    <Label className="text-xs text-muted-foreground">Scenario 2 price</Label>
                     <Input
                       type="number"
                       step="5000"
@@ -931,13 +912,13 @@ function CalculatorView({
                       onChange={(e) =>
                         updateField("scenario2_price", parseFloat(e.target.value) || 0)
                       }
-                      className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                      className="mt-1 h-8 text-xs tabular-nums"
                     />
                   </div>
                 )}
                 {data.num_scenarios >= 3 && (
                   <div>
-                    <Label className="text-[11px] text-muted-foreground">Scenario 3 Price</Label>
+                    <Label className="text-xs text-muted-foreground">Scenario 3 price</Label>
                     <Input
                       type="number"
                       step="5000"
@@ -945,7 +926,7 @@ function CalculatorView({
                       onChange={(e) =>
                         updateField("scenario3_price", parseFloat(e.target.value) || 0)
                       }
-                      className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                      className="mt-1 h-8 text-xs tabular-nums"
                     />
                   </div>
                 )}
@@ -954,18 +935,18 @@ function CalculatorView({
           </div>
 
           {/* Section 2: Brokerage Commissions */}
-          <div className="bg-surface-1 border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-border/60 pb-3">
+          <div className="bg-surface-1 border border-border rounded-lg p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3">
               <h2 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Percent className="h-4 w-4 text-accent" />
+                <Percent className="h-4 w-4 text-muted-foreground" />
                 Commissions
               </h2>
             </div>
 
             {hasSub50k && (
-              <div className="p-2.5 rounded-lg bg-accent/8 border border-accent/20 text-xs space-y-2">
-                <div className="text-[11px] font-semibold text-accent">
-                  Sub-$50,000 Transaction Detected:
+              <div className="p-2.5 rounded-lg bg-accent-subtle text-xs space-y-2">
+                <div className="text-xs font-semibold text-accent">
+                  Sub-$50,000 transaction detected:
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   <Button
@@ -977,9 +958,9 @@ function CalculatorView({
                       updateField("selling_comm_type", "flat");
                       toast.success("Applied $1,500 flat fee to both agents");
                     }}
-                    className="h-6 text-[10px] px-2 border-accent/40 text-accent hover:bg-accent/20"
+                    className="h-6 text-xs px-2 border-border hover:bg-surface-2"
                   >
-                    $1,500 Flat (Both Sides)
+                    $1,500 Flat (both sides)
                   </Button>
                   <Button
                     type="button"
@@ -990,9 +971,9 @@ function CalculatorView({
                       updateField("selling_comm_type", "percent");
                       toast.success("Applied $1,500 flat fee to listing side");
                     }}
-                    className="h-6 text-[10px] px-2 border-accent/40 text-accent hover:bg-accent/20"
+                    className="h-6 text-xs px-2 border-border hover:bg-surface-2"
                   >
-                    $1,500 Flat (Listing Only)
+                    $1,500 Flat (listing only)
                   </Button>
                   {(data.listing_comm_type === "flat" || data.selling_comm_type === "flat") && (
                     <Button
@@ -1004,7 +985,7 @@ function CalculatorView({
                         updateField("selling_comm_type", "percent");
                         toast.info("Reset to standard %");
                       }}
-                      className="h-6 text-[10px] px-2 text-muted-foreground"
+                      className="h-6 text-xs px-2 text-muted-foreground"
                     >
                       Reset to %
                     </Button>
@@ -1015,7 +996,7 @@ function CalculatorView({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs text-muted-foreground">Listing Agent</Label>
+                <Label className="text-xs text-muted-foreground">Listing agent</Label>
                 {data.listing_comm_type === "flat" ? (
                   <div className="flex items-center gap-1 mt-1">
                     <span className="text-xs text-muted-foreground">$</span>
@@ -1025,9 +1006,9 @@ function CalculatorView({
                       onChange={(e) =>
                         updateField("listing_comm_flat_fee", parseFloat(e.target.value) || 0)
                       }
-                      className="h-8 text-xs font-mono bg-surface-2 border-border"
+                      className="h-8 text-xs tabular-nums"
                     />
-                    <span className="text-[10px] uppercase font-bold text-accent">Flat</span>
+                    <span className="text-xs font-semibold text-accent">Flat</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1 mt-1">
@@ -1038,7 +1019,7 @@ function CalculatorView({
                       onChange={(e) =>
                         updateField("listing_comm_pct", parseFloat(e.target.value) || 0)
                       }
-                      className="h-8 text-xs font-mono bg-surface-2 border-border"
+                      className="h-8 text-xs tabular-nums"
                     />
                     <span className="text-xs text-muted-foreground">%</span>
                   </div>
@@ -1046,7 +1027,7 @@ function CalculatorView({
               </div>
 
               <div>
-                <Label className="text-xs text-muted-foreground">Selling (Buyer) Agent</Label>
+                <Label className="text-xs text-muted-foreground">Selling (buyer) agent</Label>
                 {data.selling_comm_type === "flat" ? (
                   <div className="flex items-center gap-1 mt-1">
                     <span className="text-xs text-muted-foreground">$</span>
@@ -1056,9 +1037,9 @@ function CalculatorView({
                       onChange={(e) =>
                         updateField("selling_comm_flat_fee", parseFloat(e.target.value) || 0)
                       }
-                      className="h-8 text-xs font-mono bg-surface-2 border-border"
+                      className="h-8 text-xs tabular-nums"
                     />
-                    <span className="text-[10px] uppercase font-bold text-accent">Flat</span>
+                    <span className="text-xs font-semibold text-accent">Flat</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-1 mt-1">
@@ -1069,7 +1050,7 @@ function CalculatorView({
                       onChange={(e) =>
                         updateField("selling_comm_pct", parseFloat(e.target.value) || 0)
                       }
-                      className="h-8 text-xs font-mono bg-surface-2 border-border"
+                      className="h-8 text-xs tabular-nums"
                     />
                     <span className="text-xs text-muted-foreground">%</span>
                   </div>
@@ -1079,15 +1060,15 @@ function CalculatorView({
           </div>
 
           {/* Section 3: Mortgages, Liens & Concessions */}
-          <div className="bg-surface-1 border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 border-b border-border/60 pb-3">
-              <DollarSign className="h-4 w-4 text-accent" />
-              Mortgages & Concessions
+          <div className="bg-surface-1 border border-border rounded-lg p-4 sm:p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 pb-3">
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+              Mortgages & concessions
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label className="text-[11px] text-muted-foreground">1st Mortgage Payoff</Label>
+                <Label className="text-xs text-muted-foreground">1st mortgage payoff</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "mortgage_payoff_1", 1) || ""}
@@ -1095,11 +1076,11 @@ function CalculatorView({
                     updateScenarioField("mortgage_payoff_1", 1, parseFloat(e.target.value) || 0)
                   }
                   placeholder="0"
-                  className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-8 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-muted-foreground">2nd Mortgage Payoff</Label>
+                <Label className="text-xs text-muted-foreground">2nd mortgage payoff</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "mortgage_payoff_2", 1) || ""}
@@ -1107,11 +1088,11 @@ function CalculatorView({
                     updateScenarioField("mortgage_payoff_2", 1, parseFloat(e.target.value) || 0)
                   }
                   placeholder="0"
-                  className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-8 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-muted-foreground">Seller Concessions</Label>
+                <Label className="text-xs text-muted-foreground">Seller concessions</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "seller_concessions", 1) || ""}
@@ -1119,11 +1100,11 @@ function CalculatorView({
                     updateScenarioField("seller_concessions", 1, parseFloat(e.target.value) || 0)
                   }
                   placeholder="5000"
-                  className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-8 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[11px] text-muted-foreground">Estimated Taxes</Label>
+                <Label className="text-xs text-muted-foreground">Estimated taxes</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "estimated_taxes", 1) || ""}
@@ -1131,22 +1112,22 @@ function CalculatorView({
                     updateScenarioField("estimated_taxes", 1, parseFloat(e.target.value) || 0)
                   }
                   placeholder="1283"
-                  className="mt-1 h-8 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-8 text-xs tabular-nums"
                 />
               </div>
             </div>
           </div>
 
           {/* Section 4: Title & Closing Fees */}
-          <div className="bg-surface-1 border border-border rounded-xl p-4 sm:p-5 shadow-xs space-y-4">
-            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 border-b border-border/60 pb-3">
-              <Building className="h-4 w-4 text-accent" />
-              Title & Closing Fees
+          <div className="bg-surface-1 border border-border rounded-lg p-4 sm:p-5 space-y-4">
+            <h2 className="text-sm font-semibold text-foreground flex items-center gap-2 pb-3">
+              <Building className="h-4 w-4 text-muted-foreground" />
+              Title & closing fees
             </h2>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
               <div>
-                <Label className="text-[10px] text-muted-foreground">Title Closing Fee</Label>
+                <Label className="text-xs text-muted-foreground">Title closing fee</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "seller_title_closing_fee", 1) || ""}
@@ -1157,33 +1138,33 @@ function CalculatorView({
                       parseFloat(e.target.value) || 0,
                     )
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Title Search Fee</Label>
+                <Label className="text-xs text-muted-foreground">Title search fee</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "title_search_fee", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("title_search_fee", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Transaction Fee</Label>
+                <Label className="text-xs text-muted-foreground">Transaction fee</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "transaction_fee", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("transaction_fee", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Closing Prot. Letter</Label>
+                <Label className="text-xs text-muted-foreground">Closing prot. Letter</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "closing_protection_letter", 1) || ""}
@@ -1194,62 +1175,62 @@ function CalculatorView({
                       parseFloat(e.target.value) || 0,
                     )
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Warranty Deed Fee</Label>
+                <Label className="text-xs text-muted-foreground">Warranty deed fee</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "warranty_deed_fee", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("warranty_deed_fee", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Termite Letter</Label>
+                <Label className="text-xs text-muted-foreground">Termite letter</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "termite_letter", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("termite_letter", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Inspections</Label>
+                <Label className="text-xs text-muted-foreground">Inspections</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "inspections", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("inspections", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Home Warranty</Label>
+                <Label className="text-xs text-muted-foreground">Home warranty</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "home_warranty", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("home_warranty", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
               <div>
-                <Label className="text-[10px] text-muted-foreground">Miscellaneous</Label>
+                <Label className="text-xs text-muted-foreground">Miscellaneous</Label>
                 <Input
                   type="number"
                   value={getFieldValue(data, "miscellaneous", 1) || ""}
                   onChange={(e) =>
                     updateScenarioField("miscellaneous", 1, parseFloat(e.target.value) || 0)
                   }
-                  className="mt-1 h-7 text-xs font-mono bg-surface-2 border-border"
+                  className="mt-1 h-7 text-xs tabular-nums"
                 />
               </div>
             </div>
@@ -1264,10 +1245,10 @@ function CalculatorView({
           )}
         >
           <ToolCanvas
-            label="Client Output Preview"
+            label="Client output preview"
             badge={
-              <span className="text-[11px] font-mono text-muted-foreground">
-                {data.num_scenarios} {data.num_scenarios === 1 ? "Price Column" : "Price Columns"}
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {data.num_scenarios} {data.num_scenarios === 1 ? "Price column" : "Price columns"}
               </span>
             }
           >
@@ -1283,7 +1264,7 @@ function CalculatorView({
                     />
                     <div className="border-l border-slate-300 pl-3">
                       <div className="text-[11px] uppercase tracking-wider text-amber-700 font-bold">
-                        eXp Realty
+                        eXp realty
                       </div>
                       <div className="text-base sm:text-lg font-bold tracking-tight text-slate-950">
                         SELLER ESTIMATED NET PROCEEDS
@@ -1300,7 +1281,7 @@ function CalculatorView({
                     <div className="text-[11px] text-slate-500">
                       {data.seller_last_name
                         ? `Prepared for ${data.seller_last_name} · Estimated Net Proceeds`
-                        : "Prepared for Seller Presentation"}
+                        : "Prepared for seller presentation"}
                     </div>
                   </div>
                   <div className="text-right">
@@ -1317,7 +1298,7 @@ function CalculatorView({
                 <table className="w-full text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-100 text-slate-700 border-b border-slate-200 text-left font-semibold">
-                      <th className="p-2.5">Item / Expense</th>
+                      <th className="p-2.5">Item / expense</th>
                       <th className="p-2.5 text-center font-mono border-l border-slate-200">
                         Scenario 1
                         <div className="text-sm font-bold text-slate-950">
@@ -1345,7 +1326,7 @@ function CalculatorView({
                   <tbody className="divide-y divide-slate-200 text-slate-700">
                     {/* Commissions */}
                     <tr>
-                      <td className="p-2">Listing Agent Commission</td>
+                      <td className="p-2">Listing agent commission</td>
                       <td className="p-2 text-center font-mono border-l border-slate-200">
                         {formatCurrency(calc1.listingComm)}
                       </td>
@@ -1361,7 +1342,7 @@ function CalculatorView({
                       )}
                     </tr>
                     <tr>
-                      <td className="p-2">Selling (Buyer) Commission</td>
+                      <td className="p-2">Selling (buyer) commission</td>
                       <td className="p-2 text-center font-mono border-l border-slate-200">
                         {formatCurrency(calc1.sellingComm)}
                       </td>
@@ -1379,7 +1360,7 @@ function CalculatorView({
 
                     {/* Mortgages & Payoffs */}
                     <tr>
-                      <td className="p-2">Principal Mortgage Payoff</td>
+                      <td className="p-2">Principal mortgage payoff</td>
                       <td className="p-2 text-center font-mono border-l border-slate-200">
                         {formatCurrency(getFieldValue(data, "mortgage_payoff_1", 1))}
                       </td>
@@ -1396,7 +1377,7 @@ function CalculatorView({
                     </tr>
                     {getFieldValue(data, "mortgage_payoff_2", 1) > 0 && (
                       <tr>
-                        <td className="p-2">Second Mortgage Payoff</td>
+                        <td className="p-2">Second mortgage payoff</td>
                         <td className="p-2 text-center font-mono border-l border-slate-200">
                           {formatCurrency(getFieldValue(data, "mortgage_payoff_2", 1))}
                         </td>
@@ -1415,7 +1396,7 @@ function CalculatorView({
 
                     {/* Title & Closing */}
                     <tr>
-                      <td className="p-2">Title Company Closing Fee</td>
+                      <td className="p-2">Title company closing fee</td>
                       <td className="p-2 text-center font-mono border-l border-slate-200">
                         {formatCurrency(getFieldValue(data, "seller_title_closing_fee", 1))}
                       </td>
@@ -1431,7 +1412,7 @@ function CalculatorView({
                       )}
                     </tr>
                     <tr>
-                      <td className="p-2">Title Search & Deed Fees</td>
+                      <td className="p-2">Title search & deed fees</td>
                       <td className="p-2 text-center font-mono border-l border-slate-200">
                         {formatCurrency(
                           getFieldValue(data, "title_search_fee", 1) +
@@ -1457,7 +1438,7 @@ function CalculatorView({
                     </tr>
                     {getFieldValue(data, "closing_protection_letter", 1) > 0 && (
                       <tr>
-                        <td className="p-2">Closing Protection Letter</td>
+                        <td className="p-2">Closing protection letter</td>
                         <td className="p-2 text-center font-mono border-l border-slate-200">
                           {formatCurrency(getFieldValue(data, "closing_protection_letter", 1))}
                         </td>
@@ -1475,7 +1456,7 @@ function CalculatorView({
                     )}
                     {getFieldValue(data, "transaction_fee", 1) > 0 && (
                       <tr>
-                        <td className="p-2">Brokerage Transaction Fee</td>
+                        <td className="p-2">Brokerage transaction fee</td>
                         <td className="p-2 text-center font-mono border-l border-slate-200">
                           {formatCurrency(getFieldValue(data, "transaction_fee", 1))}
                         </td>
@@ -1493,7 +1474,7 @@ function CalculatorView({
                     )}
                     {getFieldValue(data, "termite_letter", 1) > 0 && (
                       <tr>
-                        <td className="p-2">Termite Letter</td>
+                        <td className="p-2">Termite letter</td>
                         <td className="p-2 text-center font-mono border-l border-slate-200">
                           {formatCurrency(getFieldValue(data, "termite_letter", 1))}
                         </td>
@@ -1529,7 +1510,7 @@ function CalculatorView({
                     )}
                     {getFieldValue(data, "home_warranty", 1) > 0 && (
                       <tr>
-                        <td className="p-2">Home Warranty</td>
+                        <td className="p-2">Home warranty</td>
                         <td className="p-2 text-center font-mono border-l border-slate-200">
                           {formatCurrency(getFieldValue(data, "home_warranty", 1))}
                         </td>
@@ -1566,7 +1547,7 @@ function CalculatorView({
 
                     {/* Taxes & Concessions */}
                     <tr>
-                      <td className="p-2">Estimated Taxes</td>
+                      <td className="p-2">Estimated taxes</td>
                       <td className="p-2 text-center font-mono border-l border-slate-200">
                         {formatCurrency(getFieldValue(data, "estimated_taxes", 1))}
                       </td>
@@ -1601,7 +1582,7 @@ function CalculatorView({
                     {/* Total Selling Costs */}
                     <tr className="bg-slate-100 font-bold border-t-2 border-slate-300 text-slate-900">
                       <td className="p-2.5 uppercase tracking-wider text-[11px]">
-                        Total Selling Costs
+                        Total selling costs
                       </td>
                       <td className="p-2.5 text-center font-mono border-l border-slate-200">
                         {formatCurrency(calc1.totalSellingCosts)}
@@ -1621,7 +1602,7 @@ function CalculatorView({
                     {/* Estimated Cash to Seller Highlight */}
                     <tr className="bg-emerald-50 text-emerald-950 font-extrabold border-t-2 border-emerald-600/60">
                       <td className="p-3 uppercase tracking-wider text-xs text-emerald-900">
-                        Estimated Cash to Seller
+                        Estimated cash to seller
                       </td>
                       <td
                         className={cn(

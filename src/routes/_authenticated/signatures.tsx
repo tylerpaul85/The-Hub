@@ -1,4 +1,5 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,18 +22,12 @@ import {
   Eye,
   Save,
   Settings,
-  Users,
   ChevronRight,
   Image as ImageIcon,
   Phone,
-  MapPin,
-  Info,
   Search,
   Copy,
   Check,
-  ShieldCheck,
-  ExternalLink,
-  Sparkles,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { ToolCanvas } from "@/components/tool-canvas";
@@ -47,7 +42,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/signatures")({
   component: SignaturesPage,
-  head: () => ({ meta: [{ title: "Email Signatures — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Email signatures — MSREG Hub" }] }),
 });
 
 // ----------------------------------------------------------------
@@ -444,7 +439,7 @@ function SignaturePreview({ html }: { html: string }) {
 
   return (
     <ToolCanvas
-      title="Live Gmail Paper Canvas"
+      title="Live Gmail paper canvas"
       badge="Client-Facing Signature"
       actions={
         <Button
@@ -453,7 +448,7 @@ function SignaturePreview({ html }: { html: string }) {
           onClick={copyHtml}
           className="h-7 text-xs gap-1.5 border-border bg-surface-1"
         >
-          {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied HTML" : "Copy HTML"}
         </Button>
       }
@@ -461,7 +456,7 @@ function SignaturePreview({ html }: { html: string }) {
       <div className="w-full overflow-x-auto py-2 flex justify-center">
         <iframe
           ref={iframeRef}
-          title="Signature Preview"
+          title="Signature preview"
           className="w-full max-w-[740px] border-0 rounded-md bg-white"
           style={{ height: 260 }}
           sandbox="allow-same-origin"
@@ -478,17 +473,17 @@ function CompletenessBadge({ agent }: { agent: AgentSig }) {
   const { complete, missing } = sigCompleteness(agent);
   if (complete) {
     return (
-      <Badge variant="outline" className="bg-emerald-500/10 text-emerald-400 border-emerald-500/30 text-xs gap-1 font-medium">
-        <CheckCircle className="h-3 w-3" /> Ready to Deploy
+      <Badge variant="outline" className="bg-success-subtle text-success border-success-line text-xs gap-1 font-medium">
+        <CheckCircle className="h-3 w-3" /> Ready to deploy
       </Badge>
     );
   }
   return (
     <div className="flex items-center gap-1.5">
-      <Badge variant="outline" className="bg-amber-500/10 text-amber-400 border-amber-500/30 text-xs gap-1 font-medium">
+      <Badge variant="outline" className="bg-warning-subtle text-warning border-warning-line text-xs gap-1 font-medium">
         <AlertTriangle className="h-3 w-3" /> Incomplete
       </Badge>
-      <span className="text-[11px] text-muted-foreground hidden sm:inline">
+      <span className="text-xs text-muted-foreground hidden sm:inline">
         Need: {missing.slice(0, 2).join(", ")}
         {missing.length > 2 ? ` +${missing.length - 2}` : ""}
       </span>
@@ -667,7 +662,7 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
     type = "text",
   ) => (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs text-muted-foreground uppercase tracking-wide">
+      <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
       <Input
@@ -696,13 +691,13 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
         className="w-full sm:max-w-2xl lg:max-w-3xl overflow-y-auto flex flex-col gap-0 p-0 border-l border-border bg-card"
       >
         {/* Header */}
-        <SheetHeader className="px-6 py-5 border-b border-border/70 shrink-0 bg-muted/20">
+        <SheetHeader className="px-6 py-5 border-b border-border shrink-0 bg-muted">
           <SheetTitle className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-[var(--accent)]/15 text-[var(--accent)] flex items-center justify-center text-sm font-bold shrink-0 border border-[var(--accent)]/25">
+            <div className="h-10 w-10 rounded-full bg-surface-2 text-muted-foreground flex items-center justify-center text-sm font-semibold shrink-0">
               {(agent.name?.[0] ?? agent.email?.[0] ?? "?").toUpperCase()}
             </div>
             <div className="text-left">
-              <div className="font-semibold text-base text-foreground tracking-tight">{fullName}</div>
+              <div className="font-semibold text-base text-foreground">{fullName}</div>
               <div className="text-xs font-normal text-muted-foreground mt-0.5">{agent.email}</div>
             </div>
             <div className="ml-auto">
@@ -712,19 +707,19 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
         </SheetHeader>
 
         {/* Tab bar */}
-        <div className="flex border-b border-border/70 shrink-0 bg-muted/10">
+        <div className="flex border-b border-border shrink-0 bg-muted">
           {(["edit", "preview"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "flex-1 py-3 text-xs font-semibold capitalize transition-all border-b-2",
+                "flex-1 py-3 text-xs font-semibold capitalize transition-colors border-b-2",
                 activeTab === tab
-                  ? "text-[var(--accent)] border-[var(--accent)] bg-[var(--accent)]/5"
-                  : "text-muted-foreground border-transparent hover:text-foreground hover:bg-muted/30",
+                  ? "text-accent border-accent bg-accent-subtle"
+                  : "text-muted-foreground border-transparent hover:text-foreground hover:bg-muted",
               )}
             >
-              {tab === "edit" ? "Profile & Location Details" : "Live Signature Canvas"}
+              {tab === "edit" ? "Profile & location details" : "Live signature canvas"}
             </button>
           ))}
         </div>
@@ -734,9 +729,9 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
           {activeTab === "edit" ? (
             <div className="space-y-6">
               {/* Personal */}
-              <div className="rounded-xl border border-border/70 bg-muted/10 p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Personal Information
+              <div className="rounded-lg border border-border bg-muted p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Personal information
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {field("title", "Title / Role", "title", "REALTOR®, Team Lead, etc.")}
@@ -753,16 +748,16 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
               </div>
 
               {/* Headshot */}
-              <div className="rounded-xl border border-border/70 bg-muted/10 p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Agent Headshot Photo
+              <div className="rounded-lg border border-border bg-muted p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Agent headshot photo
                 </p>
                 <div className="flex items-start gap-4">
                   {form.headshot_url ? (
                     <img
                       src={form.headshot_url}
                       alt="Headshot preview"
-                      className="h-20 w-18 rounded-lg object-cover object-top border border-border shadow-sm shrink-0"
+                      className="h-20 w-18 rounded-lg object-cover object-top border border-border shrink-0"
                     />
                   ) : (
                     <div className="h-20 w-18 rounded-lg bg-surface-2 border border-dashed border-border shrink-0 flex items-center justify-center">
@@ -798,12 +793,12 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
                           </>
                         ) : (
                           <>
-                            <Upload className="h-3 w-3 mr-1.5 text-[var(--accent)]" /> Upload Image File
+                            <Upload className="h-3 w-3 mr-1.5 text-muted-foreground" /> Upload image file
                           </>
                         )}
                       </Button>
-                      <span className="text-[11px] text-muted-foreground">
-                        JPG, PNG, WebP · Max 8 MB
+                      <span className="text-xs text-muted-foreground">
+                        JPG, PNG, WebP · max 8 MB
                       </span>
                     </div>
                   </div>
@@ -811,12 +806,12 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
               </div>
 
               {/* Offices */}
-              <div className="rounded-xl border border-border/70 bg-muted/10 p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Office Locations to Display
+              <div className="rounded-lg border border-border bg-muted p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Office locations to display
                 </p>
                 <div className="space-y-2.5">
-                  <label className="flex items-start gap-3 p-3 rounded-lg border border-border/60 bg-card hover:bg-muted/30 transition-colors cursor-pointer">
+                  <label className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer">
                     <Checkbox
                       checked={form.show_office_rolla}
                       onCheckedChange={(c) =>
@@ -825,8 +820,8 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
                       className="mt-0.5"
                     />
                     <div>
-                      <span className="text-xs font-semibold text-foreground">Rolla Headquarters</span>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <span className="text-xs font-semibold text-foreground">Rolla headquarters</span>
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {form.office_rolla_addr ||
                           team?.office_rolla_addr ||
                           "1043 Kingshighway, Rolla, MO 65401"}
@@ -834,7 +829,7 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
                     </div>
                   </label>
 
-                  <label className="flex items-start gap-3 p-3 rounded-lg border border-border/60 bg-card hover:bg-muted/30 transition-colors cursor-pointer">
+                  <label className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer">
                     <Checkbox
                       checked={form.show_office_strobert}
                       onCheckedChange={(c) =>
@@ -844,7 +839,7 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
                     />
                     <div>
                       <span className="text-xs font-semibold text-foreground">St. Robert Office</span>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {form.office_strobert_addr ||
                           team?.office_strobert_addr ||
                           "157 Saint Robert Blvd, St. Robert, MO 65584"}
@@ -852,7 +847,7 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
                     </div>
                   </label>
 
-                  <label className="flex items-start gap-3 p-3 rounded-lg border border-border/60 bg-card hover:bg-muted/30 transition-colors cursor-pointer">
+                  <label className="flex items-start gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer">
                     <Checkbox
                       checked={form.show_office_osage}
                       onCheckedChange={(c) =>
@@ -861,8 +856,8 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
                       className="mt-0.5"
                     />
                     <div>
-                      <span className="text-xs font-semibold text-foreground">Osage Beach / Lake Office</span>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                      <span className="text-xs font-semibold text-foreground">Osage Beach / lake office</span>
+                      <p className="text-xs text-muted-foreground mt-0.5">
                         {form.office_osage_addr ||
                           team?.office_osage_addr ||
                           "456 Shore Dr, Osage Beach, MO 65065"}
@@ -877,19 +872,19 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
               <SignaturePreview html={previewHtml} />
 
               {/* Raw HTML copy */}
-              <div className="rounded-xl border border-border/70 p-4 bg-muted/10 space-y-2">
+              <div className="rounded-lg border border-border p-4 bg-muted space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Raw HTML Source
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Raw HTML source
                   </p>
-                  <span className="text-[10px] text-muted-foreground font-mono">
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     Click to auto-select
                   </span>
                 </div>
                 <textarea
                   readOnly
                   value={previewHtml}
-                  className="w-full h-28 rounded-lg border border-border/70 bg-surface-2 px-3 py-2 text-[10px] font-mono text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  className="w-full h-28 rounded-lg border border-border bg-surface-2 px-3 py-2 text-xs tabular-nums text-muted-foreground resize-none focus:outline-none focus:ring-1 focus:ring-accent"
                   onClick={(e) => (e.target as HTMLTextAreaElement).select()}
                 />
               </div>
@@ -898,15 +893,15 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
         </div>
 
         {/* Footer actions */}
-        <div className="px-6 py-4 border-t border-border/70 shrink-0 flex items-center gap-3 bg-muted/20">
+        <div className="px-6 py-4 border-t border-border shrink-0 flex items-center gap-3 bg-muted">
           <Button
             variant="outline"
-            className="border-border text-foreground hover:bg-surface-2 font-medium text-xs gap-1.5 shadow-sm"
+            className="border-border text-foreground hover:bg-surface-2 font-medium text-xs gap-1.5"
             onClick={() => handleSave(false)}
             disabled={saving || pushing}
           >
             {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-            Save Signature Details
+            Save signature details
           </Button>
           <Button variant="ghost" size="sm" onClick={onClose} className="text-xs text-muted-foreground">
             Cancel
@@ -914,7 +909,7 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
           <div className="flex-1" />
           <Button
             size="sm"
-            className="gap-1.5 text-xs bg-[var(--accent)] hover:opacity-90 text-white font-medium shadow-sm"
+            className="gap-1.5 text-xs bg-primary hover:opacity-90 text-primary-foreground font-medium"
             disabled={pushing || saving}
             onClick={handlePush}
           >
@@ -923,7 +918,7 @@ function AgentSheet({ agent, team, open, onClose, onSaved }: AgentSheetProps) {
             ) : (
               <Mail className="h-3.5 w-3.5" />
             )}
-            Save &amp; Publish to Gmail
+            Save &amp; publish to Gmail
           </Button>
         </div>
       </SheetContent>
@@ -981,17 +976,17 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
   );
 
   return (
-    <div className="bg-card border border-border/70 rounded-xl overflow-hidden mb-6 shadow-sm">
+    <div className="bg-card border border-border rounded-lg overflow-hidden mb-6">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-muted/20 transition-colors"
+        className="w-full flex items-center justify-between p-4 sm:p-5 hover:bg-muted transition-colors"
       >
         <div className="flex items-center gap-3">
-          <div className="h-8 w-8 rounded-lg bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-surface-2 text-muted-foreground flex items-center justify-center">
             <Settings className="h-4 w-4" />
           </div>
           <div className="text-left">
-            <div className="font-semibold text-sm text-foreground">Team-Wide Signature Settings</div>
+            <div className="font-semibold text-sm text-foreground">Team-wide signature settings</div>
             <div className="text-xs text-muted-foreground mt-0.5">
               Accolade banner · links · brand logos · social icons
             </div>
@@ -1003,7 +998,7 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
       </button>
 
       {open && (
-        <div className="border-t border-border/70 p-5 space-y-6 bg-muted/5">
+        <div className="border-t border-border p-5 space-y-6 bg-muted">
           {isLoading ? (
             <div className="flex items-center gap-2 text-xs text-muted-foreground py-4">
               <Loader2 className="h-4 w-4 animate-spin" /> Loading team settings…
@@ -1011,9 +1006,9 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
           ) : (
             <>
               {/* Default Office Location Addresses */}
-              <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Default Team Office Addresses
+              <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Default team office addresses
                 </p>
                 <div className="space-y-3">
                   {f(
@@ -1038,9 +1033,9 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
               </div>
 
               {/* Accolade */}
-              <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Header Accolade Banner
+              <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Header accolade banner
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {f("acc1", "Line 1 (Bold Highlight)", "accolade_line1", "#1 Real Estate Team in Missouri")}
@@ -1049,9 +1044,9 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
               </div>
 
               {/* Links */}
-              <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Destination Links
+              <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Destination links
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {f("web", "Website URL", "website_url")}
@@ -1062,9 +1057,9 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
               </div>
 
               {/* Assets */}
-              <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent)]">
-                  Brand Asset URLs (Permanent Public HTTPS)
+              <div className="rounded-lg border border-border bg-card p-4 space-y-3">
+                <p className="text-xs font-semibold text-accent">
+                  Brand asset URLs (permanent public HTTPS)
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {f("logo", "Team Logo URL", "logo_url", "https://...")}
@@ -1075,25 +1070,25 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
               </div>
 
               {/* HTML Template Editor */}
-              <div className="rounded-xl border border-border/70 bg-card p-4 space-y-3">
+              <div className="rounded-lg border border-border bg-card p-4 space-y-3">
                 <Label
                   htmlFor="html_template"
-                  className="text-xs font-semibold text-foreground uppercase tracking-wide"
+                  className="text-xs font-semibold text-foreground"
                 >
-                  HTML Email Base Template
+                  HTML email base template
                 </Label>
                 <Textarea
                   id="html_template"
                   value={form.html_template ?? ""}
                   onChange={(e) => setForm((prev) => ({ ...prev, html_template: e.target.value }))}
                   placeholder="Enter base HTML email template..."
-                  className="font-mono text-[11px] h-[260px] bg-surface-2 border-border/70 leading-relaxed"
+                  className="tabular-nums text-xs h-[260px] leading-relaxed"
                 />
               </div>
 
               <div className="flex justify-end pt-2">
                 <Button
-                  className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs gap-1.5 shadow-sm"
+                  className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs gap-1.5"
                   onClick={handleSave}
                   disabled={saving}
                 >
@@ -1102,7 +1097,7 @@ function TeamConfigSection({ onChanged }: { onChanged: () => void }) {
                   ) : (
                     <Save className="h-3.5 w-3.5" />
                   )}
-                  Save Team Settings
+                  Save team settings
                 </Button>
               </div>
             </>
@@ -1250,88 +1245,24 @@ function SignaturesPage() {
       {/* Page Header */}
       <PageHeader
         category="Brand & Identity"
-        title="Email Signatures"
-        description="Manage branded Gmail signatures, verified accolades, and automated Google Workspace API deployment."
-        badge={
-          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 inline-flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Google Workspace Active
-          </span>
-        }
+        title="Email signatures"
+        description="Everyone's Gmail signature, kept in one style. Fill in what's missing, then send them to Gmail."
         actions={
           <Button
             size="sm"
             disabled={pushingAll || rosterLoading || roster.length === 0}
             onClick={handlePushAll}
-            className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs gap-1.5 shadow-sm"
+            className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs gap-1.5"
           >
             {pushingAll ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Mail className="h-3.5 w-3.5" />
             )}
-            Push All to Gmail API
+            Update everyone in Gmail
           </Button>
         }
       />
-
-      {/* Metric Cards */}
-      {!rosterLoading && total > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div className="rounded-xl border border-border/70 bg-card p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold">Total Agents</p>
-              <p className="text-2xl font-bold text-foreground mt-0.5">{total}</p>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-muted text-muted-foreground flex items-center justify-center">
-              <Users className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">Ready to Deploy</p>
-              <p className="text-2xl font-bold text-emerald-400 mt-0.5">{complete}</p>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-              <CheckCircle className="h-5 w-5" />
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-4 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">Needs Attention</p>
-              <p className="text-2xl font-bold text-amber-400 mt-0.5">{needAttention}</p>
-            </div>
-            <div className="h-10 w-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
-              <AlertTriangle className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Gmail Integration Callout */}
-      <div className="p-4 rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-start gap-3">
-          <ShieldCheck className="h-4 w-4 text-[var(--accent)] mt-0.5 shrink-0" />
-          <div className="text-foreground leading-relaxed">
-            <span className="font-semibold text-[var(--accent)]">Google Workspace Service Account:</span> Signatures are deployed using the Netlify environment variable{" "}
-            <code className="bg-surface-2 border border-border/70 px-1.5 py-0.5 rounded font-mono text-[11px] text-[var(--accent)]">
-              GOOGLE_SA_KEY_JSON
-            </code>.
-          </div>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-xs h-7 self-start sm:self-auto shrink-0 border-border"
-          onClick={() => {
-            navigator.clipboard.writeText("GOOGLE_SA_KEY_JSON");
-            toast.success("Copied GOOGLE_SA_KEY_JSON to clipboard");
-          }}
-        >
-          <Copy className="h-3 w-3 mr-1" /> Copy Key Name
-        </Button>
-      </div>
 
       {/* Team Settings Accordion */}
       <TeamConfigSection
@@ -1339,19 +1270,9 @@ function SignaturesPage() {
       />
 
       {/* Agent Roster Card */}
-      <div className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-sm">
-        <div className="p-4 sm:p-5 border-b border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-muted/10">
-          <div className="flex items-center gap-3">
-            <div className="h-8 w-8 rounded-lg bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center">
-              <Users className="h-4 w-4" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-sm text-foreground">Agent Signature Roster</h2>
-              <p className="text-[11px] text-muted-foreground">
-                {rosterLoading ? "Loading roster…" : `${filteredRoster.length} of ${total} agents displayed`}
-              </p>
-            </div>
-          </div>
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <h2 className="text-base font-semibold">Agents</h2>
 
           {/* Search & Filter Toolbar */}
           <div className="flex flex-wrap items-center gap-2">
@@ -1360,50 +1281,31 @@ function SignaturesPage() {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search agent name or email…"
-                className="pl-8 text-xs h-8 bg-surface-2 border-border/70"
+                placeholder="Name or email"
+                className="pl-8 text-xs h-8"
               />
             </div>
-            <div className="flex rounded-lg border border-border/70 p-0.5 bg-surface-2 text-xs">
-              <button
-                onClick={() => setFilterTab("all")}
-                className={cn(
-                  "px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors",
-                  filterTab === "all" ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                All ({total})
-              </button>
-              <button
-                onClick={() => setFilterTab("complete")}
-                className={cn(
-                  "px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors",
-                  filterTab === "complete" ? "bg-card text-emerald-400 shadow-xs" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Complete ({complete})
-              </button>
-              <button
-                onClick={() => setFilterTab("attention")}
-                className={cn(
-                  "px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors",
-                  filterTab === "attention" ? "bg-card text-amber-400 shadow-xs" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Attention ({needAttention})
-              </button>
-            </div>
+            <SegmentedControl
+              label="Signature status"
+              value={filterTab}
+              onChange={setFilterTab}
+              options={[
+                { value: "all", label: "All", count: total },
+                { value: "attention", label: "Missing details", count: needAttention },
+                { value: "complete", label: "Ready", count: complete },
+              ]}
+            />
           </div>
         </div>
 
         {rosterLoading ? (
           <div className="p-12 text-center text-muted-foreground text-xs flex items-center justify-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--accent)]" /> Loading agent roster…
+            <Loader2 className="h-4 w-4 animate-spin text-accent" /> Loading agent roster…
           </div>
         ) : rosterError ? (
           <div className="p-8 text-center text-xs">
-            <div className="text-rose-400 font-semibold mb-1">Failed to load agent roster</div>
-            <div className="text-muted-foreground text-[11px] font-mono">
+            <div className="text-danger font-semibold mb-1">Failed to load agent roster</div>
+            <div className="text-muted-foreground text-xs tabular-nums">
               {(rosterError as any)?.message ?? String(rosterError)}
             </div>
           </div>
@@ -1412,7 +1314,7 @@ function SignaturesPage() {
             No agents found matching your current search or filter.
           </div>
         ) : (
-          <div className="divide-y divide-border/60">
+          <div className="divide-y divide-border">
             {filteredRoster.map((agent) => {
               const fullName = agent.name || agent.email || "Unknown Agent";
               const lastPushed = agent.sig?.last_pushed_at;
@@ -1421,27 +1323,27 @@ function SignaturesPage() {
               return (
                 <div
                   key={agent.id}
-                  className="p-4 flex flex-wrap items-center gap-3.5 hover:bg-muted/20 transition-colors"
+                  className="p-4 flex flex-wrap items-center gap-3.5 hover:bg-muted transition-colors"
                 >
                   {/* Avatar */}
-                  <div className="h-9 w-9 rounded-full bg-[var(--accent)]/10 border border-[var(--accent)]/20 text-[var(--accent)] flex items-center justify-center text-xs font-bold shrink-0">
+                  <div className="h-9 w-9 rounded-full bg-surface-2 text-muted-foreground flex items-center justify-center text-xs font-semibold shrink-0">
                     {(agent.name?.[0] ?? agent.email?.[0] ?? "?").toUpperCase()}
                   </div>
 
                   {/* Name + email */}
                   <div className="flex-1 min-w-[170px]">
                     <div className="font-semibold text-xs text-foreground">{fullName}</div>
-                    <div className="text-[11px] text-muted-foreground">{agent.email}</div>
+                    <div className="text-xs text-muted-foreground">{agent.email}</div>
                   </div>
 
                   {/* Gmail target */}
                   <div className="min-w-[170px] hidden md:block">
-                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                      Gmail Target
+                    <div className="text-xs text-muted-foreground font-semibold">
+                      Gmail target
                     </div>
-                    <div className="text-xs mt-0.5 font-mono text-foreground/80 truncate max-w-[170px]">
+                    <div className="text-xs mt-0.5 tabular-nums text-foreground truncate max-w-[170px]">
                       {agent.sig?.gmail_email ?? (
-                        <span className="text-muted-foreground/60 italic text-[11px]">not configured</span>
+                        <span className="text-muted-foreground text-xs">not configured</span>
                       )}
                     </div>
                   </div>
@@ -1449,26 +1351,26 @@ function SignaturesPage() {
                   {/* Phone quick-view */}
                   <div className="min-w-[120px] hidden lg:flex items-center gap-1.5">
                     <Phone className="h-3 w-3 text-muted-foreground shrink-0" />
-                    <span className="text-xs text-foreground/80">
+                    <span className="text-xs text-foreground">
                       {agent.sig?.mobile_phone ?? (
-                        <span className="text-muted-foreground/60 italic text-[11px]">—</span>
+                        <span className="text-muted-foreground text-xs">—</span>
                       )}
                     </span>
                   </div>
 
                   {/* Last push */}
                   <div className="min-w-[120px] hidden lg:block">
-                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
-                      Last Deployed
+                    <div className="text-xs text-muted-foreground font-semibold">
+                      Last deployed
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
                       {pushStatus === "success" && (
-                        <CheckCircle className="h-3 w-3 text-emerald-400 shrink-0" />
+                        <CheckCircle className="h-3 w-3 text-success shrink-0" />
                       )}
                       {pushStatus === "error" && (
-                        <AlertTriangle className="h-3 w-3 text-rose-400 shrink-0" />
+                        <AlertTriangle className="h-3 w-3 text-danger shrink-0" />
                       )}
-                      <span className="text-[11px] text-foreground/70">
+                      <span className="text-xs text-muted-foreground">
                         {lastPushed
                           ? new Date(lastPushed).toLocaleDateString("en-US", {
                             month: "short",
@@ -1493,8 +1395,8 @@ function SignaturesPage() {
                       className="h-8 text-xs gap-1.5 border-border"
                       onClick={() => handleEditAgent(agent)}
                     >
-                      <Eye className="h-3 w-3 text-[var(--accent)]" />
-                      Configure & Preview
+                      <Eye className="h-3 w-3 text-muted-foreground" />
+                      Configure & preview
                     </Button>
                   </div>
                 </div>

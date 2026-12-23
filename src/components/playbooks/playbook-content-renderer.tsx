@@ -1,5 +1,5 @@
 import React from "react";
-import { Film, ExternalLink, Play } from "lucide-react";
+import { Film, ExternalLink } from "lucide-react";
 
 interface PlaybookContentRendererProps {
   content: string;
@@ -37,15 +37,15 @@ function parseInline(text: string): React.ReactNode[] {
     }
 
     if (firstMatch.type === "bold") {
-      parts.push(<strong key={keyIdx++} className="font-bold text-foreground">{firstMatch.content}</strong>);
+      parts.push(<strong key={keyIdx++} className="font-semibold text-foreground">{firstMatch.content}</strong>);
     } else if (firstMatch.type === "code") {
       parts.push(
-        <code key={keyIdx++} className="bg-surface-2 border border-border/80 px-1.5 py-0.5 rounded text-xs font-mono text-gold font-semibold shadow-xs">
+        <code key={keyIdx++} className="bg-surface-2 border border-border px-1.5 py-0.5 rounded text-xs font-mono text-accent font-semibold">
           {firstMatch.content}
         </code>
       );
     } else if (firstMatch.type === "italic") {
-      parts.push(<em key={keyIdx++} className="italic text-foreground/85">{firstMatch.content}</em>);
+      parts.push(<em key={keyIdx++} className="text-foreground">{firstMatch.content}</em>);
     } else if (firstMatch.type === "link") {
       parts.push(
         <a
@@ -53,7 +53,7 @@ function parseInline(text: string): React.ReactNode[] {
           href={firstMatch.href}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-accent underline font-semibold hover:text-accent/80 transition-colors inline-flex items-center gap-0.5"
+          className="text-accent underline font-semibold hover:text-accent transition-colors inline-flex items-center gap-0.5"
         >
           <span>{firstMatch.label}</span>
           <ExternalLink className="h-3 w-3 inline" />
@@ -159,14 +159,14 @@ export function extractHeadings(markdown: string): HeadingItem[] {
 
 export function PlaybookContentRenderer({ content }: PlaybookContentRendererProps) {
   if (!content || !content.trim()) {
-    return <p className="text-sm text-muted-foreground italic">No content written yet.</p>;
+    return <p className="text-sm text-muted-foreground">No content written yet.</p>;
   }
 
   const blocks = content.split(/\n\n+/);
   const headingSlugCounts = new Map<string, number>();
 
   return (
-    <div className="space-y-4 text-foreground/90 leading-relaxed text-sm">
+    <div className="space-y-4 text-foreground leading-relaxed text-sm">
       {blocks.map((rawBlock, idx) => {
         const block = rawBlock.trim();
         if (!block) return null;
@@ -180,18 +180,18 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
           const videoInfo = getVideoEmbed(testVideoUrl);
           if (videoInfo) {
             return (
-              <div key={idx} className="my-5 rounded-2xl overflow-hidden border border-border/80 bg-surface-2 shadow-lg">
-                <div className="px-4 py-2.5 bg-surface-1 border-b border-border/60 flex items-center justify-between text-xs text-muted-foreground">
+              <div key={idx} className="my-5 rounded-lg overflow-hidden bg-surface-2">
+                <div className="px-4 py-2.5 bg-surface-1 border-b border-border flex items-center justify-between text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground flex items-center gap-1.5 capitalize">
-                    <Film className="h-3.5 w-3.5 text-accent" /> {videoInfo.type} Video Embed
+                    <Film className="h-3.5 w-3.5 text-muted-foreground" /> {videoInfo.type} Video embed
                   </span>
                   <a
                     href={testVideoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hover:text-foreground text-[11px] inline-flex items-center gap-1"
+                    className="hover:text-foreground text-xs inline-flex items-center gap-1"
                   >
-                    Open Source <ExternalLink className="h-3 w-3" />
+                    Open source <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
                 <div className="relative aspect-video w-full bg-black/40">
@@ -207,7 +207,7 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
                   ) : (
                     <iframe
                       src={videoInfo.embedUrl}
-                      title="Playbook Video Embed"
+                      title="Playbook video embed"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       allowFullScreen
                       className="w-full h-full border-0"
@@ -226,10 +226,10 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
           const src = imageMatch[2];
           return (
             <figure key={idx} className="my-4 space-y-1.5 text-center">
-              <div className="rounded-2xl overflow-hidden border border-border/80 bg-surface-2 shadow-md inline-block max-w-full">
+              <div className="rounded-lg overflow-hidden bg-surface-2 inline-block max-w-full">
                 <img src={src} alt={alt} className="max-h-[500px] w-auto object-contain mx-auto" />
               </div>
-              {alt ? <figcaption className="text-xs text-muted-foreground italic">{alt}</figcaption> : null}
+              {alt ? <figcaption className="text-xs text-muted-foreground">{alt}</figcaption> : null}
             </figure>
           );
         }
@@ -240,7 +240,7 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
           return (
             <blockquote
               key={idx}
-              className="border-l-4 border-gold bg-gold/5 rounded-r-xl p-4 my-3 text-sm text-foreground/90 italic shadow-xs"
+              className="border-l-4 border-accent bg-accent-subtle rounded-r-lg p-4 my-3 text-sm text-foreground"
             >
               {quoteLines.map((line, qIdx) => (
                 <p key={qIdx} className={qIdx > 0 ? "mt-1.5" : ""}>
@@ -267,12 +267,12 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
             const HeadingTag = `h${level}` as any;
             const classNames =
               level === 1
-                ? "scroll-mt-24 text-2xl font-extrabold tracking-tight mt-7 mb-3 text-foreground border-b border-border/60 pb-2"
+                ? "scroll-mt-24 text-2xl font-semibold mt-7 mb-3 text-foreground pb-2"
                 : level === 2
-                ? "scroll-mt-24 text-lg font-bold tracking-tight mt-6 mb-2.5 text-foreground/90 border-b border-border/40 pb-1"
+                ? "scroll-mt-24 text-lg font-semibold mt-6 mb-2.5 text-foreground pb-1"
                 : level === 3
-                ? "scroll-mt-24 text-base font-bold tracking-tight mt-4 mb-2 text-gold"
-                : "scroll-mt-24 text-sm font-semibold mt-3 mb-1 text-foreground/80";
+                ? "scroll-mt-24 text-base font-semibold mt-4 mb-2 text-accent"
+                : "scroll-mt-24 text-sm font-semibold mt-3 mb-1 text-foreground";
 
             return (
               <HeadingTag key={idx} id={headingId} className={classNames}>
@@ -289,7 +289,7 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
           return (
             <pre
               key={idx}
-              className="bg-surface-2 p-4 rounded-xl overflow-x-auto my-3 border border-border/80 text-xs font-mono text-foreground/95 shadow-inner"
+              className="bg-surface-2 p-4 rounded-lg overflow-x-auto my-3 text-xs font-mono text-foreground"
             >
               <code>{code}</code>
             </pre>
@@ -311,23 +311,23 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
             const bodyRows = rows.slice(2);
 
             return (
-              <div key={idx} className="my-4 border border-border/70 rounded-xl bg-surface-1 overflow-hidden shadow-xs">
+              <div key={idx} className="my-4 border border-border rounded-lg bg-surface-1 overflow-hidden">
                 <div className="overflow-x-auto w-full">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-border bg-surface-2/80">
+                      <tr className="border-b border-border bg-surface-2">
                         {headerRow.map((cell, cIdx) => (
-                          <th key={cIdx} className="p-3 font-bold text-muted-foreground uppercase tracking-wider">
+                          <th key={cIdx} className="p-3 font-semibold text-muted-foreground">
                             {parseInline(cell)}
                           </th>
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-border/40">
+                    <tbody className="divide-y divide-border">
                       {bodyRows.map((row, rIdx) => (
-                        <tr key={rIdx} className="hover:bg-surface-2/40 transition-colors">
+                        <tr key={rIdx} className="hover:bg-surface-2 transition-colors">
                           {row.map((cell, cIdx) => (
-                            <td key={cIdx} className="p-3 text-foreground/90 font-medium">
+                            <td key={cIdx} className="p-3 text-foreground font-medium">
                               {parseInline(cell)}
                             </td>
                           ))}
@@ -343,7 +343,7 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
 
         // 7. Horizontal rule: ---
         if (/^([-*_]){3,}$/.test(block)) {
-          return <hr key={idx} className="my-5 border-border/70" />;
+          return <hr key={idx} className="my-5 border-border" />;
         }
 
         // 8. Lists: ordered (1. item) vs unordered (- / * / • item), preserving nesting, numbering, & mixed sub-bullets
@@ -354,8 +354,8 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
         if (isOrderedList || isUnorderedList) {
           const ListTag = isOrderedList ? "ol" : "ul";
           const listClass = isOrderedList
-            ? "list-decimal pl-5 my-2.5 space-y-1.5 text-foreground/90"
-            : "list-disc pl-5 my-2.5 space-y-1.5 text-foreground/90";
+            ? "list-decimal pl-5 my-2.5 space-y-1.5 text-foreground"
+            : "list-disc pl-5 my-2.5 space-y-1.5 text-foreground";
 
           return (
             <ListTag key={idx} className={listClass}>
@@ -410,7 +410,7 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
         // 9. Default Paragraph (preserve single line breaks cleanly)
         const paraLines = block.split("\n");
         return (
-          <p key={idx} className="my-2.5 text-foreground/90 leading-relaxed">
+          <p key={idx} className="my-2.5 text-foreground leading-relaxed">
             {paraLines.map((line, lIdx) => (
               <React.Fragment key={lIdx}>
                 {lIdx > 0 && <br />}

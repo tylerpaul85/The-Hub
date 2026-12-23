@@ -154,7 +154,7 @@ export function ChatThread({ parentId, kind, allowAttachments = false }: Props) 
           (u) => "@" + handleOf(u) === p || "@" + u.email === p,
         );
         return matched ? (
-          <span key={i} className="text-gold font-medium">
+          <span key={i} className="text-accent font-medium">
             {p}
           </span>
         ) : (
@@ -171,7 +171,7 @@ export function ChatThread({ parentId, kind, allowAttachments = false }: Props) 
   );
 
   return (
-    <section className="pt-4 border-t border-border">
+    <section className="pt-4">
       <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
         <MessageSquare className="h-4 w-4" /> Chat
       </h3>
@@ -183,17 +183,17 @@ export function ChatThread({ parentId, kind, allowAttachments = false }: Props) 
         )}
         {(messages as any[]).map((m) => (
           <div key={m.id} className="flex gap-2.5">
-            <div className="h-7 w-7 rounded-full bg-gold/20 text-gold text-xs flex items-center justify-center font-semibold flex-shrink-0">
+            <div className="h-7 w-7 rounded-full bg-surface-2 text-muted-foreground text-xs flex items-center justify-center font-semibold flex-shrink-0">
               {initialOf(m.user_id)}
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 text-[11px] mb-0.5">
+              <div className="flex items-center gap-2 text-xs mb-0.5">
                 <span className="font-medium text-foreground">{nameOf(m.user_id)}</span>
                 <span className="text-muted-foreground">
                   {formatDistanceToNow(new Date(m.created_at), { addSuffix: true })}
                 </span>
                 {m.updated_at && (
-                  <span className="text-muted-foreground italic text-[9px]">
+                  <span className="text-muted-foreground text-xs">
                     (edited)
                   </span>
                 )}
@@ -203,7 +203,7 @@ export function ChatThread({ parentId, kind, allowAttachments = false }: Props) 
                       setEditingId(m.id);
                       setEditBody(m.body);
                     }}
-                    className="ml-auto text-[10px] text-muted-foreground hover:text-foreground underline decoration-transparent hover:decoration-current transition-colors"
+                    className="ml-auto text-xs text-muted-foreground hover:text-foreground underline decoration-transparent hover:decoration-current transition-colors"
                   >
                     Edit
                   </button>
@@ -325,7 +325,7 @@ export function ChatThread({ parentId, kind, allowAttachments = false }: Props) 
         <Button
           onClick={() => post.mutate()}
           disabled={(!body.trim() && pendingImages.length === 0) || post.isPending}
-          className="bg-gold text-gold-foreground hover:bg-gold/90"
+          className="bg-primary text-gold-foreground hover:bg-primary-hover"
         >
           Send
         </Button>

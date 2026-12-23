@@ -21,9 +21,9 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/audit-log")({
   component: AuditLogPage,
-  head: () => ({ meta: [{ title: "Audit Log — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Audit log — MSREG Hub" }] }),
   errorComponent: ({ error }) => (
-    <div className="p-6 text-sm text-destructive">{(error as Error).message}</div>
+    <div className="p-6 text-sm text-danger">{(error as Error).message}</div>
   ),
   notFoundComponent: () => <div className="p-6 text-sm">Not found.</div>,
 });
@@ -120,9 +120,9 @@ function AuditLogPage() {
   return (
     <div className="p-6 max-w-[1200px] mx-auto space-y-4">
       <header className="flex items-center gap-2">
-        <ShieldCheck className="h-5 w-5 text-gold" />
+        <ShieldCheck className="h-5 w-5 text-muted-foreground" />
         <div>
-          <h1 className="text-2xl font-semibold">Audit Log</h1>
+          <h1 className="text-2xl font-semibold">Audit log</h1>
           <p className="text-sm text-muted-foreground">
             Append-only record of sensitive events. Admin only.
           </p>
@@ -154,9 +154,9 @@ function AuditLogPage() {
         </Button>
       </div>
 
-      <div className="border border-border rounded-lg overflow-hidden">
+      <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-xs uppercase text-muted-foreground">
+          <thead className="bg-muted text-xs text-muted-foreground">
             <tr>
               <th className="text-left px-3 py-2">When</th>
               <th className="text-left px-3 py-2">Event</th>
@@ -187,7 +187,7 @@ function AuditLogPage() {
                   {format(new Date(r.created_at), "MMM d, p")}
                 </td>
                 <td className="px-3 py-2">
-                  <Badge variant="outline" className="font-mono text-[11px]">
+                  <Badge variant="outline" className="tabular-nums text-xs">
                     {r.event_type}
                   </Badge>
                 </td>
@@ -195,7 +195,7 @@ function AuditLogPage() {
                 <td className="px-3 py-2">
                   {r.target_user_id ? name(r.target_user_id) : (r.target_id ?? "—")}
                 </td>
-                <td className="px-3 py-2 text-muted-foreground font-mono text-xs">
+                <td className="px-3 py-2 text-muted-foreground tabular-nums text-xs">
                   {r.ip_address ?? "—"}
                 </td>
                 <td

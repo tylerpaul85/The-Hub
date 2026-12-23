@@ -1,12 +1,21 @@
-import { Moon, Sun, Laptop } from "lucide-react";
+import { Laptop, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
+import { IconSwap } from "@/components/copy-button";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+const OPTIONS = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "Match device", icon: Laptop },
+] as const;
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -17,38 +26,22 @@ export function ThemeToggle({ className }: { className?: string }) {
         <Button
           variant="ghost"
           size="icon"
-          className={`h-9 w-9 text-text-secondary hover:text-text-primary hover:bg-surface-2 transition-colors ${className ?? ""}`}
-          aria-label="Toggle theme"
+          data-theme-trigger
+          className={cn("text-text-secondary", className)}
+          aria-label="Change theme"
         >
-          {resolvedTheme === "dark" ? (
-            <Moon className="h-4 w-4" />
-          ) : (
-            <Sun className="h-4 w-4" />
-          )}
+          <IconSwap active={resolvedTheme === "dark"} from={<Sun />} to={<Moon />} />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-32 bg-surface-1 border-border text-text-primary">
-        <DropdownMenuItem
-          onClick={() => setTheme("dark")}
-          className={`gap-2 cursor-pointer text-xs ${theme === "dark" ? "text-accent font-semibold" : "text-text-secondary"}`}
-        >
-          <Moon className="h-3.5 w-3.5" />
-          Dark
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme("light")}
-          className={`gap-2 cursor-pointer text-xs ${theme === "light" ? "text-accent font-semibold" : "text-text-secondary"}`}
-        >
-          <Sun className="h-3.5 w-3.5" />
-          Light
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() => setTheme("system")}
-          className={`gap-2 cursor-pointer text-xs ${theme === "system" ? "text-accent font-semibold" : "text-text-secondary"}`}
-        >
-          <Laptop className="h-3.5 w-3.5" />
-          System
-        </DropdownMenuItem>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as typeof theme)}>
+          {OPTIONS.map(({ value, label, icon: Icon }) => (
+            <DropdownMenuRadioItem key={value} value={value} className="gap-2 cursor-pointer">
+              <Icon className="h-4 w-4 text-muted-foreground" />
+              {label}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

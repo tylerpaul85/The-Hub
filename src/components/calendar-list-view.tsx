@@ -1,3 +1,4 @@
+import { formatDay, todayKey } from "@/lib/dates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -70,14 +71,12 @@ import {
   STATUS_LABEL,
   PRIORITY_BORDER,
   PRIORITY_LABEL,
-  BRANDS,
   BRAND_STYLES,
   findRecommendedOpenDay,
   isRepostContentItem,
   type Brand,
   type ContentItem,
   type Status,
-  type Priority,
 } from "@/lib/content";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -386,7 +385,7 @@ export function CalendarListView({
   return (
     <div className="space-y-4">
       {/* Month tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-1 border-b border-border">
+      <div className="flex gap-1 overflow-x-auto pb-1">
         {months.map((m) => {
           const key = format(m, "yyyy-MM");
           const isActive = isSameDay(m, activeMonth);
@@ -401,17 +400,17 @@ export function CalendarListView({
               className={cn(
                 "shrink-0 px-3 py-2 text-xs font-medium rounded-t-md border-b-2 transition-colors flex items-center gap-2",
                 isActive
-                  ? "border-gold text-gold bg-gold/5"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/40",
+                  ? "border-accent text-accent bg-accent-subtle"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted",
               )}
             >
               {format(m, "MMM yyyy")}
               <span
                 className={cn(
-                  "text-[10px] px-1.5 py-px rounded-full border",
+                  "text-xs px-1.5 py-px rounded-md border",
                   count === 0
                     ? "border-border text-muted-foreground"
-                    : "border-gold/40 bg-gold/10 text-gold",
+                    : "border-border bg-surface-2 text-text-secondary",
                 )}
               >
                 {count}
@@ -463,8 +462,8 @@ export function CalendarListView({
           className={cn(
             "ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border transition-colors",
             hidePast
-              ? "border-gold/50 bg-gold/10 text-gold"
-              : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40",
+              ? "border-border bg-surface-2 text-text-secondary"
+              : "border-border text-muted-foreground hover:text-foreground hover:bg-muted",
           )}
           title={hidePast ? "Showing today and future days" : "Showing all days in this month"}
         >
@@ -474,8 +473,8 @@ export function CalendarListView({
 
       {/* Bulk action bar */}
       {selected.size > 0 && (
-        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-gold/10 border border-gold/40 rounded-md px-3 py-2">
-          <span className="text-sm font-medium text-gold">{selected.size} selected</span>
+        <div className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-accent-subtle rounded-md px-3 py-2">
+          <span className="text-sm font-medium text-accent">{selected.size} selected</span>
           <div className="ml-auto flex flex-wrap gap-2">
             <Select onValueChange={(v) => bulkUpdate.mutate({ status: v })}>
               <SelectTrigger className="h-8 w-[160px] text-xs">
@@ -538,8 +537,8 @@ export function CalendarListView({
                 <button
                   onClick={() => toggleCollapse(key)}
                   className={cn(
-                    "w-full flex items-center gap-2 px-3 py-2 text-left bg-card hover:bg-muted/30 transition-colors",
-                    dayIsToday && "bg-gold/5",
+                    "w-full flex items-center gap-2 px-3 py-2 text-left bg-card hover:bg-muted transition-colors",
+                    dayIsToday && "bg-accent-subtle",
                   )}
                 >
                   {isCollapsed ? (
@@ -550,7 +549,7 @@ export function CalendarListView({
                   <span
                     className={cn(
                       "font-semibold text-sm",
-                      dayIsToday ? "text-gold" : "text-foreground",
+                      dayIsToday ? "text-accent" : "text-foreground",
                     )}
                   >
                     {format(day, "EEEE MMMM do yyyy")}
@@ -561,9 +560,9 @@ export function CalendarListView({
                 </button>
 
                 {!isCollapsed && (
-                  <div className="bg-background/40">
+                  <div className="bg-background">
                     {dayItems.length > 0 && (
-                      <div className="hidden md:grid grid-cols-[32px_1fr_28px_36px_minmax(120px,1fr)_140px_80px_60px_100px_60px] items-center text-[11px] uppercase tracking-wide text-muted-foreground border-b border-border px-2 py-1.5 gap-2">
+                      <div className="hidden md:grid grid-cols-[32px_1fr_28px_36px_minmax(120px,1fr)_140px_80px_60px_100px_60px] items-center text-xs text-muted-foreground border-b border-border px-2 py-1.5 gap-2">
                         <div></div>
                         <div>Task</div>
                         <div></div>
@@ -581,7 +580,7 @@ export function CalendarListView({
                       const sel = selected.has(it.id);
                       const targetMissed =
                         it.target_publish_date &&
-                        new Date(it.target_publish_date) < today &&
+                        it.target_publish_date.slice(0, 10) < todayKey() &&
                         it.status !== "published";
                       return (
                         <DraggableRow
@@ -597,27 +596,27 @@ export function CalendarListView({
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span
                               className={cn(
-                                "text-[9px] font-semibold px-1.5 py-0.5 rounded border shrink-0",
+                                "text-xs font-semibold px-1.5 py-0.5 rounded border shrink-0",
                                 BRAND_STYLES[(it.brand ?? "PP") as Brand],
                               )}
                             >
                               {it.brand ?? "PP"}
                             </span>
                             {it.post_type === "video" && (
-                              <span className="text-[10px] font-bold text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/30 shrink-0">
+                              <span className="text-xs font-semibold text-danger bg-danger-subtle px-1.5 py-0.5 rounded shrink-0">
                                 🎥 VIDEO
                               </span>
                             )}
                             <button
                               onClick={() => detail.open(it.id)}
-                              className="text-left text-sm font-medium truncate hover:text-gold transition-colors min-w-0"
+                              className="text-left text-sm font-medium truncate hover:text-accent transition-colors min-w-0"
                             >
                               {it.title}
                             </button>
                           </div>
                           <button
                             onClick={() => detail.open(it.id)}
-                            className="text-muted-foreground hover:text-gold transition-colors"
+                            className="text-muted-foreground hover:text-accent transition-colors"
                             title="Open comments"
                           >
                             <MessageSquare className="h-4 w-4" />
@@ -631,9 +630,9 @@ export function CalendarListView({
                               })
                             }
                           >
-                            <SelectTrigger className="h-7 w-9 p-0 border-none bg-transparent hover:bg-muted/40 [&>svg]:hidden">
+                            <SelectTrigger className="h-7 w-9 p-0 border-none bg-transparent hover:bg-muted [&>svg]:hidden">
                               <div
-                                className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-[10px] font-semibold"
+                                className="h-7 w-7 rounded-full bg-muted flex items-center justify-center text-xs font-semibold"
                                 title={profileLabel(owner)}
                               >
                                 {owner ? (
@@ -657,7 +656,7 @@ export function CalendarListView({
                               <span
                                 key={p}
                                 className={cn(
-                                  "text-[9px] px-1.5 py-0.5 rounded border truncate",
+                                  "text-xs px-1.5 py-0.5 rounded border truncate",
                                   PLATFORM_CHIP[p] ?? "border-border text-muted-foreground",
                                 )}
                               >
@@ -665,7 +664,7 @@ export function CalendarListView({
                               </span>
                             ))}
                             {(it.platforms || []).length > 3 && (
-                              <span className="text-[9px] font-bold text-muted-foreground bg-muted/50 px-1 py-0.5 rounded border border-border/30">
+                              <span className="text-xs font-semibold text-muted-foreground bg-muted px-1 py-0.5 rounded border border-border">
                                 +{(it.platforms || []).length - 3}
                               </span>
                             )}
@@ -673,14 +672,14 @@ export function CalendarListView({
                           <div className="flex items-center gap-1.5 shrink-0">
                             {(it as any).meta_is_scheduled ? (
                               <span
-                                className="inline-flex items-center gap-1 text-[9px] font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-1.5 py-0.5 rounded"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-info bg-info-subtle px-1.5 py-0.5 rounded"
                                 title={`Scheduled on Facebook for ${format(new Date((it as any).meta_scheduled_publish_time || it.scheduled_at), "PPp")}`}
                               >
                                 <Clock className="w-2.5 h-2.5" /> Meta
                               </span>
                             ) : it.published_post_id ? (
                               <span
-                                className="inline-flex items-center gap-1 text-[9px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-success bg-success-subtle px-1.5 py-0.5 rounded"
                                 title="Live on Facebook"
                               >
                                 <Check className="w-2.5 h-2.5" /> Meta
@@ -694,7 +693,7 @@ export function CalendarListView({
                             >
                               <SelectTrigger
                                 className={cn(
-                                  "h-7 text-[10px] border px-2 py-0 [&>svg]:h-3 [&>svg]:w-3",
+                                  "h-7 text-xs border px-2 py-0 [&>svg]:h-3 [&>svg]:w-3",
                                   STATUS_CLASS[it.status as Status],
                                 )}
                               >
@@ -711,7 +710,7 @@ export function CalendarListView({
                             {it.agent_notified_at && (
                               <span
                                 title={`Listing agent emailed on ${format(new Date(it.agent_notified_at), "MMM d, h:mm a")}`}
-                                className="inline-flex items-center text-emerald-400 shrink-0"
+                                className="inline-flex items-center text-success shrink-0"
                               >
                                 <MailCheck className="h-3.5 w-3.5" />
                               </span>
@@ -731,7 +730,7 @@ export function CalendarListView({
                                 "inline-block h-2 w-2 rounded-full mr-1",
                                 it.priority === "urgent" && "bg-[oklch(0.62_0.22_25)]",
                                 it.priority === "high" && "bg-[oklch(0.72_0.18_55)]",
-                                it.priority === "normal" && "bg-gold",
+                                it.priority === "normal" && "bg-primary",
                                 it.priority === "low" && "bg-muted-foreground/60",
                               )}
                             />
@@ -741,13 +740,13 @@ export function CalendarListView({
                             className={cn(
                               "text-xs flex items-center gap-1",
                               targetMissed
-                                ? "text-destructive font-medium"
+                                ? "text-danger font-medium"
                                 : "text-muted-foreground",
                             )}
                           >
                             {targetMissed && <AlertTriangle className="h-3 w-3" />}
                             {it.target_publish_date && !isNaN(new Date(it.target_publish_date).getTime())
-                              ? format(new Date(it.target_publish_date), "MMM d")
+                              ? formatDay(it.target_publish_date)
                               : "—"}
                           </span>
                           <div className="flex items-center justify-end gap-1.5 shrink-0">
@@ -763,15 +762,15 @@ export function CalendarListView({
                                     <Button
                                       size="sm"
                                       variant="outline"
-                                      className="h-7 px-2 text-[10px] font-bold text-gold border-gold/40 hover:bg-gold/10"
+                                      className="h-7 px-2 text-xs font-semibold hover:bg-surface-2"
                                       title="Reschedule / Move item"
                                     >
-                                      <CalendarIcon className="h-3 w-3 mr-1 text-gold" /> Shift
+                                      <CalendarIcon className="h-3 w-3 mr-1 text-muted-foreground" /> Shift
                                     </Button>
                                   </PopoverTrigger>
-                                  <PopoverContent className="w-72 p-3 bg-card border-border shadow-xl space-y-2.5">
+                                  <PopoverContent className="w-72 p-3 bg-card border-border space-y-2.5">
                                     <div className="text-xs font-semibold text-foreground">
-                                      Reschedule Post
+                                      Reschedule post
                                     </div>
                                     <button
                                       type="button"
@@ -782,13 +781,13 @@ export function CalendarListView({
                                           patch: { scheduled_at: new Date(newDateTimeStr).toISOString() },
                                         });
                                       }}
-                                      className="w-full text-left text-[10px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 p-2 rounded transition-colors flex items-center gap-1.5"
+                                      className="w-full text-left text-xs font-semibold bg-warning-subtle hover:bg-warning-subtle text-warning p-2 rounded transition-colors flex items-center gap-1.5"
                                     >
-                                      <Sparkles className="h-3.5 w-3.5 text-gold shrink-0" />
+                                      <Sparkles className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                                       <span>Move to {rec.label}</span>
                                     </button>
-                                    <div className="space-y-1 pt-1 border-t border-border/50">
-                                      <span className="text-[10px] text-muted-foreground block">
+                                    <div className="space-y-1 pt-1">
+                                      <span className="text-xs text-muted-foreground block">
                                         Or pick exact target date:
                                       </span>
                                       <input
@@ -831,7 +830,7 @@ export function CalendarListView({
                       <button
                         onClick={() => openAdd(day)}
                         className={cn(
-                          "w-full flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-gold hover:bg-gold/5 transition-colors border-t border-dashed border-border/60",
+                          "w-full flex items-center gap-2 px-3 py-2 text-xs text-muted-foreground hover:text-accent hover:bg-surface-2 transition-colors border-t border-dashed border-border",
                           isEmpty && "py-3",
                         )}
                       >
@@ -868,7 +867,7 @@ export function CalendarListView({
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => bulkDelete.mutate()}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-danger text-destructive-foreground hover:bg-danger"
             >
               Delete
             </AlertDialogAction>
@@ -943,9 +942,9 @@ function DayDropSection({
       }}
       className={cn(
         "rounded-lg border border-border overflow-hidden transition-colors",
-        dayIsToday && "border-l-[3px] border-l-gold",
+        dayIsToday && "border-l-[3px] border-l-accent",
         isEmpty && !dayIsToday && "opacity-70",
-        isOver && "border-gold ring-2 ring-gold/40 bg-gold/5 opacity-100",
+        isOver && "border-accent ring-2 ring-accent bg-accent-subtle opacity-100",
       )}
     >
       {children}
@@ -983,13 +982,13 @@ function DraggableRow({
       {...listeners}
       {...attributes}
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-2 px-2 py-2 border-b border-border/40 last:border-b-0 hover:bg-muted/20 transition-colors",
+        "flex flex-wrap items-center gap-x-3 gap-y-2 px-2 py-2 border-b border-border last:border-b-0 hover:bg-muted transition-colors",
         "md:grid md:grid-cols-[32px_1fr_28px_36px_minmax(120px,1fr)_140px_80px_60px_100px_60px] md:gap-2 md:flex-nowrap",
         "[&>*]:min-w-0",
         priorityClass,
-        sel && "bg-primary/10",
+        sel && "bg-accent-subtle",
         draggable && "cursor-grab active:cursor-grabbing",
-        isDragging && "opacity-50 shadow-lg ring-1 ring-gold/40",
+        isDragging && "bg-surface-1 shadow-overlay transition-none",
       )}
     >
       {children}

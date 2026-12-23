@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { todayKey } from "@/lib/dates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,7 +61,6 @@ import {
   type ListingCopy,
   type ListingPost,
   type ListingVideo,
-  type ListingStatus,
   type PostType,
   LISTING_STATUS_LABEL,
   LISTING_STATUS_CLASS,
@@ -85,7 +85,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/listings/$id")({
   component: ListingDetailPage,
-  head: () => ({ meta: [{ title: "Listing Detail — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Listing — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
@@ -180,7 +180,7 @@ function ListingDetailPage() {
   if (listingLoading) {
     return (
       <div className="flex items-center justify-center p-20">
-        <Loader2 className="h-6 w-6 animate-spin text-gold" />
+        <Loader2 className="h-6 w-6 animate-spin text-accent" />
       </div>
     );
   }
@@ -190,8 +190,8 @@ function ListingDetailPage() {
       <div className="p-10 text-center">
         <AlertTriangle className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
         <p className="text-muted-foreground">Listing not found.</p>
-        <Link to="/listings" className="text-gold hover:underline text-sm mt-2 inline-block">
-          ← Back to Listings
+        <Link to="/listings" className="text-accent hover:underline text-sm mt-2 inline-block">
+          ← Back to listings
         </Link>
       </div>
     );
@@ -209,13 +209,13 @@ function ListingDetailPage() {
       </div>
 
       {/* Header card */}
-      <div className="bg-surface-1 border border-border rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full min-w-0 shadow-xs">
+      <div className="bg-surface-1 border border-border rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full min-w-0">
         <div className="flex items-center gap-3 min-w-0 flex-1">
-          <div className="h-12 w-12 rounded-xl bg-accent/15 border border-accent/30 flex items-center justify-center shrink-0">
-            <Home className="h-6 w-6 text-accent" />
+          <div className="h-12 w-12 rounded-lg bg-accent-subtle flex items-center justify-center shrink-0">
+            <Home className="h-6 w-6 text-muted-foreground" />
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-xl font-serif font-bold text-text-primary truncate">{listing.address}</h1>
+            <h1 className="text-xl font-semibold text-text-primary truncate">{listing.address}</h1>
             <div className="flex items-center gap-3 mt-1 flex-wrap">
               <span
                 className={cn(
@@ -329,10 +329,10 @@ function MarkUnderContractButton({
       <Button
         variant="outline"
         size="sm"
-        className="border-amber-500/40 text-amber-400 hover:bg-amber-500/10"
+        className="border-warning-line text-warning hover:bg-warning-subtle"
         onClick={() => setConfirm(true)}
       >
-        Under Contract
+        Under contract
       </Button>
       <Dialog open={confirm} onOpenChange={setConfirm}>
         <DialogContent className="sm:max-w-[420px]">
@@ -343,11 +343,11 @@ function MarkUnderContractButton({
             <p>This will:</p>
             <ul className="space-y-1.5 pl-3">
               <li className="flex items-center gap-2">
-                <X className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                <X className="h-3.5 w-3.5 text-danger shrink-0" />
                 Cancel all future 30/60/90-day repost posts
               </li>
               <li className="flex items-center gap-2">
-                <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                <Check className="h-3.5 w-3.5 text-success shrink-0" />
                 Create a to-do task assigned to Regine to send the Under Contract graphic
                 to the agent
               </li>
@@ -358,7 +358,7 @@ function MarkUnderContractButton({
               Cancel
             </Button>
             <Button
-              className="bg-amber-500 hover:bg-amber-600 text-white"
+              className="bg-warning hover:bg-warning text-on-status"
               onClick={() => mut.mutate()}
               disabled={mut.isPending}
             >
@@ -426,15 +426,15 @@ function ListingInfoSection({
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <section className="bg-surface-1 border border-border rounded-xl overflow-hidden shadow-xs">
-      <div className="flex items-center gap-2 p-4 border-b border-border bg-surface-2/40">
-        <Home className="h-4 w-4 text-accent" />
-        <h2 className="font-semibold text-text-primary text-base">Listing Info</h2>
+    <section className="bg-surface-1 border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center gap-2 p-4 border-b border-border bg-surface-2">
+        <Home className="h-4 w-4 text-muted-foreground" />
+        <h2 className="font-semibold text-text-primary text-base">Listing info</h2>
         {canManage && !editing && (
           <Button
             variant="ghost"
             size="sm"
-            className="ml-auto gap-1.5 text-xs text-text-secondary hover:text-accent hover:bg-accent/10"
+            className="ml-auto gap-1.5 text-xs text-text-secondary hover:text-accent hover:bg-surface-2"
             onClick={() => setEditing(true)}
           >
             <Pencil className="h-3.5 w-3.5" /> Edit
@@ -455,7 +455,7 @@ function ListingInfoSection({
               size="sm"
               onClick={() => mut.mutate()}
               disabled={mut.isPending}
-              className="bg-accent hover:bg-accent-hover text-white font-semibold text-xs"
+              className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs"
             >
               {mut.isPending ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin mr-1" />
@@ -469,51 +469,51 @@ function ListingInfoSection({
       </div>
 
       {editing ? (
-        <div className="p-4 grid sm:grid-cols-2 gap-4">
+        <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2 grid gap-1.5">
             <Label>Address</Label>
-            <Input className="bg-surface-2 border-border" value={form.address} onChange={(e) => set("address", e.target.value)} />
+            <Input value={form.address} onChange={(e) => set("address", e.target.value)} />
           </div>
           <div className="grid gap-1.5">
-            <Label>Agent Name</Label>
-            <Input className="bg-surface-2 border-border" value={form.agent_name} onChange={(e) => set("agent_name", e.target.value)} />
+            <Label>Agent name</Label>
+            <Input value={form.agent_name} onChange={(e) => set("agent_name", e.target.value)} />
           </div>
           <div className="grid gap-1.5">
             <Label>MLS #</Label>
-            <Input className="bg-surface-2 border-border" value={form.mls_id} onChange={(e) => set("mls_id", e.target.value)} />
+            <Input value={form.mls_id} onChange={(e) => set("mls_id", e.target.value)} />
           </div>
           <div className="grid gap-1.5">
-            <Label>List Price</Label>
+            <Label>List price</Label>
             <Input
               type="number"
-              className="bg-surface-2 border-border"
+             
               value={form.list_price}
               onChange={(e) => set("list_price", e.target.value)}
             />
           </div>
           <div className="grid gap-1.5">
-            <Label>List Date</Label>
+            <Label>List date</Label>
             <Input
               type="date"
-              className="bg-surface-2 border-border"
+             
               value={form.list_date}
               onChange={(e) => set("list_date", e.target.value)}
             />
           </div>
           <div className="grid gap-1.5">
-            <Label>Post Date</Label>
+            <Label>Post date</Label>
             <Input
               type="date"
-              className="bg-surface-2 border-border"
+             
               value={form.post_date}
               onChange={(e) => set("post_date", e.target.value)}
             />
           </div>
           <div className="grid gap-1.5">
-            <Label>Post Time</Label>
+            <Label>Post time</Label>
             <Input
               type="time"
-              className="bg-surface-2 border-border"
+             
               value={form.post_time}
               onChange={(e) => set("post_time", e.target.value)}
             />
@@ -521,19 +521,19 @@ function ListingInfoSection({
           <div className="grid gap-1.5">
             <Label>Status</Label>
             <Select value={form.status} onValueChange={(v) => set("status", v)}>
-              <SelectTrigger className="bg-surface-2 border-border">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-surface-1 border-border">
                 <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="under_contract">Under Contract</SelectItem>
+                <SelectItem value="under_contract">Under contract</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label>Marketing Brand / Destination</Label>
+            <Label>Marketing brand / destination</Label>
             <Select value={form.brand} onValueChange={(v) => set("brand", v)}>
-              <SelectTrigger className="bg-surface-2 border-border">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="bg-surface-1 border-border">
@@ -544,11 +544,11 @@ function ListingInfoSection({
             </Select>
           </div>
           <div className="grid gap-1.5">
-            <Label>Canva Link</Label>
+            <Label>Canva link</Label>
             <div className="relative">
               <ExternalLink className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                className="pl-9 text-sm bg-surface-2 border-border"
+                className="pl-9 text-sm"
                 placeholder="https://www.canva.com/design/…"
                 value={form.canva_link}
                 onChange={(e) => set("canva_link", e.target.value)}
@@ -556,11 +556,11 @@ function ListingInfoSection({
             </div>
           </div>
           <div className="grid gap-1.5">
-            <Label>MSREG Website Link</Label>
+            <Label>MSREG website link</Label>
             <div className="relative">
               <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <Input
-                className="pl-9 text-sm bg-surface-2 border-border"
+                className="pl-9 text-sm"
                 placeholder="https://www.realtysignatures.com/properties/…"
                 value={form.website_link}
                 onChange={(e) => set("website_link", e.target.value)}
@@ -569,26 +569,26 @@ function ListingInfoSection({
           </div>
         </div>
       ) : (
-        <div className="p-4 grid sm:grid-cols-3 gap-4">
+        <div className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <InfoField label="Address" value={listing.address} className="sm:col-span-2" />
           <InfoField label="Agent" value={listing.agent_name ?? "—"} />
           <InfoField label="MLS #" value={listing.mls_id ?? "—"} mono />
-          <InfoField label="List Price" value={formatPrice(listing.list_price)} />
+          <InfoField label="List price" value={formatPrice(listing.list_price)} />
           <InfoField
-            label="List Date"
+            label="List date"
             value={format(new Date(listing.list_date + "T00:00:00"), "MMMM d, yyyy")}
           />
-          <InfoField label="Days on Market" value={`${calcDaysListed(listing.list_date)} days`} />
+          <InfoField label="Days on market" value={`${calcDaysListed(listing.list_date)} days`} />
           {listing.post_date && (
             <InfoField
-              label="Post Date/Time"
+              label="Post date/time"
               value={`${format(new Date(listing.post_date + "T00:00:00"), "MMM d, yyyy")} @ ${listing.post_time?.slice(0, 5) ?? "09:00"}`}
             />
           )}
-          <InfoField label="Marketing Brand" value={listing.brand ?? "MSREG ALL"} />
+          <InfoField label="Marketing brand" value={listing.brand ?? "MSREG ALL"} />
           {listing.canva_link && (
             <div className="space-y-0.5">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">Canva Link</p>
+              <p className="text-xs text-muted-foreground">Canva link</p>
               <a
                 href={listing.canva_link}
                 target="_blank"
@@ -602,8 +602,8 @@ function ListingInfoSection({
           )}
           {listing.website_link && (
             <div className="space-y-0.5">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider">
-                MSREG Website Link
+              <p className="text-xs text-muted-foreground">
+                MSREG website link
               </p>
               <a
                 href={listing.website_link}
@@ -635,8 +635,8 @@ function InfoField({
 }) {
   return (
     <div className={cn("space-y-0.5", className)}>
-      <p className="text-xs text-muted-foreground uppercase tracking-wider">{label}</p>
-      <p className={cn("text-sm font-medium", mono && "font-mono")}>{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className={cn("text-sm font-medium", mono && "tabular-nums")}>{value}</p>
     </div>
   );
 }
@@ -734,19 +734,19 @@ function GraphicsCopySection({
   };
 
   return (
-    <section className="bg-surface-1 border border-border rounded-xl overflow-hidden shadow-xs">
-      <div className="flex items-center gap-2 p-4 border-b border-border bg-surface-2/40">
-        <ImageIcon className="h-4 w-4 text-accent" />
-        <h2 className="font-semibold text-text-primary text-base">Graphics &amp; Copy</h2>
+    <section className="bg-surface-1 border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center gap-2 p-4 border-b border-border bg-surface-2">
+        <ImageIcon className="h-4 w-4 text-muted-foreground" />
+        <h2 className="font-semibold text-text-primary text-base">Graphics &amp; copy</h2>
       </div>
 
       <div className="p-4 space-y-5">
         {/* ── Canva Link — always visible, easy to update ── */}
-        <div className="rounded-lg border border-accent/30 bg-surface-2/60 p-3">
+        <div className="rounded-lg border border-border bg-surface-2 p-3">
           <div className="flex items-center gap-2 mb-2">
-            <ExternalLink className="h-3.5 w-3.5 text-accent" />
-            <Label className="text-accent text-xs font-semibold uppercase tracking-wide">
-              Canva Design Link
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+            <Label className="text-accent text-xs font-semibold">
+              Canva design link
             </Label>
             {canvaLink && (
               <a
@@ -761,7 +761,7 @@ function GraphicsCopySection({
           </div>
           <div className="flex gap-2">
             <Input
-              className="flex-1 h-8 text-sm bg-surface-1 border-border"
+              className="flex-1 h-8 text-sm"
               placeholder="https://www.canva.com/design/…"
               value={canvaValue}
               onChange={(e) => setCanvaValue(e.target.value)}
@@ -770,7 +770,7 @@ function GraphicsCopySection({
             {canManage && (
               <Button
                 size="sm"
-                className="h-8 bg-accent hover:bg-accent-hover text-white font-semibold shrink-0"
+                className="h-8 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold shrink-0"
                 onClick={handleSaveCanva}
                 disabled={canvaSaving}
               >
@@ -782,7 +782,7 @@ function GraphicsCopySection({
               </Button>
             )}
           </div>
-          <p className="text-[11px] text-muted-foreground mt-1.5">
+          <p className="text-xs text-muted-foreground mt-1.5">
             Auto-filled into all 30/60/90-day repost calendar entries.
           </p>
         </div>
@@ -790,7 +790,7 @@ function GraphicsCopySection({
         {/* Graphics */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-text-primary font-medium">Listing Graphics</Label>
+            <Label className="text-text-primary font-medium">Listing graphics</Label>
             {canManage && (
               <Button
                 variant="outline"
@@ -822,9 +822,9 @@ function GraphicsCopySection({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="w-full border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-accent/50 hover:bg-surface-2/40 transition-colors group cursor-pointer"
+                className="w-full border-2 border-dashed border-border rounded-lg p-8 text-center hover:border-text-muted hover:bg-surface-2 transition-colors group cursor-pointer"
               >
-                <Upload className="h-8 w-8 text-text-muted/40 mx-auto mb-2 group-hover:text-accent transition-colors" />
+                <Upload className="h-8 w-8 text-text-muted mx-auto mb-2 group-hover:text-accent transition-colors" />
                 <p className="text-sm text-text-secondary">Drop images here or click to upload</p>
                 <p className="text-xs text-text-muted mt-1">PNG, JPG, WEBP supported</p>
               </button>
@@ -838,7 +838,7 @@ function GraphicsCopySection({
               {graphics.map((g) => (
                 <div
                   key={g.id}
-                  className="group relative aspect-square rounded-lg overflow-hidden border border-border bg-surface-2"
+                  className="group relative aspect-square rounded-lg overflow-hidden bg-surface-2"
                 >
                   <img
                     src={g.image_url}
@@ -849,7 +849,7 @@ function GraphicsCopySection({
                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <button
                         onClick={() => deleteGraphic(g)}
-                        className="p-1.5 bg-rose-500/80 rounded-md text-white hover:bg-rose-500 transition-colors cursor-pointer"
+                        className="p-1.5 bg-danger rounded-md text-on-status transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -857,7 +857,7 @@ function GraphicsCopySection({
                   )}
                   {g.label && (
                     <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-2 py-1">
-                      <p className="text-[10px] text-white truncate">{g.label}</p>
+                      <p className="text-xs text-white truncate">{g.label}</p>
                     </div>
                   )}
                 </div>
@@ -869,7 +869,7 @@ function GraphicsCopySection({
         {/* Social copy */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <Label className="text-text-primary font-medium">Social Media Copy</Label>
+            <Label className="text-text-primary font-medium">Social media copy</Label>
             {canManage && (
               <Button variant="outline" size="sm" onClick={handleSaveCopy} disabled={copySaving} className="text-xs border-border bg-surface-1">
                 {copySaving ? (
@@ -877,7 +877,7 @@ function GraphicsCopySection({
                 ) : (
                   <Check className="h-3.5 w-3.5 mr-1" />
                 )}
-                Save Copy
+                Save copy
               </Button>
             )}
           </div>
@@ -949,10 +949,10 @@ function VideosSection({
   };
 
   return (
-    <section className="bg-surface-1 border border-border rounded-xl overflow-hidden shadow-xs">
-      <div className="flex items-center gap-2 p-4 border-b border-border bg-surface-2/40">
-        <Video className="h-4 w-4 text-accent" />
-        <h2 className="font-semibold text-text-primary text-base">Listing Videos</h2>
+    <section className="bg-surface-1 border border-border rounded-lg overflow-hidden">
+      <div className="flex items-center gap-2 p-4 border-b border-border bg-surface-2">
+        <Video className="h-4 w-4 text-muted-foreground" />
+        <h2 className="font-semibold text-text-primary text-base">Listing videos</h2>
         <span className="ml-auto text-xs text-text-muted">
           Google Drive, YouTube, or any video URL
         </span>
@@ -965,9 +965,9 @@ function VideosSection({
             {videos.map((v) => (
               <div
                 key={v.id}
-                className="flex items-center gap-3 rounded-lg border border-border bg-surface-2/40 px-3 py-2.5"
+                className="flex items-center gap-3 rounded-lg bg-surface-2 px-3 py-2.5"
               >
-                <Video className="h-4 w-4 text-accent shrink-0" />
+                <Video className="h-4 w-4 text-muted-foreground shrink-0" />
                 <div className="flex-1 min-w-0">
                   {v.label && <p className="text-xs font-medium truncate text-text-primary">{v.label}</p>}
                   <a
@@ -984,7 +984,7 @@ function VideosSection({
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="h-7 w-7 shrink-0 text-text-muted hover:text-rose-400"
+                    className="h-7 w-7 shrink-0 text-text-muted hover:text-danger"
                     onClick={() => removeVideo(v.id)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -1002,7 +1002,7 @@ function VideosSection({
               <div className="relative flex-1">
                 <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-text-muted" />
                 <Input
-                  className="pl-9 text-sm bg-surface-2 border-border"
+                  className="pl-9 text-sm"
                   placeholder="Paste Google Drive or YouTube URL…"
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
@@ -1010,7 +1010,7 @@ function VideosSection({
                 />
               </div>
               <Input
-                className="text-sm w-36 shrink-0 bg-surface-2 border-border"
+                className="text-sm w-36 shrink-0"
                 placeholder="Label (optional)"
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
@@ -1018,7 +1018,7 @@ function VideosSection({
               <Button
                 onClick={addVideo}
                 disabled={!url.trim() || adding}
-                className="bg-[var(--accent)] hover:opacity-90 text-white font-semibold shrink-0"
+                className="bg-primary hover:opacity-90 text-primary-foreground font-semibold shrink-0"
               >
                 {adding ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1072,15 +1072,15 @@ function PostsSection({
   );
 
   return (
-    <section className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-border/60 bg-muted/20">
+    <section className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-border bg-muted">
         <div className="flex items-center gap-2">
-          <div className="h-7 w-7 rounded-lg bg-[var(--accent)]/10 text-[var(--accent)] flex items-center justify-center">
+          <div className="h-7 w-7 rounded-lg bg-surface-2 text-muted-foreground flex items-center justify-center">
             <CalendarClock className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-semibold tracking-tight text-foreground">Scheduled Posts</h2>
-            <p className="text-[11px] text-muted-foreground">Automated and manual publishing timeline</p>
+            <h2 className="text-sm font-semibold text-foreground">Scheduled posts</h2>
+            <p className="text-xs text-muted-foreground">Automated and manual publishing timeline</p>
           </div>
         </div>
         {canManage && (
@@ -1091,14 +1091,14 @@ function PostsSection({
               onClick={() => setAutoOpen(true)}
               className="text-xs h-8 border-border hover:bg-muted"
             >
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5 text-[var(--accent)]" /> 30/60/90-Day Reposts
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" /> 30/60/90-Day Reposts
             </Button>
             <Button
               size="sm"
               onClick={() => setManualOpen(true)}
-              className="text-xs h-8 bg-[var(--accent)] hover:opacity-90 text-white font-medium"
+              className="text-xs h-8 bg-primary hover:opacity-90 text-primary-foreground font-medium"
             >
-              <Plus className="h-3.5 w-3.5 mr-1.5" /> Schedule Post
+              <Plus className="h-3.5 w-3.5 mr-1.5" /> Schedule post
             </Button>
           </div>
         )}
@@ -1106,7 +1106,7 @@ function PostsSection({
 
       {posts.length === 0 ? (
         <div className="py-12 px-4 text-center">
-          <div className="h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center mx-auto mb-2 text-muted-foreground">
+          <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center mx-auto mb-2 text-muted-foreground">
             <CalendarClock className="h-5 w-5" />
           </div>
           <p className="text-sm font-medium text-foreground">No posts scheduled yet</p>
@@ -1116,8 +1116,8 @@ function PostsSection({
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="border-border/60 bg-muted/10 hover:bg-transparent">
-                <TableHead className="text-xs font-semibold">Post Date</TableHead>
+              <TableRow className="border-border bg-muted hover:bg-transparent">
+                <TableHead className="text-xs font-semibold">Post date</TableHead>
                 <TableHead className="text-xs font-semibold">Type</TableHead>
                 <TableHead className="text-xs font-semibold">Status</TableHead>
                 <TableHead className="text-right text-xs font-semibold">Actions</TableHead>
@@ -1125,14 +1125,14 @@ function PostsSection({
             </TableHeader>
             <TableBody>
               {posts.map((post) => (
-                <TableRow key={post.id} className="border-border/40 hover:bg-muted/30 transition-colors">
+                <TableRow key={post.id} className="border-border hover:bg-muted transition-colors">
                   <TableCell className="text-xs font-medium text-foreground">
                     {format(new Date(post.scheduled_date + "T00:00:00"), "MMM d, yyyy")}
                   </TableCell>
                   <TableCell>
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full text-[10px] font-medium border inline-flex items-center gap-1",
+                        "px-2 py-0.5 rounded-md text-xs font-medium border inline-flex items-center gap-1",
                         POST_TYPE_CLASS[post.post_type],
                       )}
                     >
@@ -1142,7 +1142,7 @@ function PostsSection({
                   <TableCell>
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded-full text-[10px] font-medium border inline-flex items-center gap-1",
+                        "px-2 py-0.5 rounded-md text-xs font-medium border inline-flex items-center gap-1",
                         POST_STATUS_CLASS[post.status],
                       )}
                     >
@@ -1154,7 +1154,7 @@ function PostsSection({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 w-7 p-0 text-rose-500 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg"
+                        className="h-7 w-7 p-0 text-danger hover:text-danger hover:bg-danger-subtle rounded-lg"
                         onClick={() => cancelPost.mutate(post)}
                         disabled={cancelPost.isPending}
                         title="Cancel scheduled post"
@@ -1218,7 +1218,7 @@ function ManualPostModal({
   onSuccess: () => void;
 }) {
   const [form, setForm] = useState({
-    date: new Date().toISOString().slice(0, 10),
+    date: todayKey(),
     graphicUrl: "",
     copy: "",
   });
@@ -1236,7 +1236,7 @@ function ManualPostModal({
       }),
     onSuccess: () => {
       toast.success("Post scheduled and added to Content Calendar");
-      setForm({ date: new Date().toISOString().slice(0, 10), graphicUrl: "", copy: "" });
+      setForm({ date: todayKey(), graphicUrl: "", copy: "" });
       onSuccess();
     },
     onError: (e: any) => toast.error(e.message),
@@ -1247,20 +1247,20 @@ function ManualPostModal({
       <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <Calendar className="h-4 w-4 text-[var(--accent)]" /> Schedule Manual Post
+            <Calendar className="h-4 w-4 text-muted-foreground" /> Schedule manual post
           </DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-2">
           <div className="grid gap-1.5">
             <Label className="text-xs font-semibold">
-              Post Date <span className="text-destructive">*</span>
+              Post date <span className="text-danger">*</span>
             </Label>
             <Input type="date" value={form.date} onChange={(e) => set("date", e.target.value)} className="h-9 text-xs" />
           </div>
           {graphics.length > 0 && (
             <div className="grid gap-1.5">
               <Label className="text-xs font-semibold">
-                Select Graphic <span className="text-muted-foreground text-[11px] font-normal">(optional)</span>
+                Select graphic <span className="text-muted-foreground text-xs font-normal">(optional)</span>
               </Label>
               <Select value={form.graphicUrl} onValueChange={(v) => set("graphicUrl", v)}>
                 <SelectTrigger className="h-9 text-xs">
@@ -1279,14 +1279,14 @@ function ManualPostModal({
                 <img
                   src={form.graphicUrl}
                   alt="preview"
-                  className="w-32 h-32 object-cover rounded-lg border border-border mt-1 shadow-sm"
+                  className="w-32 h-32 object-cover rounded-lg border border-border mt-1"
                 />
               )}
             </div>
           )}
           <div className="grid gap-1.5">
             <Label className="text-xs font-semibold">
-              Copy <span className="text-muted-foreground text-[11px] font-normal">(optional)</span>
+              Copy <span className="text-muted-foreground text-xs font-normal">(optional)</span>
             </Label>
             <Textarea
               rows={3}
@@ -1305,10 +1305,10 @@ function ManualPostModal({
             size="sm"
             onClick={() => mut.mutate()}
             disabled={mut.isPending || !form.date}
-            className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs shadow-sm"
+            className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs"
           >
             {mut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
-            Schedule Post
+            Schedule post
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1376,7 +1376,7 @@ function AutoScheduleModal({
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-            <RefreshCw className="h-4 w-4 text-[var(--accent)]" /> Auto-Schedule Reposts
+            <RefreshCw className="h-4 w-4 text-muted-foreground" /> Auto-schedule reposts
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
@@ -1390,21 +1390,21 @@ function AutoScheduleModal({
                 key={e.type}
                 className={cn(
                   "flex items-center justify-between rounded-lg border p-3 transition-colors",
-                  e.exists ? "border-border/60 bg-muted/30 opacity-60" : "border-[var(--accent)]/30 bg-[var(--accent)]/5",
+                  e.exists ? "border-border bg-muted opacity-60" : "border-accent-line bg-accent-subtle",
                 )}
               >
                 <div>
                   <p className="text-xs font-semibold text-foreground">{POST_TYPE_LABEL[e.type]}</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     {e.date} @ {listing.post_time?.slice(0, 5) ?? "09:00"}
                   </p>
                 </div>
                 <span
                   className={cn(
-                    "text-[10px] px-2 py-0.5 rounded-full border font-medium",
+                    "text-xs px-2 py-0.5 rounded-md border font-medium",
                     e.exists
                       ? "bg-muted text-muted-foreground border-border"
-                      : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+                      : "bg-success-subtle text-success border-success-line",
                   )}
                 >
                   {e.exists ? "Already scheduled" : "Will create"}
@@ -1421,7 +1421,7 @@ function AutoScheduleModal({
             size="sm"
             onClick={() => mut.mutate()}
             disabled={mut.isPending || newCount === 0}
-            className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs shadow-sm"
+            className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs"
           >
             {mut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
             {newCount === 0
@@ -1522,18 +1522,18 @@ function ActionsSection({
   const hasAssetsToPush = graphics.length > 0 || videos.length > 0 || !!copyText;
 
   return (
-    <section className="bg-card border border-border/70 rounded-xl overflow-hidden shadow-sm">
-      <div className="p-4 border-b border-border/60 bg-muted/20">
-        <h2 className="text-sm font-semibold tracking-tight text-foreground">Listing Distribution & Actions</h2>
-        <p className="text-[11px] text-muted-foreground">Publish to agent portal or package media assets</p>
+    <section className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="p-4 border-b border-border bg-muted">
+        <h2 className="text-sm font-semibold text-foreground">Listing distribution & actions</h2>
+        <p className="text-xs text-muted-foreground">Publish to agent portal or package media assets</p>
       </div>
       <div className="p-4 space-y-4">
         {/* Push to Toolbox — prominent */}
-        <div className="rounded-xl border border-[var(--accent)]/30 bg-[var(--accent)]/5 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-lg bg-accent-subtle p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-              <p className="font-semibold text-sm text-[var(--accent)]">Push to Agent Toolbox</p>
+              <span className="h-2 w-2 rounded-full bg-primary" />
+              <p className="font-semibold text-sm text-accent">Push to agent toolbox</p>
             </div>
             <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
               Sends all {graphics.length} graphic{graphics.length !== 1 ? "s" : ""}, {videos.length}{" "}
@@ -1542,11 +1542,11 @@ function ActionsSection({
             </p>
           </div>
           <Button
-            className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs shrink-0 shadow-sm"
+            className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs shrink-0"
             onClick={() => setPushConfirm(true)}
             disabled={!hasAssetsToPush}
           >
-            <Send className="h-3.5 w-3.5 mr-1.5" /> Push to Toolbox
+            <Send className="h-3.5 w-3.5 mr-1.5" /> Push to toolbox
           </Button>
         </div>
 
@@ -1559,15 +1559,15 @@ function ActionsSection({
             disabled={graphics.length === 0}
             className="text-xs h-8 border-border"
           >
-            <Download className="h-3.5 w-3.5 mr-1.5" /> Download Graphics ({graphics.length})
+            <Download className="h-3.5 w-3.5 mr-1.5" /> Download graphics ({graphics.length})
           </Button>
           <Button
             variant="outline"
             size="sm"
-            className="text-xs h-8 border-rose-500/30 text-rose-500 hover:bg-rose-500/10 hover:border-rose-500/50"
+            className="text-xs h-8 border-danger-line text-danger hover:bg-danger-subtle hover:border-danger-line"
             onClick={() => setArchiveConfirm(true)}
           >
-            <Archive className="h-3.5 w-3.5 mr-1.5" /> Archive Listing
+            <Archive className="h-3.5 w-3.5 mr-1.5" /> Archive listing
           </Button>
         </div>
       </div>
@@ -1577,36 +1577,36 @@ function ActionsSection({
         <DialogContent className="sm:max-w-[440px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base font-semibold">
-              <Send className="h-4 w-4 text-[var(--accent)]" /> Push to Agent Toolbox?
+              <Send className="h-4 w-4 text-muted-foreground" /> Push to agent toolbox?
             </DialogTitle>
           </DialogHeader>
           <div className="text-xs text-muted-foreground space-y-2.5">
             <p>This will create a new listing entry in the Agent Toolbox with:</p>
             <ul className="space-y-1.5 pl-1">
               <li className="flex items-center gap-2 text-foreground font-medium">
-                <Check className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                <Check className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span>{listing.address} — {listing.agent_name ?? "No agent assigned"}</span>
               </li>
               {graphics.length > 0 && (
                 <li className="flex items-center gap-2 text-foreground">
-                  <Check className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>{graphics.length} graphic{graphics.length !== 1 ? "s" : ""} as pre-made assets</span>
                 </li>
               )}
               {videos.length > 0 && (
                 <li className="flex items-center gap-2 text-foreground">
-                  <Check className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>{videos.length} video{videos.length !== 1 ? "s" : ""} linked in Google Drive</span>
                 </li>
               )}
               {copyText && (
                 <li className="flex items-center gap-2 text-foreground">
-                  <Check className="h-3.5 w-3.5 text-[var(--accent)] shrink-0" />
+                  <Check className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                   <span>Social media copy as a ready-to-use caption</span>
                 </li>
               )}
             </ul>
-            <p className="text-[11px] text-muted-foreground pt-1">
+            <p className="text-xs text-muted-foreground pt-1">
               Agents will be able to access, copy, and download these directly from their toolbox.
             </p>
           </div>
@@ -1622,7 +1622,7 @@ function ActionsSection({
             </Button>
             <Button
               size="sm"
-              className="bg-[var(--accent)] hover:opacity-90 text-white font-medium text-xs shadow-sm"
+              className="bg-primary hover:opacity-90 text-primary-foreground font-medium text-xs"
               onClick={() => pushMut.mutate()}
               disabled={pushMut.isPending}
             >
@@ -1631,7 +1631,7 @@ function ActionsSection({
               ) : (
                 <Send className="h-3.5 w-3.5 mr-1.5" />
               )}
-              Push to Toolbox
+              Push to toolbox
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1658,12 +1658,12 @@ function ActionsSection({
             </Button>
             <Button
               size="sm"
-              className="bg-rose-500 hover:bg-rose-600 text-white font-medium text-xs"
+              className="bg-danger hover:bg-danger text-on-status font-medium text-xs"
               onClick={() => archiveMut.mutate()}
               disabled={archiveMut.isPending}
             >
               {archiveMut.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" /> : null}
-              Archive Listing
+              Archive listing
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1699,14 +1699,14 @@ function HistorySection({ listingId }: { listingId: string }) {
   });
 
   return (
-    <section className="bg-card rounded-xl border border-border/70 p-5 mb-8 shadow-sm">
-      <div className="flex items-center gap-2 mb-4 pb-3 border-b border-border/60">
+    <section className="bg-card rounded-lg border border-border p-5 mb-8">
+      <div className="flex items-center gap-2 mb-4 pb-3">
         <div className="h-7 w-7 rounded-lg bg-muted text-muted-foreground flex items-center justify-center">
           <CalendarClock className="h-4 w-4" />
         </div>
         <div>
-          <h2 className="text-sm font-semibold tracking-tight text-foreground">Audit Log & Version History</h2>
-          <p className="text-[11px] text-muted-foreground">Historical trail of changes and sync operations</p>
+          <h2 className="text-sm font-semibold text-foreground">Audit log & version history</h2>
+          <p className="text-xs text-muted-foreground">Historical trail of changes and sync operations</p>
         </div>
       </div>
       
@@ -1719,7 +1719,7 @@ function HistorySection({ listingId }: { listingId: string }) {
           {history.map((event: any) => (
             <div key={event.id} className="flex gap-3 text-xs">
               <div className="mt-1 flex flex-col items-center">
-                <div className="h-2 w-2 rounded-full bg-[var(--accent)] ring-4 ring-[var(--accent)]/15"></div>
+                <div className="h-2 w-2 rounded-full bg-primary ring-4 ring-accent"></div>
                 <div className="w-px h-full bg-border/60 mt-2" />
               </div>
               <div className="pb-3 flex-1 overflow-hidden">
@@ -1732,11 +1732,11 @@ function HistorySection({ listingId }: { listingId: string }) {
                     {formatActionType(event.action_type)}
                   </span>
                 </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">
+                <p className="text-xs text-muted-foreground mt-0.5">
                   {format(new Date(event.created_at), "MMM d, yyyy 'at' h:mm a")}
                 </p>
                 {event.changes && Object.keys(event.changes).length > 0 && (
-                  <div className="mt-2 text-[11px] bg-muted/40 p-2.5 rounded-lg overflow-x-auto max-w-full border border-border/50 text-muted-foreground font-mono">
+                  <div className="mt-2 text-xs bg-muted p-2.5 rounded-lg overflow-x-auto max-w-full border border-border text-muted-foreground tabular-nums">
                     <pre className="leading-relaxed">{JSON.stringify(event.changes, null, 2)}</pre>
                   </div>
                 )}

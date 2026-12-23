@@ -1,37 +1,35 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  CalendarClock,
-  ChevronLeft,
-  Pencil,
-  Plus,
-  Trash2,
-  Calendar as CalendarIcon,
-  Sparkles,
-  CalendarRange,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { format, parseISO, addDays } from "date-fns";
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  eachDayOfInterval,
+  endOfMonth,
+  format,
+  getDay,
+  parseISO,
+  startOfMonth,
+  startOfToday,
+} from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -39,7 +37,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import logo from "@/assets/msreg-logo.png";
+import { AgentHeader, AgentIntro } from "@/components/agent-page";
+import { cn } from "@/lib/utils";
+import { OFFICE_NAMES } from "@/lib/offices";
 import { useAgentAuth } from "@/hooks/use-agent-auth";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -48,24 +48,19 @@ import {
   publicSubmitAvailability,
   publicDeleteAvailability,
 } from "@/lib/agent-availability.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/availability")({
   ssr: false,
   component: PublicAvailabilityPage,
   head: () => ({
     meta: [
-      { title: "Duty Day Time Off & Availability — MSREG Hub" },
+      { title: "Duty day time off — MSREG Hub" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
 });
 
-const OFFICES = [
-  { value: "all", label: "All Offices" },
-  { value: "rolla", label: "Rolla" },
-  { value: "str", label: "St. Robert" },
-  { value: "loz", label: "Lake of the Ozarks" },
-] as const;
 
 const STORAGE_KEY = "msreg-availability-selected-agent";
 
@@ -81,29 +76,13 @@ function PublicAvailabilityPage() {
 
   const agentsQ = useQuery({ queryKey: ["pub-duty-agents"], queryFn: () => allAgents() });
 
-  const [officeFilter, setOfficeFilter] = useState<string>("all");
   const [selectedAgent, setSelectedAgent] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"calendar" | "list">("calendar");
+  // Schedules are built a month ahead, so start on the next one
+  const [month, setMonth] = useState(() => startOfMonth(addMonths(new Date(), 1)));
+  const monthName = format(month, "MMMM yyyy");
 
   // Track if user explicitly clicked/changed the agent dropdown in this session
   const userChangedManual = useRef(false);
-
-  // Determine January target year (e.g. if Nov/Dec 2026, target is 2027)
-  const targetJanYear = useMemo(() => {
-    const now = new Date();
-    return now.getMonth() >= 10 ? now.getFullYear() + 1 : now.getFullYear();
-  }, []);
-
-  // Display name for the signed-in user
-  const signedInDisplayName = useMemo(() => {
-    return (
-      loggedInAgent?.full_name ||
-      (authUser?.user_metadata as any)?.full_name ||
-      (authUser?.user_metadata as any)?.name ||
-      authUser?.email?.split("@")[0] ||
-      null
-    );
-  }, [loggedInAgent, authUser]);
 
   // Intelligent auto-match for whoever is signed in (Tyler, agent accounts, or client care)
   useEffect(() => {
@@ -154,7 +133,11 @@ function PublicAvailabilityPage() {
           const lastInit = parts[parts.length - 1][0];
           for (const a of agentsQ.data) {
             const aParts = a.name.toLowerCase().trim().split(/\s+/).filter(Boolean);
-            if (aParts.length >= 2 && aParts[0] === first && aParts[aParts.length - 1][0] === lastInit) {
+            if (
+              aParts.length >= 2 &&
+              aParts[0] === first &&
+              aParts[aParts.length - 1][0] === lastInit
+            ) {
               match = a;
               break;
             }
@@ -201,9 +184,6 @@ function PublicAvailabilityPage() {
 
     if (match) {
       setSelectedAgent(match.id);
-      if (match.office && ["rolla", "str", "loz"].includes(match.office)) {
-        setOfficeFilter(match.office);
-      }
       return;
     }
 
@@ -223,18 +203,14 @@ function PublicAvailabilityPage() {
     }
   }, [selectedAgent]);
 
-  const filteredAgents = useMemo(
-    () =>
-      (agentsQ.data ?? []).filter((a: any) =>
-        officeFilter === "all" ? true : a.office === officeFilter,
-      ),
-    [agentsQ.data, officeFilter],
-  );
-
-  const currentAgent = useMemo(
-    () => (agentsQ.data ?? []).find((a: any) => a.id === selectedAgent),
-    [agentsQ.data, selectedAgent],
-  );
+  const agentsByOffice = useMemo(() => {
+    const groups = new Map<string, any[]>();
+    for (const a of agentsQ.data ?? []) {
+      const office = OFFICE_NAMES[a.office] ?? "Other";
+      groups.set(office, [...(groups.get(office) ?? []), a]);
+    }
+    return [...groups];
+  }, [agentsQ.data]);
 
   const listQ = useQuery({
     queryKey: ["pub-availability-for", selectedAgent],
@@ -247,7 +223,7 @@ function PublicAvailabilityPage() {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [isSingleDay, setIsSingleDay] = useState(false);
-  const [note, setNote] = useState<string>("" );
+  const [note, setNote] = useState<string>("");
 
   function openNew(defaultStart?: string, defaultEnd?: string) {
     setEditing(null);
@@ -256,11 +232,6 @@ function PublicAvailabilityPage() {
     setIsSingleDay(!!defaultStart && defaultStart === defaultEnd);
     setNote("");
     setOpen(true);
-  }
-
-  function openNewForJanuary() {
-    const defaultStart = `${targetJanYear}-01-01`;
-    openNew(defaultStart, defaultStart);
   }
 
   function openEdit(row: any) {
@@ -292,7 +263,7 @@ function PublicAvailabilityPage() {
       });
     },
     onSuccess: () => {
-      toast.success(editing ? "Time off request updated" : "Time off request submitted!");
+      toast.success(editing ? "Time off updated" : "Time off requested");
       setOpen(false);
       qc.invalidateQueries({ queryKey: ["pub-availability-for", selectedAgent] });
     },
@@ -302,616 +273,263 @@ function PublicAvailabilityPage() {
   const delMut = useMutation({
     mutationFn: async (id: string) => remove({ data: { id } }),
     onSuccess: () => {
-      toast.success("Time off entry removed");
+      toast.success("Time off deleted");
       qc.invalidateQueries({ queryKey: ["pub-availability-for", selectedAgent] });
     },
     onError: (e: any) => toast.error(e.message ?? "Failed to delete"),
   });
 
-  // Calculate days in January that are blacked out
-  const janDaysCoverage = useMemo(() => {
-    const daysMap = new Map<string, any>();
-    if (!listQ.data) return daysMap;
-
-    for (const item of listQ.data) {
-      const s = parseISO(item.date_start);
-      const e = parseISO(item.date_end);
-      let curr = s;
-      while (curr <= e) {
-        const dStr = format(curr, "yyyy-MM-dd");
-        if (dStr.startsWith(`${targetJanYear}-01`)) {
-          daysMap.set(dStr, item);
-        }
-        curr = addDays(curr, 1);
+  const daysOff = useMemo(() => {
+    const days = new Map<string, any>();
+    for (const item of listQ.data ?? []) {
+      const end = parseISO(item.date_end);
+      for (let day = parseISO(item.date_start); day <= end; day = addDays(day, 1)) {
+        days.set(format(day, "yyyy-MM-dd"), item);
       }
     }
-    return daysMap;
-  }, [listQ.data, targetJanYear]);
+    return days;
+  }, [listQ.data]);
 
-  // Generate January calendar cells
-  const janCalendarGrid = useMemo(() => {
-    const firstDay = new Date(targetJanYear, 0, 1);
-    const startDayOfWeek = firstDay.getDay(); // 0 = Sun, 1 = Mon ...
-    const totalDaysInJan = 31;
-
-    const cells: Array<{
-      dayNumber: number | null;
-      dateStr: string | null;
-      isWeekend: boolean;
-      coverage: any | null;
-    }> = [];
-
-    // Empty lead cells
-    for (let i = 0; i < startDayOfWeek; i++) {
-      cells.push({ dayNumber: null, dateStr: null, isWeekend: false, coverage: null });
-    }
-
-    // January 1 to 31
-    for (let day = 1; day <= totalDaysInJan; day++) {
-      const dStr = `${targetJanYear}-01-${String(day).padStart(2, "0")}`;
-      const d = new Date(targetJanYear, 0, day);
-      const isWeekend = d.getDay() === 0 || d.getDay() === 6;
-      const coverage = janDaysCoverage.get(dStr) || null;
-      cells.push({ dayNumber: day, dateStr: dStr, isWeekend, coverage });
-    }
-
-    return cells;
-  }, [targetJanYear, janDaysCoverage]);
-
-  const janCount = janDaysCoverage.size;
+  const calendarDays = eachDayOfInterval({ start: month, end: endOfMonth(month) });
+  const requests = listQ.data ?? [];
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground px-4 py-8 sm:py-12 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] overflow-x-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[900px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.16),transparent)] pointer-events-none -z-10" />
+    <div className="min-h-screen bg-background text-foreground">
+      <AgentHeader title="Duty day time off" width="max-w-3xl" />
+      <main className="mx-auto max-w-3xl px-4 pb-[max(4rem,env(safe-area-inset-bottom))] pt-8 sm:px-6">
+        <AgentIntro title="When can't you take duty?">
+          Pick the days you need off and Client Care will schedule around them.
+        </AgentIntro>
 
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[600px] h-[420px] sm:h-[600px] pointer-events-none opacity-[0.035] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
-
-      <div className="max-w-3xl mx-auto relative z-10 space-y-6">
-        <div className="flex items-center justify-between flex-wrap gap-2">
-          <Link
-            to="/agents"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border/80 bg-surface-2/70 hover:bg-surface-2 hover:border-gold/50 text-xs text-muted-foreground hover:text-foreground transition-all shadow-2xs backdrop-blur-md"
+        <div className="mt-6 max-w-sm space-y-1.5">
+          <Label htmlFor="agent-select">Your name</Label>
+          <Select
+            value={selectedAgent}
+            onValueChange={(val) => {
+              userChangedManual.current = true;
+              setSelectedAgent(val);
+            }}
           >
-            <ChevronLeft className="h-3.5 w-3.5" /> Back to Agent Hub
-          </Link>
-
-          {signedInDisplayName && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-2/80 border border-border/80 text-[11px] text-muted-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span>
-                Signed in as <strong className="text-foreground font-medium">{signedInDisplayName}</strong>
-              </span>
-            </div>
-          )}
-        </div>
-
-        <header className="text-center space-y-2">
-          <img src={logo} alt="MSREG" className="h-16 sm:h-20 w-auto mx-auto drop-shadow-sm" />
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Duty Day Time Off
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1 max-w-xl mx-auto">
-              Submit your blackout dates for the duty rotation. Client care will automatically honor these when scheduling floor and weekend duty.
-            </p>
-          </div>
-        </header>
-
-        {/* January Duty Rotation Testing Callout */}
-        <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-br from-amber-500/10 via-surface-1/90 to-surface-1/80 p-5 sm:p-6 backdrop-blur-md shadow-xl ring-1 ring-inset ring-amber-500/20">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="h-11 w-11 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0 shadow-inner">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="font-bold text-sm sm:text-base text-foreground">
-                    January {targetJanYear} Duty Rotation
-                  </h3>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    Active Testing
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  We are actively building the January schedule! Submit any dates you cannot work so our client care team can balance duty days without scheduling conflicts.
-                </p>
-              </div>
-            </div>
-            <Button
-              onClick={openNewForJanuary}
-              disabled={!selectedAgent}
-              className="w-full sm:w-auto shrink-0 rounded-xl bg-gold text-navy hover:bg-gold/90 font-bold text-xs h-10 px-4 shadow-md shadow-gold/20 active:scale-[0.985] transition-all cursor-pointer"
-            >
-              <Plus className="h-4 w-4 mr-1.5" /> Request Off for Jan
-            </Button>
-          </div>
-        </div>
-
-        {/* Main Agent Availability Selection & Calendar Card */}
-        <div className="rounded-3xl border border-border/80 bg-surface-1/90 backdrop-blur-md p-6 sm:p-8 shadow-2xl ring-1 ring-inset ring-white/[0.04] space-y-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Office Filter</Label>
-              <Select
-                value={officeFilter}
-                onValueChange={(val) => {
-                  userChangedManual.current = true;
-                  setOfficeFilter(val);
-                }}
-              >
-                <SelectTrigger className="h-11 rounded-xl bg-surface-2/80 border-border/80 text-foreground">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {OFFICES.map((o) => (
-                    <SelectItem key={o.value} value={o.value}>
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-medium text-foreground">Select Your Name *</Label>
-                {selectedAgent && currentAgent && (
-                  <span className="text-[11px] text-muted-foreground">
-                    Change anytime below
-                  </span>
-                )}
-              </div>
-              <Select
-                value={selectedAgent}
-                onValueChange={(val) => {
-                  userChangedManual.current = true;
-                  setSelectedAgent(val);
-                }}
-              >
-                <SelectTrigger className="h-11 rounded-xl bg-surface-2/80 border-border/80 text-foreground">
-                  <SelectValue placeholder={agentsQ.isLoading ? "Loading agents…" : "Choose your name"} />
-                </SelectTrigger>
-                <SelectContent>
-                  {filteredAgents.map((a: any) => (
+            <SelectTrigger id="agent-select" className="h-11">
+              <SelectValue
+                placeholder={agentsQ.isLoading ? "Loading names…" : "Choose your name"}
+              />
+            </SelectTrigger>
+            <SelectContent>
+              {agentsByOffice.map(([office, agents]) => (
+                <SelectGroup key={office}>
+                  <SelectLabel>{office}</SelectLabel>
+                  {agents.map((a: any) => (
                     <SelectItem key={a.id} value={a.id}>
-                      {a.name} {a.office ? `· ${a.office.toUpperCase()}` : ""}
+                      {a.name}
                     </SelectItem>
                   ))}
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {selectedAgent && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 pb-1 border-t border-border/60">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-muted-foreground">Managing time off for:</span>
-                <span className="text-xs font-semibold text-foreground px-2.5 py-0.5 rounded-full bg-surface-2 border border-border/70">
-                  {currentAgent?.name} {currentAgent?.office ? `(${currentAgent.office.toUpperCase()})` : ""}
-                </span>
-                {janCount > 0 && (
-                  <span className="text-[11px] font-medium text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-full">
-                    {janCount} {janCount === 1 ? "day" : "days"} requested in Jan
-                  </span>
-                )}
-              </div>
-
-              {/* View Switcher */}
-              <div className="flex items-center gap-1 p-1 bg-surface-2/70 border border-border/70 rounded-xl self-start sm:self-auto">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("calendar")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                    activeTab === "calendar"
-                      ? "bg-surface-1 text-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <CalendarIcon className="h-3.5 w-3.5" /> January View
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("list")}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                    activeTab === "list"
-                      ? "bg-surface-1 text-foreground shadow-xs font-semibold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <CalendarRange className="h-3.5 w-3.5" /> All Requests
-                </button>
-              </div>
-            </div>
+                </SelectGroup>
+              ))}
+            </SelectContent>
+          </Select>
+          {agentsQ.isError && (
+            <p role="alert" className="text-sm text-danger">
+              The names didn't load. Refresh the page to try again.
+            </p>
           )}
+        </div>
 
-          {/* VIEW: January Calendar Grid */}
-          {selectedAgent && activeTab === "calendar" && (
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5">
-                    <CalendarIcon className="h-4 w-4 text-gold" />
-                    January {targetJanYear} Time Off Grid
-                  </h3>
-                  <p className="text-[11px] text-muted-foreground">
-                    Click any day to request off or adjust an existing blackout date.
-                  </p>
-                </div>
+        {selectedAgent && (
+          <>
+            <section className="mt-10">
+              <div className="mb-3 flex items-center gap-1">
+                <h2 className="mr-auto text-lg font-semibold">{monthName}</h2>
                 <Button
-                  onClick={openNewForJanuary}
-                  size="sm"
-                  className="h-8 rounded-xl bg-gold text-navy hover:bg-gold/90 font-bold text-xs px-3 shadow-xs"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Previous month"
+                  disabled={month <= startOfMonth(new Date())}
+                  onClick={() => setMonth(addMonths(month, -1))}
                 >
-                  <Plus className="h-3.5 w-3.5 mr-1" /> Add Dates
+                  <ChevronLeft />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Next month"
+                  onClick={() => setMonth(addMonths(month, 1))}
+                >
+                  <ChevronRight />
                 </Button>
               </div>
 
-              <div className="rounded-2xl border border-border/80 bg-surface-2/30 p-3 sm:p-4">
-                {/* Day headers */}
-                <div className="grid grid-cols-7 gap-1 text-center mb-2">
-                  {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((dayName, idx) => (
-                    <div
-                      key={dayName}
-                      className={`text-[11px] font-semibold py-1 ${
-                        idx === 0 || idx === 6 ? "text-amber-400/80" : "text-muted-foreground"
-                      }`}
+              <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                  <div key={d} className="pb-1 text-center text-sm text-muted-foreground">
+                    {d}
+                  </div>
+                ))}
+                {calendarDays.map((day, i) => {
+                  const key = format(day, "yyyy-MM-dd");
+                  const off = daysOff.get(key);
+                  const past = day < startOfToday();
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled={past && !off}
+                      style={i === 0 ? { gridColumnStart: getDay(day) + 1 } : undefined}
+                      onClick={() => (off ? openEdit(off) : openNew(key, key))}
+                      aria-label={`${format(day, "EEEE, MMMM d")}${off ? ", off" : ""}`}
+                      className={cn(
+                        "flex h-13 cursor-pointer flex-col items-center justify-center rounded-md text-sm tabular-nums transition-[background-color,scale] active:scale-[0.97] disabled:cursor-default disabled:text-text-muted disabled:active:scale-100 sm:h-16",
+                        off
+                          ? "bg-primary font-semibold text-primary-foreground hover:bg-primary-hover"
+                          : "bg-surface-2 enabled:hover:bg-surface-3",
+                      )}
                     >
-                      {dayName}
-                    </div>
-                  ))}
+                      {format(day, "d")}
+                      {off && <span className="text-xs font-normal">Off</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="mt-10">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-semibold">Your time off</h2>
+                <Button variant="outline" onClick={() => openNew()}>
+                  <Plus aria-hidden /> Add dates
+                </Button>
+              </div>
+              {listQ.isLoading ? (
+                <div className="mt-3 space-y-2" role="status" aria-label="Loading">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
                 </div>
-
-                {/* Day cells */}
-                <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
-                  {janCalendarGrid.map((cell, idx) => {
-                    if (!cell.dayNumber) {
-                      return (
-                        <div
-                          key={`empty-${idx}`}
-                          className="h-14 sm:h-16 rounded-xl bg-transparent"
-                        />
-                      );
-                    }
-
-                    const isCovered = !!cell.coverage;
-                    const cov = cell.coverage;
-
+              ) : requests.length === 0 ? (
+                <p className="mt-2 text-sm text-text-secondary">
+                  Nothing yet. Tap a day in the calendar to ask for it off.
+                </p>
+              ) : (
+                <ul className="stagger-rows mt-2 divide-y divide-border-subtle">
+                  {requests.map((row: any) => {
+                    const s = parseISO(row.date_start);
+                    const e = parseISO(row.date_end);
+                    const count = differenceInCalendarDays(e, s) + 1;
                     return (
-                      <button
-                        key={cell.dateStr}
-                        type="button"
-                        onClick={() => {
-                          if (cov) {
-                            openEdit(cov);
-                          } else {
-                            openNew(cell.dateStr!, cell.dateStr!);
-                          }
-                        }}
-                        className={`h-14 sm:h-16 rounded-xl p-1 sm:p-1.5 text-left border transition-all flex flex-col justify-between group cursor-pointer relative ${
-                          isCovered
-                            ? "bg-rose-500/15 border-rose-500/40 text-foreground hover:bg-rose-500/25 ring-1 ring-rose-500/30"
-                            : "bg-surface-2/60 border-border/60 hover:bg-surface-2 hover:border-gold/50 text-foreground"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between w-full">
-                          <span
-                            className={`text-xs font-semibold ${
-                              isCovered
-                                ? "text-rose-400"
-                                : cell.isWeekend
-                                ? "text-amber-400/90"
-                                : "text-foreground"
-                            }`}
-                          >
-                            {cell.dayNumber}
-                          </span>
-                          {isCovered ? (
-                            <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
-                          ) : (
-                            <Plus className="h-3 w-3 text-muted-foreground/30 opacity-0 group-hover:opacity-100 transition-opacity" />
-                          )}
-                        </div>
-
-                        {isCovered ? (
-                          <div className="w-full">
-                            <span className="inline-block w-full truncate text-[10px] font-semibold text-rose-300 leading-tight">
-                              Time Off
-                            </span>
-                            {cov.note && (
-                              <span className="hidden sm:inline-block w-full truncate text-[9px] text-rose-300/80 italic leading-none">
-                                {cov.note}
+                      <li key={row.id} className="flex items-center gap-2 py-2.5">
+                        <div className="min-w-0 flex-1 text-sm">
+                          <p className="font-medium">
+                            {format(s, "EEE, MMM d")}
+                            {count > 1 && ` to ${format(e, "EEE, MMM d")}`}
+                            {count > 1 && (
+                              <span className="font-normal text-muted-foreground">
+                                {" "}
+                                ({count} days)
                               </span>
                             )}
-                          </div>
-                        ) : (
-                          <span className="text-[10px] text-muted-foreground/40 font-normal leading-tight opacity-0 group-hover:opacity-100 transition-opacity">
-                            Available
-                          </span>
-                        )}
-                      </button>
+                          </p>
+                          {row.note && <p className="truncate text-muted-foreground">{row.note}</p>}
+                        </div>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label="Edit dates"
+                          onClick={() => openEdit(row)}
+                        >
+                          <Pencil />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label="Delete dates"
+                          onClick={async () => {
+                            if (await confirmAction("Delete this time off?")) delMut.mutate(row.id);
+                          }}
+                        >
+                          <Trash2 />
+                        </Button>
+                      </li>
                     );
                   })}
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-border/50 flex flex-wrap items-center justify-between text-[11px] text-muted-foreground gap-2">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-md bg-surface-2/80 border border-border/80" /> Available
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-md bg-rose-500/25 border border-rose-500/40" /> Requested Off (Blackout)
-                    </span>
-                  </div>
-                  <span className="italic">Click any cell to add or edit blackout dates</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* VIEW: All Requests Table */}
-          {(!selectedAgent || activeTab === "list") && (
-            <div className="space-y-3">
-              <div className="pt-2 border-t border-border/60 flex items-center justify-between">
-                <div>
-                  <h2 className="text-sm sm:text-base font-semibold text-foreground">
-                    All Upcoming Time Off Requests
-                  </h2>
-                  <p className="text-[11px] text-muted-foreground">
-                    All blackout dates submitted for scheduling
-                  </p>
-                </div>
-                <Button
-                  onClick={() => openNew()}
-                  disabled={!selectedAgent}
-                  className="h-10 px-4 rounded-xl bg-gold text-navy hover:bg-gold/90 font-bold text-xs shadow-md shadow-gold/20 active:scale-[0.985] transition-all cursor-pointer"
-                >
-                  <Plus className="h-4 w-4 mr-1.5" /> Add Time Off
-                </Button>
-              </div>
-
-              <div className="rounded-2xl border border-border/80 overflow-hidden bg-surface-2/40">
-                <Table>
-                  <TableHeader className="bg-surface-2/80">
-                    <TableRow className="border-border/60">
-                      <TableHead className="text-xs font-semibold text-foreground">Date Range</TableHead>
-                      <TableHead className="text-right text-xs font-semibold text-foreground">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {!selectedAgent ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={2}
-                          className="text-center text-xs text-muted-foreground py-10"
-                        >
-                          Select your name above to view and submit time off.
-                        </TableCell>
-                      </TableRow>
-                    ) : listQ.isLoading ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={2}
-                          className="text-center text-xs text-muted-foreground py-10"
-                        >
-                          Loading your schedule…
-                        </TableCell>
-                      </TableRow>
-                    ) : (listQ.data ?? []).length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={2}
-                          className="text-center text-xs text-muted-foreground py-10"
-                        >
-                          No time off submitted yet. Click "Add Time Off" to request blackout days for January.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      (listQ.data ?? []).map((row: any) => {
-                        const s = parseISO(row.date_start);
-                        const e = parseISO(row.date_end);
-                        const dayCount = Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-                        const isJan =
-                          row.date_start.startsWith(`${targetJanYear}-01`) ||
-                          row.date_end.startsWith(`${targetJanYear}-01`);
-
-                        return (
-                          <TableRow key={row.id} className="border-border/50 hover:bg-surface-2/60">
-                            <TableCell className="text-xs font-medium text-foreground">
-                              <div className="flex items-center gap-2">
-                                <span>
-                                  {format(s, "MMM d, yyyy")}
-                                  {row.date_start !== row.date_end && ` – ${format(e, "MMM d, yyyy")}`}
-                                </span>
-                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-2 text-muted-foreground border border-border/70">
-                                  {dayCount} {dayCount === 1 ? "day" : "days"}
-                                </span>
-                                {isJan && (
-                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                                    Jan {targetJanYear}
-                                  </span>
-                                )}
-                              </div>
-                              {row.note && (
-                                <div className="text-[11px] text-muted-foreground italic font-normal mt-0.5">
-                                  "{row.note}"
-                                </div>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => openEdit(row)}
-                                className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground cursor-pointer"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  if (confirm("Delete this time off entry?")) delMut.mutate(row.id);
-                                }}
-                                className="h-8 w-8 p-0 text-muted-foreground hover:text-rose-400 cursor-pointer"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <footer className="text-center text-xs text-muted-foreground pt-4">
-          © {new Date().getFullYear()} Matt Smith Real Estate Group · All Rights Reserved
-        </footer>
-      </div>
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </main>
 
       {/* Add / Edit Time Off Dialog */}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="rounded-3xl border border-border/80 bg-surface-1/95 p-6 sm:p-7 shadow-2xl backdrop-blur-md max-w-lg">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-foreground">
-              <CalendarClock className="h-5 w-5 text-gold" />
-              {editing ? "Edit Time Off Request" : "Request Time Off / Blackout Dates"}
-            </DialogTitle>
+            <DialogTitle>{editing ? "Edit time off" : "Ask for time off"}</DialogTitle>
           </DialogHeader>
-
-          <div className="space-y-4 pt-2">
-            {/* Quick January Presets */}
-            <div className="space-y-1.5">
-              <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                Quick January {targetJanYear} Shortcuts
-              </Label>
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStart(`${targetJanYear}-01-01`);
-                    setEnd(`${targetJanYear}-01-03`);
-                    setIsSingleDay(false);
-                  }}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-surface-2 border border-border/70 hover:border-gold/50 text-foreground transition-all cursor-pointer"
-                >
-                  New Year's (Jan 1–3)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStart(`${targetJanYear}-01-15`);
-                    setEnd(`${targetJanYear}-01-18`);
-                    setIsSingleDay(false);
-                  }}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-surface-2 border border-border/70 hover:border-gold/50 text-foreground transition-all cursor-pointer"
-                >
-                  MLK Weekend (Jan 15–18)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStart(`${targetJanYear}-01-01`);
-                    setEnd(`${targetJanYear}-01-31`);
-                    setIsSingleDay(false);
-                  }}
-                  className="text-xs px-2.5 py-1 rounded-lg bg-surface-2 border border-border/70 hover:border-gold/50 text-foreground transition-all cursor-pointer"
-                >
-                  Full Month (Jan 1–31)
-                </button>
-              </div>
-            </div>
-
-            {/* Single Day toggle */}
-            <div className="flex items-center gap-2 pt-1">
-              <input
-                type="checkbox"
-                id="isSingleDayToggle"
-                checked={isSingleDay}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setIsSingleDay(checked);
-                  if (checked && start) {
-                    setEnd(start);
-                  }
-                }}
-                className="rounded border-border text-gold focus:ring-gold"
-              />
-              <label htmlFor="isSingleDayToggle" className="text-xs font-medium text-foreground cursor-pointer select-none">
-                This is a single day request
-              </label>
-            </div>
-
-            {/* Date Pickers */}
-            <div className={`grid ${isSingleDay ? "grid-cols-1" : "grid-cols-2"} gap-3`}>
+          <form
+            id="time-off"
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveMut.mutate();
+            }}
+          >
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-foreground">
-                  {isSingleDay ? "Date Off" : "Start Date"}
-                </Label>
+                <Label htmlFor="off-start">{isSingleDay ? "Day off" : "First day"}</Label>
                 <Input
+                  id="off-start"
                   type="date"
+                  required
                   value={start}
                   onChange={(e) => {
                     setStart(e.target.value);
-                    if (isSingleDay) setEnd(e.target.value);
+                    if (isSingleDay || end < e.target.value) setEnd(e.target.value);
                   }}
-                  className="h-11 rounded-xl bg-surface-2/80 border-border/80 text-foreground"
+                  className="h-11"
                 />
               </div>
               {!isSingleDay && (
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-foreground">End Date</Label>
+                  <Label htmlFor="off-end">Last day</Label>
                   <Input
+                    id="off-end"
                     type="date"
+                    required
+                    min={start}
                     value={end}
                     onChange={(e) => setEnd(e.target.value)}
-                    className="h-11 rounded-xl bg-surface-2/80 border-border/80 text-foreground"
+                    className="h-11"
                   />
                 </div>
               )}
             </div>
-
-            {/* Optional Note */}
+            <label className="flex min-h-9 cursor-pointer items-center gap-2.5 text-sm">
+              <Checkbox
+                checked={!isSingleDay}
+                onCheckedChange={(several) => {
+                  setIsSingleDay(!several);
+                  if (!several) setEnd(start);
+                }}
+              />
+              More than one day
+            </label>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Optional Note / Details</Label>
+              <Label htmlFor="off-note">
+                Note <span className="font-normal text-muted-foreground">(optional)</span>
+              </Label>
               <Input
+                id="off-note"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="e.g. out of town, family trip, attending conference"
-                className="h-11 rounded-xl bg-surface-2/80 border-border/80 text-foreground text-xs"
+                className="h-11"
               />
-              <p className="text-[11px] text-muted-foreground">
-                No reason is required. Optional details help client care and Claude schedule coverage around your plans.
-              </p>
+              <p className="text-sm text-muted-foreground">You don't need to give a reason.</p>
             </div>
-          </div>
-
-          <DialogFooter className="pt-4 border-t border-border/60">
-            <Button
-              variant="outline"
-              onClick={() => setOpen(false)}
-              className="rounded-xl border-border text-xs h-10 cursor-pointer"
-            >
+          </form>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button
-              onClick={() => saveMut.mutate()}
-              disabled={saveMut.isPending}
-              className="bg-gold text-navy hover:bg-gold/90 font-bold rounded-xl text-xs h-10 px-5 shadow-md shadow-gold/20 cursor-pointer"
-            >
-              {saveMut.isPending ? "Saving…" : editing ? "Update Request" : "Submit Request"}
+            <Button type="submit" form="time-off" disabled={saveMut.isPending}>
+              {saveMut.isPending ? "Saving…" : editing ? "Save changes" : "Ask for time off"}
             </Button>
           </DialogFooter>
         </DialogContent>
