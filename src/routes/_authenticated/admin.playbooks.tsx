@@ -324,8 +324,11 @@ function AdminPlaybooksPage() {
         },
       });
       toast.success(`Added section "${sectionName}"`);
-      refetchProductDetails();
-      refetchProducts();
+      await Promise.all([
+        refetchProductDetails(),
+        refetchProducts(),
+        refetchPlaybooks(),
+      ]);
     } catch (err: any) {
       toast.error(err.message || "Failed to add section");
       throw err;
@@ -343,7 +346,12 @@ function AdminPlaybooksPage() {
         },
       });
       toast.success(`Renamed section to "${newName}"`);
-      refetchProductDetails();
+      await Promise.all([
+        refetchProductDetails(),
+        refetchProducts(),
+        refetchPlaybooks(),
+        refetchCourseQuizzes(),
+      ]);
     } catch (err: any) {
       toast.error(err.message || "Failed to rename section");
       throw err;
@@ -360,8 +368,12 @@ function AdminPlaybooksPage() {
         },
       });
       toast.success(`Deleted section "${sectionName}"`);
-      refetchProductDetails();
-      refetchProducts();
+      await Promise.all([
+        refetchProductDetails(),
+        refetchProducts(),
+        refetchPlaybooks(),
+        refetchCourseQuizzes(),
+      ]);
     } catch (err: any) {
       toast.error(err.message || "Failed to delete section");
       throw err;

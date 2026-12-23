@@ -396,7 +396,13 @@ export function PlaybookBuilderView({
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            onClick={() => onDeleteSection(section.name)}
+                            onClick={() => {
+                              const count = section.lessons.length;
+                              const ok = window.confirm(
+                                `Delete section "${section.name}" and its ${count} ${count === 1 ? "lesson" : "lessons"} (plus any section quizzes)? This cannot be undone.`,
+                              );
+                              if (ok) onDeleteSection(section.name);
+                            }}
                             className="text-xs cursor-pointer flex items-center gap-2 text-destructive focus:text-destructive"
                           >
                             <Trash2 className="h-3.5 w-3.5" />

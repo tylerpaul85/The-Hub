@@ -848,8 +848,17 @@ export const listAdminPlaybooks = createServerFn({ method: "GET" }).handler(asyn
           title: pb.title,
           slug: pb.slug,
           category: pb.category,
+          product: pb.category,
+          subcategory: pb.subcategory || undefined,
+          category_id: pb.category_id || undefined,
+          sort_order: pb.sort_order ?? 0,
+          source: pb.source || undefined,
+          source_ref: pb.source_ref || undefined,
           summary: pb.summary,
           content: pb.content,
+          video_url: pb.video_url || null,
+          estimated_minutes: pb.estimated_minutes ?? 5,
+          attachments: pb.attachments || [],
           tags: pb.tags || [],
           owner: pb.owner,
           owner_id: pb.owner_id,
@@ -1714,7 +1723,7 @@ export const listAdminProducts = createServerFn({ method: "GET" }).handler(async
             published_count: stats.published,
             draft_count: stats.draft,
             members_count: assignedByCat.get(cat.id)?.size || 0,
-            status: (cat.status || "published") as "published" | "draft",
+            status: (cat.published === false ? "draft" : "published") as "published" | "draft",
             assigned_groups: [{ id: "grp-1", name: "All Agents" }],
             created_at: cat.created_at || new Date().toISOString(),
             updated_at: cat.updated_at || new Date().toISOString(),
@@ -1757,13 +1766,14 @@ export const getProductDetailsAdmin = createServerFn({ method: "POST" })
       const prodSlug = product.slug.toLowerCase().trim();
       const pbProd = (pb.product || "").toLowerCase().trim();
       const pbCat = (pb.category || "").toLowerCase().trim();
+      const pbCatId = (pb as any).category_id;
 
       return (
+        (pbCatId && pbCatId === product.id) ||
         pbProd === prodName ||
         pbProd === prodSlug ||
         pbCat === prodName ||
-        pbCat === prodSlug ||
-        (prodSlug === "listing-agent-certification" && pbCat.includes("listing"))
+        pbCat === prodSlug
       );
     });
 
@@ -1771,7 +1781,7 @@ export const getProductDetailsAdmin = createServerFn({ method: "POST" })
     const sectionMap = new Map<string, PlaybookRecord[]>();
 
     productPlaybooks.forEach((pb) => {
-      let secName = pb.subcategory;
+      let secName = pb.subcategory?.trim();
       if (!secName || secName.toLowerCase() === product.name.toLowerCase()) {
         secName = pb.category.toLowerCase() !== product.name.toLowerCase() ? pb.category : "01 General Modules";
       }
@@ -1779,17 +1789,19 @@ export const getProductDetailsAdmin = createServerFn({ method: "POST" })
       sectionMap.get(secName)!.push(pb);
     });
 
-    // Sort lessons within sections
-    const sections: PlaybookSection[] = Array.from(sectionMap.entries()).map(([secName, secLessons], idx) => {
-      secLessons.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-      return {
-        id: `sec-${idx + 1}`,
-        name: secName,
-        product_name: product.name,
-        sort_order: idx + 1,
-        lessons: secLessons,
-      };
-    });
+    // Sort sections alphabetically (so 01, 02, 03 stay in order) and lessons by sort_order
+    const sections: PlaybookSection[] = Array.from(sectionMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([secName, secLessons], idx) => {
+        secLessons.sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+        return {
+          id: `sec-${idx + 1}`,
+          name: secName,
+          product_name: product.name,
+          sort_order: idx + 1,
+          lessons: secLessons,
+        };
+      });
 
     return {
       product: {
@@ -1814,44 +1826,24 @@ export const createAdminProduct = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const sb = await getSupabase();
     const pSlug = data.slug || slugify(data.name);
-    const now = new Date().toISOString();
 
-    if (sb) {
-      try {
-        const { data: inserted, error } = await sb
-          .from("playbook_categories")
-          .insert({
-            name: data.name,
-            slug: pSlug,
-            description: data.description || null,
-            cover_image_url: data.cover_image_url || "/covers/listing-agent-playbook.jpg",
-            sort_order: 99,
-          })
-          .select("id")
-          .single();
-        if (!error && inserted) return { success: true, id: inserted.id };
-      } catch {}
-    }
+    if (!sb) throw new Error("Database connection unavailable");
 
-    const newProd: PlaybookProduct = {
-      id: `prod-${Date.now()}`,
-      name: data.name,
-      slug: pSlug,
-      description: data.description || null,
-      cover_image_url: data.cover_image_url || "/covers/listing-agent-playbook.jpg",
-      sort_order: memoryStore.products.length + 1,
-      sections_count: 1,
-      lessons_count: 0,
-      published_count: 0,
-      draft_count: 0,
-      members_count: 0,
-      status: data.status || "published",
-      assigned_groups: [{ id: "grp-1", name: "All Agents" }],
-      created_at: now,
-      updated_at: now,
-    };
-    memoryStore.products.push(newProd);
-    return { success: true, id: newProd.id };
+    const { data: inserted, error } = await sb
+      .from("playbook_categories")
+      .insert({
+        name: data.name.trim(),
+        slug: pSlug,
+        description: data.description || null,
+        cover_image_url: data.cover_image_url || "/covers/listing-agent-playbook.jpg",
+        sort_order: 99,
+        published: data.status !== "draft",
+      })
+      .select("id")
+      .single();
+
+    if (error) throw new Error(error.message);
+    return { success: true, id: inserted.id };
   });
 
 export const updateAdminProduct = createServerFn({ method: "POST" })
@@ -1867,30 +1859,39 @@ export const updateAdminProduct = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const sb = await getSupabase();
-    if (sb) {
-      try {
-        await sb
-          .from("playbook_categories")
-          .update({
-            ...(data.name && { name: data.name }),
-            ...(data.slug && { slug: data.slug }),
-            ...(data.description !== undefined && { description: data.description }),
-            ...(data.cover_image_url && { cover_image_url: data.cover_image_url }),
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", data.id);
-      } catch {}
+    if (!sb) throw new Error("Database connection unavailable");
+
+    const { data: existing } = await sb
+      .from("playbook_categories")
+      .select("name")
+      .eq("id", data.id)
+      .maybeSingle();
+
+    const { error } = await sb
+      .from("playbook_categories")
+      .update({
+        ...(data.name && { name: data.name.trim() }),
+        ...(data.slug && { slug: data.slug }),
+        ...(data.description !== undefined && { description: data.description }),
+        ...(data.cover_image_url && { cover_image_url: data.cover_image_url }),
+        ...(data.status !== undefined && { published: data.status !== "draft" }),
+      })
+      .eq("id", data.id);
+
+    if (error) throw new Error(error.message);
+
+    // Keep child lessons and quizzes synced if course name changed
+    if (data.name && existing?.name && data.name.trim() !== existing.name) {
+      await sb
+        .from("playbooks")
+        .update({ category: data.name.trim() })
+        .or(`category_id.eq.${data.id},category.eq.${existing.name}`);
+      await sb
+        .from("playbook_quizzes")
+        .update({ product_name: data.name.trim() })
+        .or(`category_id.eq.${data.id},product_name.eq.${existing.name}`);
     }
 
-    const found = memoryStore.products.find((p) => p.id === data.id || p.slug === data.id);
-    if (found) {
-      if (data.name) found.name = data.name;
-      if (data.slug) found.slug = data.slug;
-      if (data.description !== undefined) found.description = data.description;
-      if (data.cover_image_url) found.cover_image_url = data.cover_image_url;
-      if (data.status) found.status = data.status;
-      found.updated_at = new Date().toISOString();
-    }
     return { success: true };
   });
 
@@ -1898,98 +1899,110 @@ export const deleteAdminProduct = createServerFn({ method: "POST" })
   .validator((d: { id: string }) => d)
   .handler(async ({ data }) => {
     const sb = await getSupabase();
-    if (sb) {
-      try {
-        await sb.from("playbook_categories").delete().eq("id", data.id);
-      } catch {}
+    if (!sb) throw new Error("Database connection unavailable");
+
+    const { data: cat } = await sb
+      .from("playbook_categories")
+      .select("id, name")
+      .eq("id", data.id)
+      .maybeSingle();
+
+    if (cat?.name) {
+      await sb
+        .from("playbooks")
+        .delete()
+        .or(`category_id.eq.${cat.id},category.eq.${cat.name}`);
     }
-    const idx = memoryStore.products.findIndex((p) => p.id === data.id || p.slug === data.id);
-    if (idx !== -1) memoryStore.products.splice(idx, 1);
+
+    const { error } = await sb.from("playbook_categories").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
     return { success: true };
   });
 
 export const createPlaybookSection = createServerFn({ method: "POST" })
   .validator((d: { productName: string; sectionName: string }) => d)
   .handler(async ({ data }) => {
-    const { productName, sectionName } = data;
+    const productName = data.productName.trim();
+    const sectionName = data.sectionName.trim();
     const now = new Date().toISOString();
 
-    // Create an initial draft placeholder lesson in this section
-    const newLessonId = `pb-sec-${Date.now()}`;
-    const newLesson: PlaybookRecord & { version_counter: number } = {
-      id: newLessonId,
-      title: `${sectionName} - Overview`,
-      slug: slugify(`${productName}-${sectionName}-overview`),
-      category: sectionName,
-      product: productName,
-      subcategory: sectionName,
-      sort_order: 1,
-      summary: `Overview and procedures for ${sectionName}`,
-      content: `# ${sectionName}\n\n## Purpose\nDefine standard procedures and best practices for this module.\n\n## When to use this\nFollow these steps when executing ${sectionName}.\n\n## Steps\n1. Review module objectives.\n2. Execute team workflow.\n\n## Notes / gotchas\nNone noted.\n\n## Related playbooks\n- Team Standards`,
-      tags: [productName.split(" ")[0], "SOP"],
-      owner: "Matt Smith",
-      status: "draft",
-      last_reviewed_at: now,
-      last_reviewed_by: "Admin",
-      assigned_groups: [{ id: "grp-1", name: "All Agents" }],
-      assigned_group_ids: ["grp-1"],
-      is_review_overdue: false,
-      months_since_review: 0,
-      version_counter: 1,
-      created_at: now,
-      updated_at: now,
-    };
-
-    memoryStore.playbooks.push(newLesson);
-
     const sb = await getSupabase();
-    if (sb) {
-      try {
-        await sb.from("playbooks").insert({
-          id: newLessonId,
-          title: newLesson.title,
-          slug: newLesson.slug,
-          category: productName,
-          subcategory: sectionName,
-          sort_order: 1,
-          summary: newLesson.summary,
-          content: newLesson.content,
-          tags: newLesson.tags,
-          owner: newLesson.owner,
-          status: "draft",
-          source: "manual",
-          last_reviewed_at: now,
-        });
-      } catch {}
-    }
+    if (!sb) throw new Error("Database connection unavailable");
 
-    return { success: true, lessonId: newLessonId };
+    const { data: catMatch } = await sb
+      .from("playbook_categories")
+      .select("id")
+      .eq("name", productName)
+      .maybeSingle();
+
+    const baseSlug = slugify(`${productName}-${sectionName}-overview`) || `section-${Date.now()}`;
+    const { data: slugTaken } = await sb
+      .from("playbooks")
+      .select("id")
+      .eq("slug", baseSlug)
+      .maybeSingle();
+    const finalSlug = slugTaken?.id
+      ? `${baseSlug}-${Date.now().toString(36).slice(-4)}`
+      : baseSlug;
+
+    const { data: inserted, error } = await sb
+      .from("playbooks")
+      .insert({
+        title: `${sectionName} - Overview`,
+        slug: finalSlug,
+        category: productName,
+        category_id: catMatch?.id || null,
+        subcategory: sectionName,
+        sort_order: 1,
+        summary: `Overview and procedures for ${sectionName}`,
+        content: `# ${sectionName}\n\n## Purpose\nDefine standard procedures and best practices for this module.\n\n## Steps\n1. Review module objectives.\n2. Execute team workflow.\n`,
+        tags: [productName.split(" ")[0], "SOP"],
+        owner: "Matt Smith",
+        status: "draft",
+        source: "manual",
+        last_reviewed_at: now,
+      })
+      .select("id")
+      .single();
+
+    if (error) throw new Error(`Failed to create section: ${error.message}`);
+    return { success: true, lessonId: inserted.id };
   });
 
 export const renamePlaybookSection = createServerFn({ method: "POST" })
   .validator((d: { productName: string; oldSectionName: string; newSectionName: string }) => d)
   .handler(async ({ data }) => {
-    const { productName, oldSectionName, newSectionName } = data;
+    const productName = data.productName.trim();
+    const oldSectionName = data.oldSectionName.trim();
+    const newSectionName = data.newSectionName.trim();
     const now = new Date().toISOString();
 
-    memoryStore.playbooks.forEach((p) => {
-      const matchProd = p.product === productName || p.category === productName;
-      const matchSec = p.subcategory === oldSectionName || p.category === oldSectionName;
-      if (matchProd && matchSec) {
-        p.subcategory = newSectionName;
-        p.updated_at = now;
-      }
-    });
-
     const sb = await getSupabase();
-    if (sb) {
-      try {
-        await sb
-          .from("playbooks")
-          .update({ subcategory: newSectionName, updated_at: now })
-          .or(`category.eq.${productName},subcategory.eq.${oldSectionName}`);
-      } catch {}
+    if (!sb) throw new Error("Database connection unavailable");
+
+    const { error } = await sb
+      .from("playbooks")
+      .update({ subcategory: newSectionName, updated_at: now })
+      .eq("category", productName)
+      .eq("subcategory", oldSectionName);
+
+    if (error) throw new Error(`Failed to rename section: ${error.message}`);
+
+    // Handle fallback rows if renaming "01 General Modules" where subcategory was NULL
+    if (oldSectionName === "01 General Modules") {
+      await sb
+        .from("playbooks")
+        .update({ subcategory: newSectionName, updated_at: now })
+        .eq("category", productName)
+        .is("subcategory", null);
     }
+
+    // Keep any quizzes attached to this section synced
+    await sb
+      .from("playbook_quizzes")
+      .update({ section_name: newSectionName, updated_at: now })
+      .eq("product_name", productName)
+      .eq("section_name", oldSectionName);
 
     return { success: true };
   });
@@ -1997,25 +2010,35 @@ export const renamePlaybookSection = createServerFn({ method: "POST" })
 export const deletePlaybookSection = createServerFn({ method: "POST" })
   .validator((d: { productName: string; sectionName: string }) => d)
   .handler(async ({ data }) => {
-    const { productName, sectionName } = data;
-    const idxs: number[] = [];
-    memoryStore.playbooks.forEach((p, i) => {
-      const matchProd = p.product === productName || p.category === productName;
-      const matchSec = p.subcategory === sectionName || p.category === sectionName;
-      if (matchProd && matchSec) idxs.push(i);
-    });
-
-    idxs.reverse().forEach((i) => memoryStore.playbooks.splice(i, 1));
+    const productName = data.productName.trim();
+    const sectionName = data.sectionName.trim();
 
     const sb = await getSupabase();
-    if (sb) {
-      try {
-        await sb
-          .from("playbooks")
-          .delete()
-          .eq("subcategory", sectionName);
-      } catch {}
+    if (!sb) throw new Error("Database connection unavailable");
+
+    const { error } = await sb
+      .from("playbooks")
+      .delete()
+      .eq("category", productName)
+      .eq("subcategory", sectionName);
+
+    if (error) throw new Error(`Failed to delete section: ${error.message}`);
+
+    // Also delete fallback rows if deleting "01 General Modules" where subcategory was NULL
+    if (sectionName === "01 General Modules") {
+      await sb
+        .from("playbooks")
+        .delete()
+        .eq("category", productName)
+        .is("subcategory", null);
     }
+
+    // Remove quizzes attached to the deleted section
+    await sb
+      .from("playbook_quizzes")
+      .delete()
+      .eq("product_name", productName)
+      .eq("section_name", sectionName);
 
     return { success: true };
   });

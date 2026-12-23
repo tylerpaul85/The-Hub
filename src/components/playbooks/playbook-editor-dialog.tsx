@@ -93,7 +93,7 @@ export function PlaybookEditorDialog({
   useEffect(() => {
     if (playbook) {
       setTitle(playbook.title || "");
-      setCategory(playbook.category || "General");
+      setCategory(playbook.subcategory || defaultCategory || playbook.category || "01 General");
       setSummary(playbook.summary || "");
       setContent(playbook.content || "");
       setTagsInput(playbook.tags?.join(", ") || "");
