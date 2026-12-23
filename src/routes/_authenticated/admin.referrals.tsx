@@ -1,38 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
-  Send,
   Search,
   ExternalLink,
   Copy,
   Check,
-  User,
   Phone,
   Mail,
   Home,
   MapPin,
-  DollarSign,
-  Building2,
-  Calendar,
-  Clock,
-  Filter,
   RefreshCw,
   Eye,
-  CheckCircle2,
-  AlertCircle,
   FileText,
   Trash2,
-  Edit,
-  Share2,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -65,12 +54,13 @@ import {
 } from "@/lib/referrals.functions";
 import { publicUrl } from "@/lib/public-url";
 import { cn } from "@/lib/utils";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/admin/referrals")({
   ssr: false,
   component: AdminReferralsPage,
   head: () => ({
-    meta: [{ title: "Outbound Referrals — MSREG Hub" }],
+    meta: [{ title: "Referrals — MSREG Hub" }],
   }),
 });
 
@@ -105,23 +95,23 @@ const STATUS_CONFIG: Record<
 > = {
   pending: {
     label: "Pending Review",
-    badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-    dotClass: "bg-amber-400",
+    badgeClass: "bg-warning-subtle text-warning border-warning-line",
+    dotClass: "bg-warning",
   },
   in_progress: {
     label: "In Progress",
-    badgeClass: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-    dotClass: "bg-blue-400",
+    badgeClass: "bg-info-subtle text-info border-info-line",
+    dotClass: "bg-info",
   },
   placed: {
     label: "Placed",
-    badgeClass: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-    dotClass: "bg-emerald-400",
+    badgeClass: "bg-success-subtle text-success border-success-line",
+    dotClass: "bg-success",
   },
   closed: {
     label: "Closed",
-    badgeClass: "bg-purple-500/15 text-purple-400 border-purple-500/30",
-    dotClass: "bg-purple-400",
+    badgeClass: "bg-plum-subtle text-plum border-plum-line",
+    dotClass: "bg-plum",
   },
   archived: {
     label: "Archived",
@@ -276,8 +266,8 @@ function AdminReferralsPage() {
       <PageHeader
         category="Operations"
         categoryTo="/requests"
-        title="Outbound Referrals"
-        description="Client Care processing desk for reviewing, tracking, and executing agent-submitted outbound client referrals."
+        title="Referrals"
+        description="Clients our agents have asked us to refer to another market."
       >
         <div className="flex items-center gap-2">
           <Button
@@ -286,82 +276,44 @@ function AdminReferralsPage() {
             onClick={handleCopyLink}
             className="gap-1.5 text-xs border-border"
           >
-            {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>Copy Form Link</span>
+            {copiedLink ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>Copy form link</span>
           </Button>
 
           <Link to="/referral-form" target="_blank">
-            <Button size="sm" className="gap-1.5 text-xs bg-gold hover:bg-gold/90 text-navy font-semibold">
+            <Button size="sm" className="gap-1.5 text-xs bg-primary hover:bg-primary-hover text-primary-foreground font-semibold">
               <ExternalLink className="h-3.5 w-3.5" />
-              <span>Open Agent Form</span>
+              <span>New referral</span>
             </Button>
           </Link>
         </div>
       </PageHeader>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-border bg-card p-4 space-y-1">
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            Total Submissions
-          </p>
-          <p className="text-2xl font-extrabold text-foreground">{metrics.total}</p>
-        </div>
-
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-1">
-          <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-            Pending Review
-          </p>
-          <p className="text-2xl font-extrabold text-amber-400">{metrics.pending}</p>
-        </div>
-
-        <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 space-y-1">
-          <p className="text-xs font-semibold text-blue-400 uppercase tracking-wider">
-            In Progress
-          </p>
-          <p className="text-2xl font-extrabold text-blue-400">{metrics.inProgress}</p>
-        </div>
-
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-1">
-          <p className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-            Placed / Closed
-          </p>
-          <p className="text-2xl font-extrabold text-emerald-400">{metrics.placedOrClosed}</p>
-        </div>
-      </div>
-
       {/* Filters & Search */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by client, agent, phone, area..."
+            placeholder="Client, agent, phone or area"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-9 text-xs bg-background/80"
+            className="pl-9"
           />
         </div>
 
         {/* Status Filter & Refresh */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-lg border border-border/50 text-xs">
-            {["all", "pending", "in_progress", "placed", "closed"].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={cn(
-                  "px-2.5 py-1 rounded-md capitalize transition-colors font-medium",
-                  statusFilter === st
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {st.replace("_", " ")}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Referral status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={["all", "pending", "in_progress", "placed", "closed"].map((value) => ({
+              value,
+              label: value === "all" ? "All" : value === "in_progress" ? "In progress" : value[0].toUpperCase() + value.slice(1),
+              count: value === "all" ? referrals.length : referrals.filter((r) => (r.status || "pending") === value).length,
+            }))}
+          />
 
           <Button
             variant="ghost"
@@ -377,14 +329,14 @@ function AdminReferralsPage() {
       </div>
 
       {/* Referrals Table */}
-      <div className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
+      <div className="rounded-lg border border-border bg-card overflow-hidden">
         <Table>
-          <TableHeader className="bg-muted/40">
-            <TableRow className="border-border/60 hover:bg-transparent">
-              <TableHead className="text-xs font-semibold">Client Name</TableHead>
-              <TableHead className="text-xs font-semibold">Referring Agent</TableHead>
-              <TableHead className="text-xs font-semibold">Type & Timeline</TableHead>
-              <TableHead className="text-xs font-semibold">Market / Details</TableHead>
+          <TableHeader className="bg-muted">
+            <TableRow className="border-border hover:bg-transparent">
+              <TableHead className="text-xs font-semibold">Client name</TableHead>
+              <TableHead className="text-xs font-semibold">Referring agent</TableHead>
+              <TableHead className="text-xs font-semibold">Type & timeline</TableHead>
+              <TableHead className="text-xs font-semibold">Market / details</TableHead>
               <TableHead className="text-xs font-semibold">Submitted</TableHead>
               <TableHead className="text-xs font-semibold">Status</TableHead>
               <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
@@ -418,7 +370,7 @@ function AdminReferralsPage() {
                   <TableRow
                     key={r.id}
                     onClick={() => openDetail(r)}
-                    className="border-border/60 hover:bg-muted/30 cursor-pointer transition-colors"
+                    className="border-border hover:bg-muted cursor-pointer transition-colors"
                   >
                     {/* Client Name */}
                     <TableCell className="py-3">
@@ -433,7 +385,7 @@ function AdminReferralsPage() {
                     <TableCell className="py-3">
                       <div className="text-xs font-medium text-foreground">{r.agent_name}</div>
                       {r.agent_email && (
-                        <div className="text-[11px] text-muted-foreground truncate max-w-[140px]">
+                        <div className="text-xs text-muted-foreground truncate max-w-[140px]">
                           {r.agent_email}
                         </div>
                       )}
@@ -444,15 +396,15 @@ function AdminReferralsPage() {
                       <div className="flex items-center gap-1.5">
                         <span
                           className={cn(
-                            "px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider",
+                            "px-2 py-0.5 rounded text-xs font-semibold",
                             r.transaction_type === "buying"
-                              ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                              ? "bg-info-subtle text-info"
                               : r.transaction_type === "selling"
-                              ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                              : "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                              ? "bg-warning-subtle text-warning"
+                              : "bg-plum-subtle text-plum"
                           )}
                         >
-                          {r.transaction_type === "both" ? "Buy & Sell" : r.transaction_type}
+                          {r.transaction_type === "both" ? "Buy & sell" : r.transaction_type}
                         </span>
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">{r.timeline}</div>
@@ -486,7 +438,7 @@ function AdminReferralsPage() {
                     <TableCell className="py-3">
                       <span
                         className={cn(
-                          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium border",
+                          "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-medium border",
                           cfg.badgeClass
                         )}
                       >
@@ -521,23 +473,23 @@ function AdminReferralsPage() {
       {selectedReferral && (
         <Dialog open={!!selectedReferral} onOpenChange={(open) => !open && setSelectedReferral(null)}>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader className="pb-3 border-b border-border/60">
+            <DialogHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <DialogTitle className="text-xl font-bold flex items-center gap-2">
+                  <DialogTitle className="text-xl font-semibold flex items-center gap-2">
                     <span>{selectedReferral.client_name}</span>
                     <span
                       className={cn(
-                        "px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider",
+                        "px-2 py-0.5 rounded text-xs font-semibold",
                         selectedReferral.transaction_type === "buying"
-                          ? "bg-blue-500/10 text-blue-400 border border-blue-500/20"
+                          ? "bg-info-subtle text-info"
                           : selectedReferral.transaction_type === "selling"
-                          ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-                          : "bg-purple-500/10 text-purple-400 border border-purple-500/20"
+                          ? "bg-warning-subtle text-warning"
+                          : "bg-plum-subtle text-plum"
                       )}
                     >
                       {selectedReferral.transaction_type === "both"
-                        ? "Buying & Selling"
+                        ? "Buying & selling"
                         : selectedReferral.transaction_type}
                     </span>
                   </DialogTitle>
@@ -555,23 +507,23 @@ function AdminReferralsPage() {
                   className="gap-1.5 text-xs shrink-0"
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  <span>Copy Summary</span>
+                  <span>Copy summary</span>
                 </Button>
               </div>
             </DialogHeader>
 
             <div className="space-y-5 py-2">
               {/* Client & Referring Agent Card */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-xl border border-border/60">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted p-4 rounded-lg border border-border">
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Client Contact
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Client contact
                   </p>
-                  <p className="text-sm font-bold text-foreground">{selectedReferral.client_name}</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedReferral.client_name}</p>
                   <div className="flex items-center gap-2 text-xs">
                     <a
                       href={`tel:${selectedReferral.client_phone}`}
-                      className="text-primary hover:underline flex items-center gap-1 font-medium"
+                      className="text-accent hover:underline flex items-center gap-1 font-medium"
                     >
                       <Phone className="h-3 w-3" />
                       <span>{selectedReferral.client_phone}</span>
@@ -581,7 +533,7 @@ function AdminReferralsPage() {
                     <div className="flex items-center gap-2 text-xs">
                       <a
                         href={`mailto:${selectedReferral.client_email}`}
-                        className="text-primary hover:underline flex items-center gap-1 truncate"
+                        className="text-accent hover:underline flex items-center gap-1 truncate"
                       >
                         <Mail className="h-3 w-3" />
                         <span>{selectedReferral.client_email}</span>
@@ -591,15 +543,15 @@ function AdminReferralsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Referring Agent
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Referring agent
                   </p>
-                  <p className="text-sm font-bold text-foreground">{selectedReferral.agent_name}</p>
+                  <p className="text-sm font-semibold text-foreground">{selectedReferral.agent_name}</p>
                   {selectedReferral.agent_email && (
                     <div className="flex items-center gap-2 text-xs">
                       <a
                         href={`mailto:${selectedReferral.agent_email}`}
-                        className="text-primary hover:underline flex items-center gap-1"
+                        className="text-accent hover:underline flex items-center gap-1"
                       >
                         <Mail className="h-3 w-3" />
                         <span>{selectedReferral.agent_email}</span>
@@ -615,11 +567,11 @@ function AdminReferralsPage() {
               {/* Buying Info */}
               {(selectedReferral.transaction_type === "buying" ||
                 selectedReferral.transaction_type === "both") && (
-                <div className="space-y-2 border border-blue-500/20 bg-blue-500/5 p-4 rounded-xl">
-                  <p className="text-xs font-bold text-blue-400 uppercase tracking-wider">Buying Details</p>
+                <div className="space-y-2 bg-info-subtle p-4 rounded-lg">
+                  <p className="text-xs font-semibold text-info">Buying details</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <span className="text-muted-foreground">Target Area:</span>{" "}
+                      <span className="text-muted-foreground">Target area:</span>{" "}
                       <span className="font-semibold text-foreground">
                         {selectedReferral.buying_area || "Not specified"}
                       </span>
@@ -632,8 +584,8 @@ function AdminReferralsPage() {
                     </div>
                     {selectedReferral.buying_criteria && (
                       <div className="sm:col-span-2 space-y-1">
-                        <span className="text-muted-foreground">Property Wishlist:</span>
-                        <p className="text-foreground bg-background/60 p-2.5 rounded-md border border-border/50 text-xs leading-relaxed whitespace-pre-wrap">
+                        <span className="text-muted-foreground">Property wishlist:</span>
+                        <p className="text-foreground bg-background p-2.5 rounded-md border border-border text-xs leading-relaxed whitespace-pre-wrap">
                           {selectedReferral.buying_criteria}
                         </p>
                       </div>
@@ -645,10 +597,10 @@ function AdminReferralsPage() {
               {/* Selling Info */}
               {(selectedReferral.transaction_type === "selling" ||
                 selectedReferral.transaction_type === "both") && (
-                <div className="space-y-2 border border-amber-500/20 bg-amber-500/5 p-4 rounded-xl">
-                  <p className="text-xs font-bold text-amber-400 uppercase tracking-wider">Selling Details</p>
+                <div className="space-y-2 bg-warning-subtle p-4 rounded-lg">
+                  <p className="text-xs font-semibold text-warning">Selling details</p>
                   <div className="text-xs">
-                    <span className="text-muted-foreground">Address Being Sold:</span>{" "}
+                    <span className="text-muted-foreground">Address being sold:</span>{" "}
                     <span className="font-semibold text-foreground">
                       {selectedReferral.selling_address || "Not specified"}
                     </span>
@@ -661,14 +613,14 @@ function AdminReferralsPage() {
                 selectedReferral.broker_address ||
                 selectedReferral.broker_email ||
                 selectedReferral.broker_phone) && (
-                <div className="space-y-2 border border-purple-500/20 bg-purple-500/5 p-4 rounded-xl">
-                  <p className="text-xs font-bold text-purple-400 uppercase tracking-wider">
-                    Brokerage & Assigned Agent
+                <div className="space-y-2 bg-plum-subtle p-4 rounded-lg">
+                  <p className="text-xs font-semibold text-plum">
+                    Brokerage & assigned agent
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     {selectedReferral.assigned_agent && (
                       <div>
-                        <span className="text-muted-foreground">Assigned Agent:</span>{" "}
+                        <span className="text-muted-foreground">Assigned agent:</span>{" "}
                         <span className="font-semibold text-foreground">
                           {selectedReferral.assigned_agent}
                         </span>
@@ -676,16 +628,16 @@ function AdminReferralsPage() {
                     )}
                     {selectedReferral.broker_address && (
                       <div>
-                        <span className="text-muted-foreground">Broker Address:</span>{" "}
+                        <span className="text-muted-foreground">Broker address:</span>{" "}
                         <span className="text-foreground">{selectedReferral.broker_address}</span>
                       </div>
                     )}
                     {selectedReferral.broker_email && (
                       <div>
-                        <span className="text-muted-foreground">Broker Email:</span>{" "}
+                        <span className="text-muted-foreground">Broker email:</span>{" "}
                         <a
                           href={`mailto:${selectedReferral.broker_email}`}
-                          className="text-primary hover:underline"
+                          className="text-accent hover:underline"
                         >
                           {selectedReferral.broker_email}
                         </a>
@@ -693,10 +645,10 @@ function AdminReferralsPage() {
                     )}
                     {selectedReferral.broker_phone && (
                       <div>
-                        <span className="text-muted-foreground">Broker Phone:</span>{" "}
+                        <span className="text-muted-foreground">Broker phone:</span>{" "}
                         <a
                           href={`tel:${selectedReferral.broker_phone}`}
-                          className="text-primary hover:underline"
+                          className="text-accent hover:underline"
                         >
                           {selectedReferral.broker_phone}
                         </a>
@@ -709,19 +661,19 @@ function AdminReferralsPage() {
               {/* Submitter Notes */}
               {selectedReferral.notes && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-                    Agent Notes
+                  <p className="text-xs font-semibold text-muted-foreground">
+                    Agent notes
                   </p>
-                  <div className="p-3 bg-muted/40 rounded-lg border border-border text-xs text-foreground leading-relaxed whitespace-pre-wrap">
+                  <div className="p-3 bg-muted rounded-lg border border-border text-xs text-foreground leading-relaxed whitespace-pre-wrap">
                     {selectedReferral.notes}
                   </div>
                 </div>
               )}
 
               {/* Client Care & Admin Controls */}
-              <div className="border-t border-border pt-4 space-y-4">
-                <p className="text-xs font-bold text-gold uppercase tracking-wider">
-                  Client Care Management Controls
+              <div className="pt-4 space-y-4">
+                <p className="text-xs font-semibold text-accent">
+                  Client Care management controls
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -729,12 +681,12 @@ function AdminReferralsPage() {
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold">Status</Label>
                     <Select value={editStatus} onValueChange={setEditStatus}>
-                      <SelectTrigger className="bg-background text-xs">
+                      <SelectTrigger className="text-xs">
                         <SelectValue placeholder="Select status" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="pending">Pending Review</SelectItem>
-                        <SelectItem value="in_progress">In Progress</SelectItem>
+                        <SelectItem value="pending">Pending review</SelectItem>
+                        <SelectItem value="in_progress">In progress</SelectItem>
                         <SelectItem value="placed">Placed</SelectItem>
                         <SelectItem value="closed">Closed</SelectItem>
                         <SelectItem value="archived">Archived</SelectItem>
@@ -744,12 +696,12 @@ function AdminReferralsPage() {
 
                   {/* Assigned Specialist */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold">Assigned Specialist</Label>
+                    <Label className="text-xs font-semibold">Assigned specialist</Label>
                     <Input
                       placeholder="e.g. Client Care Specialist"
                       value={editAssignedTo}
                       onChange={(e) => setEditAssignedTo(e.target.value)}
-                      className="bg-background text-xs"
+                      className="text-xs"
                     />
                   </div>
                 </div>
@@ -757,25 +709,25 @@ function AdminReferralsPage() {
                 {/* Internal Notes */}
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">
-                    Internal Processing Notes (Client Care Only)
+                    Internal processing notes (Client Care only)
                   </Label>
                   <Textarea
                     rows={3}
                     placeholder="e.g. Sent referral agreement on 10/12 to KW agent, 25% fee agreed. Waiting on client signed paperwork..."
                     value={editInternalNotes}
                     onChange={(e) => setEditInternalNotes(e.target.value)}
-                    className="bg-background text-xs"
+                    className="text-xs"
                   />
                 </div>
               </div>
             </div>
 
-            <DialogFooter className="border-t border-border/60 pt-3 flex items-center justify-between">
+            <DialogFooter className="pt-3 flex items-center justify-between">
               <Button
                 variant="destructive"
                 size="sm"
-                onClick={() => {
-                  if (confirm("Are you sure you want to delete this referral record?")) {
+                onClick={async () => {
+                  if (await confirmAction("Are you sure you want to delete this referral record?")) {
                     deleteMutation.mutate(selectedReferral.id);
                   }
                 }}
@@ -794,9 +746,9 @@ function AdminReferralsPage() {
                   size="sm"
                   onClick={() => updateMutation.mutate()}
                   disabled={updateMutation.isPending}
-                  className="bg-gold hover:bg-gold/90 text-navy font-semibold text-xs"
+                  className="bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs"
                 >
-                  {updateMutation.isPending ? "Saving..." : "Save Changes"}
+                  {updateMutation.isPending ? "Saving..." : "Save changes"}
                 </Button>
               </div>
             </DialogFooter>

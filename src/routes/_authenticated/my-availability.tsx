@@ -36,10 +36,11 @@ import {
   submitAvailability,
   deleteAvailability,
 } from "@/lib/duty-calendar.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/my-availability")({
   component: MyAvailabilityPage,
-  head: () => ({ meta: [{ title: "My Availability — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "My availability — MSREG Hub" }] }),
 });
 
 const REASONS = [
@@ -50,7 +51,7 @@ const REASONS = [
 ] as const;
 
 const OFFICES = [
-  { value: "all", label: "All Offices" },
+  { value: "all", label: "All offices" },
   { value: "rolla", label: "Rolla" },
   { value: "str", label: "St. Robert" },
   { value: "loz", label: "Lake of the Ozarks" },
@@ -153,8 +154,8 @@ function MyAvailabilityPage() {
       <div className="flex items-center justify-between gap-2 flex-wrap mb-6">
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2">
-            <CalendarOff className="h-6 w-6 text-gold" />
-            My Availability
+            <CalendarOff className="h-6 w-6 text-muted-foreground" />
+            My availability
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Pick your profile and submit out-of-office dates.
@@ -163,13 +164,13 @@ function MyAvailabilityPage() {
         <Button
           onClick={openNew}
           disabled={!selectedAgent}
-          className="bg-gold text-navy hover:bg-gold/90"
+          className="bg-primary text-primary-foreground hover:bg-primary-hover"
         >
-          <Plus className="h-4 w-4 mr-1" /> Submit Time Off
+          <Plus className="h-4 w-4 mr-1" /> Submit time off
         </Button>
       </div>
 
-      <div className="rounded-md border border-gold/30 bg-card p-4 mb-4 grid gap-3 sm:grid-cols-[180px_1fr]">
+      <div className="rounded-md border border-border bg-card p-4 mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[180px_1fr]">
         <div>
           <Label className="text-xs text-muted-foreground">Office</Label>
           <Select value={officeFilter} onValueChange={setOfficeFilter}>
@@ -187,7 +188,7 @@ function MyAvailabilityPage() {
         </div>
         <div>
           <Label className="text-xs text-muted-foreground flex items-center gap-1">
-            <UserCircle className="h-3.5 w-3.5 text-gold" /> Your Profile
+            <UserCircle className="h-3.5 w-3.5 text-muted-foreground" /> Your profile
           </Label>
           <Select value={selectedAgent} onValueChange={setSelectedAgent}>
             <SelectTrigger>
@@ -212,20 +213,20 @@ function MyAvailabilityPage() {
       </div>
 
       {!selectedAgent && (
-        <div className="rounded-md border border-gold/30 bg-gold/5 p-4 text-sm text-muted-foreground">
+        <div className="rounded-md bg-accent-subtle p-4 text-sm text-muted-foreground">
           Select your profile above to view and submit your out-of-office dates.
         </div>
       )}
 
       {selectedAgent && (
         <div className="rounded-md border border-border bg-card overflow-hidden">
-          <div className="px-4 py-2 border-b border-border bg-navy/40 text-sm text-gold">
+          <div className="px-4 py-2 border-b border-border bg-surface-1 text-sm text-accent">
             Viewing time off for <span className="font-medium">{me?.name}</span>
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Date Range</TableHead>
+                <TableHead>Date range</TableHead>
                 <TableHead>Reason</TableHead>
                 <TableHead className="w-32 text-right">Actions</TableHead>
               </TableRow>
@@ -258,11 +259,11 @@ function MyAvailabilityPage() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        onClick={() => {
-                          if (confirm("Delete this time off entry?")) delMut.mutate(r.id);
+                        onClick={async () => {
+                          if (await confirmAction("Delete this time off entry?")) delMut.mutate(r.id);
                         }}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <Trash2 className="h-4 w-4 text-danger" />
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -276,19 +277,19 @@ function MyAvailabilityPage() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit Time Off" : "Submit Time Off"}</DialogTitle>
+            <DialogTitle>{editing ? "Edit time off" : "Submit time off"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="text-sm text-muted-foreground">
-              For <span className="text-gold font-medium">{me?.name}</span>
+              For <span className="text-accent font-medium">{me?.name}</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Start Date</Label>
+                <Label>Start date</Label>
                 <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
               </div>
               <div>
-                <Label>End Date</Label>
+                <Label>End date</Label>
                 <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
               </div>
             </div>
@@ -314,7 +315,7 @@ function MyAvailabilityPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover"
               onClick={() => saveMut.mutate()}
               disabled={saveMut.isPending}
             >

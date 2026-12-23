@@ -1,4 +1,5 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,22 +32,11 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
-import {
-  Boxes,
-  Plus,
-  Pencil,
-  AlertTriangle,
-  CheckCircle2,
-  Trash2,
-  Gift,
-  Clock,
-  PackageCheck,
-  Shirt,
-  Search,
-} from "lucide-react";
+import { Boxes, Plus, Pencil, AlertTriangle, Trash2, Gift, Shirt, Search } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { confirmAction } from "@/components/confirm-action";
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"] as const;
 const LOW_STOCK = 2;
@@ -74,7 +64,7 @@ export const Route = createFileRoute("/_authenticated/inventory")({
     return {};
   },
   component: InventoryPage,
-  head: () => ({ meta: [{ title: "Closing Gifts & Inventory — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Closing gifts — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
@@ -132,18 +122,18 @@ function InventoryPage() {
   if (!canAccess) {
     return (
       <div className="p-8 max-w-xl mx-auto text-center space-y-4 pt-16">
-        <div className="p-3 w-12 h-12 rounded-full bg-gold/15 text-gold mx-auto flex items-center justify-center">
+        <div className="p-3 w-12 h-12 rounded-full bg-surface-2 text-muted-foreground mx-auto flex items-center justify-center">
           <Gift className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-bold tracking-tight">Closing Gifts Access</h1>
+        <h1 className="text-xl font-semibold">Closing gifts access</h1>
         <p className="text-sm text-muted-foreground">
           The inventory and fulfillment management panel is restricted to Client Care and Operations
           staff. To order a closing gift package for your clients, please use the agent request form.
         </p>
         <div className="pt-2">
           <Link to="/closing-gift">
-            <Button className="bg-gold text-navy font-semibold hover:bg-gold/90">
-              Submit Closing Gift Request
+            <Button className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover">
+              Submit closing gift request
             </Button>
           </Link>
         </div>
@@ -154,106 +144,47 @@ function InventoryPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="Closing Gifts & Inventory"
-        description="Unified fulfillment dashboard for client gift packages and live apparel inventory stock levels across all offices."
+        title="Closing gifts"
+        description="Gifts to put together, and the shirts we have on hand."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link to="/closing-gift">
               <Button
                 variant="outline"
                 size="sm"
-                className="h-9 border-border/80 hover:border-gold/60"
+                className="h-9 border-border hover:border-text-muted"
               >
-                <Gift className="h-4 w-4 mr-1.5 text-gold" />
-                New Gift Request
+                <Gift className="h-4 w-4 mr-1.5 text-muted-foreground" />
+                New gift
               </Button>
             </Link>
           </div>
         }
       />
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Total In Stock
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-foreground">
-              {totalUnits} <span className="text-xs font-normal text-muted-foreground">units</span>
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-surface-2 text-gold border border-border/60">
-            <Boxes className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Low Stock Alerts
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-amber-400">
-              {lowStockCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Pending Requests
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-sky-400">
-              {pendingRequestsCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
-            <Clock className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Fulfilled Packages
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-emerald-400">
-              {completedDeliveriesCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <PackageCheck className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
       {/* Main Unified Tabs */}
       <Tabs defaultValue="requests" className="space-y-4">
-        <TabsList className="bg-surface-2 p-1 rounded-xl border border-border/80">
+        <TabsList className="bg-surface-2 p-1 rounded-lg">
           <TabsTrigger
             value="requests"
-            className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-2xs rounded-lg px-4 py-1.5 text-xs font-semibold gap-2"
+            className="rounded-lg px-4 py-1.5 text-xs font-semibold gap-2"
           >
-            <Gift className="h-3.5 w-3.5 text-gold" />
-            Gift Requests
+            <Gift className="h-3.5 w-3.5 text-muted-foreground" />
+            Gifts
             {pendingRequestsCount > 0 && (
-              <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-[10px] px-1.5 py-0 h-4">
+              <Badge className="bg-warning-subtle text-warning border-warning-line text-xs px-1.5 py-0 h-4">
                 {pendingRequestsCount} new
               </Badge>
             )}
           </TabsTrigger>
           <TabsTrigger
             value="inventory"
-            className="data-[state=active]:bg-card data-[state=active]:text-foreground data-[state=active]:shadow-2xs rounded-lg px-4 py-1.5 text-xs font-semibold gap-2"
+            className="rounded-lg px-4 py-1.5 text-xs font-semibold gap-2"
           >
-            <Boxes className="h-3.5 w-3.5 text-gold" />
-            Apparel Inventory
+            <Boxes className="h-3.5 w-3.5 text-muted-foreground" />
+            Shirt stock
             {lowStockCount > 0 && (
-              <Badge className="bg-destructive/15 text-destructive border-destructive/30 text-[10px] px-1.5 py-0 h-4">
+              <Badge className="bg-danger-subtle text-danger border-danger-line text-xs px-1.5 py-0 h-4">
                 {lowStockCount} low
               </Badge>
             )}
@@ -313,23 +244,23 @@ function InventoryTab({
   });
 
   return (
-    <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 border-b border-border/80 bg-surface-2/40">
+    <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 border-b border-border bg-surface-2">
         <div className="flex items-center gap-2.5">
-          <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-            Color Filter:
+          <Label className="text-xs text-muted-foreground font-semibold">
+            Color filter:
           </Label>
           <Select value={colorFilter} onValueChange={setColorFilter}>
-            <SelectTrigger className="w-44 h-9 text-xs bg-surface-2 border-border/80">
+            <SelectTrigger className="w-44 h-9 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Colors ({colors.length})</SelectItem>
+              <SelectItem value="all">All colors ({colors.length})</SelectItem>
               {colors.map((c) => (
                 <SelectItem key={c.color} value={c.color}>
                   <div className="flex items-center gap-2">
                     <span
-                      className="h-2.5 w-2.5 rounded-full border border-border/60"
+                      className="h-2.5 w-2.5 rounded-full border border-border"
                       style={{ backgroundColor: c.hex }}
                     />
                     <span>{c.color}</span>
@@ -344,31 +275,31 @@ function InventoryTab({
           <Button
             size="sm"
             onClick={() => setAdding(true)}
-            className="bg-gold text-navy font-semibold hover:bg-gold/90 h-9 shadow-xs"
+            className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover h-9"
           >
-            <Plus className="h-4 w-4 mr-1.5" /> Add Stock Item
+            <Plus className="h-4 w-4 mr-1.5" /> Add stock item
           </Button>
         )}
       </div>
 
       <Table>
         <TableHeader>
-          <TableRow className="bg-surface-2 border-b border-border/80">
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground pl-4">
+          <TableRow className="bg-surface-2 border-b border-border">
+            <TableHead className="font-semibold text-xs text-muted-foreground pl-4">
               Size
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
-              Color &amp; Swatch
+            <TableHead className="font-semibold text-xs text-muted-foreground">
+              Color &amp; swatch
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground text-center">
-              Available Units
+            <TableHead className="font-semibold text-xs text-muted-foreground text-center">
+              Available units
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground text-right pr-4">
+            <TableHead className="font-semibold text-xs text-muted-foreground text-right pr-4">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-border/60">
+        <TableBody className="divide-y divide-border">
           {rows.length === 0 && (
             <TableRow>
               <TableCell colSpan={4} className="text-center text-muted-foreground py-10">
@@ -380,50 +311,50 @@ function InventoryTab({
             const low = r.quantity_available <= LOW_STOCK;
             const isZero = r.quantity_available === 0;
             return (
-              <TableRow key={r.id} className="hover:bg-accent/40 transition-colors">
-                <TableCell className="font-bold text-foreground pl-4">
-                  <span className="inline-block px-2 py-0.5 rounded bg-surface-2 border border-border/70 text-xs font-mono font-bold">
+              <TableRow key={r.id} className="hover:bg-surface-2 transition-colors">
+                <TableCell className="font-semibold text-foreground pl-4">
+                  <span className="inline-block px-2 py-0.5 rounded bg-surface-2 border border-border text-xs tabular-nums font-semibold">
                     {r.size}
                   </span>
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2.5">
                     <span
-                      className="h-4 w-4 rounded-full border border-border/80 shadow-2xs shrink-0"
+                      className="h-4 w-4 rounded-full border border-border shrink-0"
                       style={{ backgroundColor: r.color_hex }}
                     />
                     <div>
                       <span className="font-semibold text-foreground text-xs">{r.color}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono ml-2">
+                      <span className="text-xs text-muted-foreground tabular-nums ml-2">
                         {r.color_hex}
                       </span>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="text-center font-mono">
+                <TableCell className="text-center tabular-nums">
                   <div className="inline-flex items-center gap-2">
                     <span
                       className={cn(
-                        "font-bold text-sm",
+                        "font-semibold text-sm",
                         isZero
-                          ? "text-destructive"
+                          ? "text-danger"
                           : low
-                            ? "text-amber-400"
-                            : "text-emerald-400",
+                            ? "text-warning"
+                            : "text-success",
                       )}
                     >
                       {r.quantity_available}
                     </span>
                     {isZero ? (
-                      <Badge className="bg-destructive/15 text-destructive border-destructive/30 text-[9px] px-1.5 py-0">
+                      <Badge className="bg-danger-subtle text-danger border-danger-line text-xs px-1.5 py-0">
                         Out of stock
                       </Badge>
                     ) : low ? (
-                      <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[9px] px-1.5 py-0 flex items-center gap-1">
+                      <Badge className="bg-warning-subtle text-warning border-warning-line text-xs px-1.5 py-0 flex items-center gap-1">
                         <AlertTriangle className="h-2.5 w-2.5" /> Low
                       </Badge>
                     ) : (
-                      <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/20 text-[9px] px-1.5 py-0">
+                      <Badge className="bg-success-subtle text-success border-success-line text-xs px-1.5 py-0">
                         Healthy
                       </Badge>
                     )}
@@ -437,18 +368,18 @@ function InventoryTab({
                         variant="ghost"
                         onClick={() => setEditing(r)}
                         className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-                        title="Edit Stock"
+                        title="Edit stock"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
-                        onClick={() => {
-                          if (confirm(`Delete ${r.size} / ${r.color}?`)) delMut.mutate(r.id);
+                        onClick={async () => {
+                          if (await confirmAction(`Delete ${r.size} / ${r.color}?`)) delMut.mutate(r.id);
                         }}
-                        className="h-8 w-8 p-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                        title="Delete Item"
+                        className="h-8 w-8 p-0 text-danger hover:text-danger hover:bg-danger-subtle"
+                        title="Delete item"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -560,15 +491,15 @@ function InventoryDialog({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Shirt className="h-5 w-5 text-gold" />
-            {row ? "Edit Inventory Item" : "Add Inventory Item"}
+            <Shirt className="h-5 w-5 text-muted-foreground" />
+            {row ? "Edit inventory item" : "Add inventory item"}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 pt-2">
           <div>
             <Label className="mb-1.5 block text-xs font-semibold">Size</Label>
             <Select value={size} onValueChange={setSize} disabled={!!row}>
-              <SelectTrigger className="bg-surface-2 border-border/80">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -582,7 +513,7 @@ function InventoryDialog({
           </div>
           <div>
             <Label htmlFor="color" className="mb-1.5 block text-xs font-semibold">
-              Color Name
+              Color name
             </Label>
             <Input
               id="color"
@@ -590,12 +521,12 @@ function InventoryDialog({
               onChange={(e) => setColor(e.target.value)}
               placeholder="e.g. Navy Blue"
               disabled={!!row}
-              className="bg-surface-2 border-border/80"
+             
             />
           </div>
           <div>
             <Label htmlFor="hex" className="mb-1.5 block text-xs font-semibold">
-              Color Hex Code
+              Color hex code
             </Label>
             <div className="flex items-center gap-2">
               <Input
@@ -603,7 +534,7 @@ function InventoryDialog({
                 value={hex}
                 onChange={(e) => setHex(e.target.value)}
                 placeholder="#001F3F"
-                className="bg-surface-2 border-border/80 font-mono"
+                className="tabular-nums"
               />
               <input
                 type="color"
@@ -615,7 +546,7 @@ function InventoryDialog({
           </div>
           <div>
             <Label htmlFor="qty" className="mb-1.5 block text-xs font-semibold">
-              Available Units in Stock
+              Available units in stock
             </Label>
             <Input
               id="qty"
@@ -623,7 +554,7 @@ function InventoryDialog({
               min={0}
               value={qty}
               onChange={(e) => setQty(parseInt(e.target.value, 10) || 0)}
-              className="bg-surface-2 border-border/80 font-mono"
+              className="tabular-nums"
             />
           </div>
         </div>
@@ -634,9 +565,9 @@ function InventoryDialog({
           <Button
             onClick={handleSave}
             disabled={busy}
-            className="bg-gold text-navy font-semibold hover:bg-gold/90"
+            className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover"
           >
-            {busy ? "Saving…" : "Save Item"}
+            {busy ? "Saving…" : "Save item"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -649,7 +580,7 @@ function InventoryDialog({
 function RequestsTab({ requests }: { requests: RequestRow[] }) {
   const qc = useQueryClient();
   const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "fulfilled" | "completed">(
-    "all",
+    "pending",
   );
   const [search, setSearch] = useState("");
 
@@ -684,77 +615,65 @@ function RequestsTab({ requests }: { requests: RequestRow[] }) {
   });
 
   return (
-    <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-2xs">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 border-b border-border/80 bg-surface-2/40">
-        <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[280px]">
-          <div className="relative max-w-xs flex-1">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search agent or client…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 h-9 text-xs bg-surface-2 border-border/80"
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-              Status:
-            </Label>
-            <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
-              <SelectTrigger className="w-36 h-9 text-xs bg-surface-2 border-border/80">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All ({requests.length})</SelectItem>
-                <SelectItem value="pending">
-                  Pending ({requests.filter((r) => r.status === "pending").length})
-                </SelectItem>
-                <SelectItem value="fulfilled">Fulfilled</SelectItem>
-                <SelectItem value="completed">Completed</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="text-xs text-muted-foreground font-mono">
-          {filtered.length} request{filtered.length === 1 ? "" : "s"}
+    <div className="bg-card border border-border rounded-lg overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3.5">
+        <SegmentedControl
+          label="Gift status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={(["pending", "fulfilled", "completed", "all"] as const).map((value) => ({
+            value,
+            label: value === "all" ? "All" : value[0].toUpperCase() + value.slice(1),
+            count:
+              value === "all"
+                ? requests.length
+                : requests.filter((r) => r.status === value).length,
+          }))}
+        />
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Agent or client"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
         </div>
       </div>
 
       <Table>
         <TableHeader>
-          <TableRow className="bg-surface-2 border-b border-border/80">
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground pl-4">
+          <TableRow className="bg-surface-2 border-b border-border">
+            <TableHead className="font-semibold text-xs text-muted-foreground pl-4">
               Agent
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
-              Client Recipient
+            <TableHead className="font-semibold text-xs text-muted-foreground">
+              Client
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
-              Gift Package (Shirts)
+            <TableHead className="font-semibold text-xs text-muted-foreground">
+              Shirts
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
+            <TableHead className="font-semibold text-xs text-muted-foreground">
               Status
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground">
+            <TableHead className="font-semibold text-xs text-muted-foreground">
               Submitted
             </TableHead>
-            <TableHead className="font-bold text-[10px] uppercase tracking-wider text-muted-foreground text-right pr-4">
+            <TableHead className="font-semibold text-xs text-muted-foreground text-right pr-4">
               Actions
             </TableHead>
           </TableRow>
         </TableHeader>
-        <TableBody className="divide-y divide-border/60">
+        <TableBody className="divide-y divide-border">
           {filtered.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} className="text-center text-muted-foreground py-10">
-                No closing gift requests found.
+                {search ? "No gifts match that name." : "Nothing here right now."}
               </TableCell>
             </TableRow>
           )}
           {filtered.map((r) => (
-            <TableRow key={r.id} className="hover:bg-accent/40 transition-colors">
+            <TableRow key={r.id} className="hover:bg-surface-2 transition-colors">
               <TableCell className="font-semibold text-foreground pl-4 text-xs">
                 {r.agent_name}
               </TableCell>
@@ -766,13 +685,13 @@ function RequestsTab({ requests }: { requests: RequestRow[] }) {
                   {(r.shirts ?? []).map((s, i) => (
                     <div key={i} className="flex items-center gap-1.5 text-xs">
                       <span
-                        className="h-3 w-3 rounded-full border border-border/80 shrink-0"
+                        className="h-3 w-3 rounded-full border border-border shrink-0"
                         style={{ backgroundColor: s.color_hex }}
                       />
-                      <span className="font-mono font-bold text-[11px] px-1 py-0.2 rounded bg-surface-2 border border-border/60">
+                      <span className="tabular-nums font-semibold text-xs px-1 py-0.2 rounded bg-surface-2 border border-border">
                         {s.size}
                       </span>
-                      <span className="text-muted-foreground text-[11px]">· {s.color}</span>
+                      <span className="text-muted-foreground text-xs">{s.color}</span>
                     </div>
                   ))}
                 </div>
@@ -780,7 +699,7 @@ function RequestsTab({ requests }: { requests: RequestRow[] }) {
               <TableCell>
                 <StatusBadge status={r.status} />
               </TableCell>
-              <TableCell className="text-xs text-muted-foreground font-mono">
+              <TableCell className="text-xs text-muted-foreground tabular-nums">
                 {format(new Date(r.created_at), "MMM d, yyyy")}
               </TableCell>
               <TableCell className="text-right pr-4">
@@ -789,19 +708,20 @@ function RequestsTab({ requests }: { requests: RequestRow[] }) {
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-xs h-8 border-border/80 hover:border-gold/60"
+                      className="text-xs h-8 border-border hover:border-text-muted"
                       onClick={() => markMut.mutate({ id: r.id, status: "fulfilled" })}
                     >
-                      Fulfill
+                      Mark fulfilled
                     </Button>
                   )}
                   {r.status !== "completed" && (
                     <Button
                       size="sm"
-                      className="bg-gold text-navy font-semibold hover:bg-gold/90 text-xs h-8 shadow-xs"
+                      variant="outline"
+                      className="h-8 text-xs"
                       onClick={() => markMut.mutate({ id: r.id, status: "completed" })}
                     >
-                      <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Complete
+                      Mark completed
                     </Button>
                   )}
                 </div>
@@ -817,14 +737,14 @@ function RequestsTab({ requests }: { requests: RequestRow[] }) {
 function StatusBadge({ status }: { status: RequestRow["status"] }) {
   const cls =
     status === "completed"
-      ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+      ? "bg-success-subtle text-success border-success-line"
       : status === "fulfilled"
-        ? "bg-sky-500/15 text-sky-400 border-sky-500/30"
-        : "bg-amber-500/15 text-amber-400 border-amber-500/30";
+        ? "bg-info-subtle text-info border-info-line"
+        : "bg-warning-subtle text-warning border-warning-line";
   return (
     <span
       className={
-        "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border " + cls
+        "inline-block rounded-md border px-2 py-0.5 text-xs font-medium first-letter:uppercase " + cls
       }
     >
       {status}

@@ -1,4 +1,6 @@
+import { todayKey } from "@/lib/dates";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -51,7 +53,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   HOURS,
   QUARTERS,
-  SLOT_HEIGHT_PX,
   STATUS_CLASS,
   STATUS_LABEL,
   PRIORITY_BORDER,
@@ -71,7 +72,7 @@ type ViewMode = "daily" | "weekly" | "monthly" | "list";
 
 export const Route = createFileRoute("/_authenticated/calendar")({
   component: CalendarPage,
-  head: () => ({ meta: [{ title: "Calendar — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Content calendar — MSREG Hub" }] }),
   validateSearch: (s: Record<string, unknown>) => ({
     prefillTitle: typeof s.prefillTitle === "string" ? s.prefillTitle : undefined,
     prefillThumb: typeof s.prefillThumb === "string" ? s.prefillThumb : undefined,
@@ -197,7 +198,7 @@ function CalendarPage() {
 
       await (supabase as any)
         .from("listing_posts")
-        .update({ scheduled_date: newDate.toISOString().slice(0, 10) })
+        .update({ scheduled_date: format(newDate, "yyyy-MM-dd") })
         .eq("calendar_entry_id", id);
     },
     onSuccess: () => {
@@ -310,19 +311,19 @@ function CalendarPage() {
     <div className="p-3 sm:p-4 lg:p-6 max-w-[1600px] mx-auto h-[calc(100vh-64px)] flex flex-col gap-4">
       <header className="flex flex-col gap-3 shrink-0">
         <PageHeader
-          title="Content Calendar"
-          description="Omnichannel schedule across Facebook, Instagram, YouTube, and Email. Drag to reschedule or duplicate posts."
+          title="Content calendar"
+          description="Drag a post to move it to another day or time."
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" variant="outline" onClick={() => handleExport(view, filteredItems)} className="h-9 border-border/80">
+              <Button size="sm" variant="outline" onClick={() => handleExport(view, filteredItems)} className="h-9 border-border">
                 <Download className="h-4 w-4 sm:mr-1.5" />
                 <span className="hidden sm:inline">Export</span>
               </Button>
-              <Button size="sm" variant="outline" onClick={() => setAnalyzeOpen(true)} className="h-9 border-border/80">
-                <Sparkles className="h-4 w-4 sm:mr-1.5 text-gold" />
+              <Button size="sm" variant="outline" onClick={() => setAnalyzeOpen(true)} className="h-9 border-border">
+                <Sparkles className="h-4 w-4 sm:mr-1.5 text-muted-foreground" />
                 <span className="hidden sm:inline">Analyze</span>
               </Button>
-              <Button asChild size="sm" variant="outline" className="h-9 border-border/80">
+              <Button asChild size="sm" variant="outline" className="h-9 border-border">
                 <Link to="/archive">
                   <Archive className="h-4 w-4 sm:mr-1.5" />
                   <span className="hidden sm:inline">Archive</span>
@@ -331,10 +332,10 @@ function CalendarPage() {
               {canEditContent && (
                 <Button
                   size="sm"
-                  className="bg-gold text-navy font-semibold hover:bg-gold/90 h-9 shadow-xs"
+                  className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover h-9"
                   onClick={() => openSlot(new Date())}
                 >
-                  <Plus className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">New Post</span>
+                  <Plus className="h-4 w-4 sm:mr-1.5" /> <span className="hidden sm:inline">New post</span>
                 </Button>
               )}
             </div>
@@ -342,40 +343,35 @@ function CalendarPage() {
         />
 
         {/* Visual Timeline Bar / Filter Row */}
-        <div className="bg-card border border-border/80 p-2.5 sm:p-3 rounded-xl shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
           <div className="flex items-center gap-3 flex-wrap">
             {view !== "list" && (
-              <div className="flex items-center gap-1 bg-surface-2 border border-border/70 rounded-full px-1.5 py-0.5 shadow-2xs">
-                <Button size="icon" variant="ghost" onClick={goPrev} className="h-7 w-7 rounded-full hover:bg-card">
+              <div className="flex items-center gap-1 bg-surface-2 rounded-md px-1.5 py-0.5">
+                <Button size="icon" variant="ghost" onClick={goPrev} className="h-7 w-7 hover:bg-card">
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={goToday} className="h-7 font-serif font-medium text-sm tracking-tight hover:bg-card rounded-full px-3">
+                <Button size="sm" variant="ghost" onClick={goToday} className="h-7 font-medium text-sm hover:bg-card rounded-md px-3">
                   {title}
                 </Button>
-                <Button size="icon" variant="ghost" onClick={goNext} className="h-7 w-7 rounded-full hover:bg-card">
+                <Button size="icon" variant="ghost" onClick={goNext} className="h-7 w-7 hover:bg-card">
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
             )}
-            <div className="flex bg-surface-2 rounded-full p-0.5 border border-border/60">
-              {(["list", "daily", "weekly", "monthly"] as const).map((v) => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  className={cn(
-                    "px-3 py-1 text-xs font-semibold rounded-full capitalize transition-all",
-                    view === v
-                      ? "bg-card text-foreground shadow-2xs"
-                      : "text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {v}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              label="Calendar view"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "list", label: "List" },
+                { value: "daily", label: "Day" },
+                { value: "weekly", label: "Week" },
+                { value: "monthly", label: "Month" },
+              ]}
+            />
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 lg:gap-4 ml-auto">
+          <div className="flex flex-wrap items-center gap-3 lg:gap-4 lg:ml-auto">
             <div className="flex items-center gap-2">
               <Checkbox
                 id="hide-reposts-check"
@@ -383,7 +379,7 @@ function CalendarPage() {
                 onCheckedChange={(checked) => setHideReposts(!!checked)}
               />
               <label htmlFor="hide-reposts-check" className="text-xs font-medium cursor-pointer text-muted-foreground hover:text-foreground">
-                Hide Reposts
+                Hide reposts
               </label>
             </div>
             
@@ -394,26 +390,19 @@ function CalendarPage() {
                 onCheckedChange={(checked) => setShowOnlyVideos(!!checked)}
               />
               <label htmlFor="show-only-videos-check" className="text-xs font-medium cursor-pointer text-muted-foreground hover:text-foreground">
-                Videos Only
+                Videos only
               </label>
             </div>
 
-            <div className="flex gap-1 bg-surface-2 border border-border/70 rounded-full p-0.5 ml-1">
-              {(["all", "LOZ", "PP", "AON", "MSREG ALL"] as const).map((b) => (
-                <button
-                  key={b}
-                  onClick={() => setBrandFilter(b)}
-                  className={cn(
-                    "px-2.5 py-0.5 text-[10px] font-bold rounded-full transition-all whitespace-nowrap uppercase tracking-wider",
-                    brandFilter === b
-                      ? "bg-gold text-navy shadow-2xs font-extrabold"
-                      : "text-muted-foreground hover:text-foreground hover:bg-card/50",
-                  )}
-                >
-                  {b === "all" ? "ALL" : b}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              label="Brand"
+              value={brandFilter}
+              onChange={setBrandFilter}
+              options={(["all", "LOZ", "PP", "AON", "MSREG ALL"] as const).map((b) => ({
+                value: b,
+                label: b === "all" ? "All brands" : b === "MSREG ALL" ? "MSREG" : b,
+              }))}
+            />
           </div>
         </div>
       </header>
@@ -429,7 +418,7 @@ function CalendarPage() {
       ) : (
         <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
           <div
-            className="flex-1 bg-card border border-border rounded-xl overflow-hidden min-h-0 flex flex-col relative"
+            className="flex-1 bg-card border border-border rounded-lg overflow-hidden min-h-0 flex flex-col relative"
             onClick={() => setSelectedId(null)}
           >
             {view === "daily" && (
@@ -473,12 +462,12 @@ function CalendarPage() {
       )}
 
       {selectedItem && canEditContent && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-primary text-primary-foreground border border-gold/40 shadow-2xl rounded-full pl-4 pr-2 py-2">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 bg-primary text-primary-foreground border border-border shadow-overlay rounded-full pl-4 pr-2 py-2">
           <span className="text-xs font-medium truncate max-w-[200px]">{selectedItem.title}</span>
-          <span className="text-[10px] opacity-70">selected</span>
+          <span className="text-xs opacity-70">selected</span>
           <Button
             size="sm"
-            className="bg-gold text-gold-foreground hover:bg-gold/90 h-8 rounded-full"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover h-8 rounded-full"
             disabled={duplicate.isPending}
             onClick={() => duplicate.mutate(selectedItem)}
           >
@@ -560,7 +549,7 @@ function ContentCard({
   });
   const targetMissed =
     item.target_publish_date &&
-    new Date(item.target_publish_date) < new Date(new Date().toDateString()) &&
+    item.target_publish_date.slice(0, 10) < todayKey() &&
     item.status !== "published";
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
@@ -578,11 +567,11 @@ function ContentCard({
         onClick();
       }}
       className={cn(
-        "relative w-full text-left bg-background hover:bg-accent/40 rounded-lg p-2 text-xs leading-snug border border-border/80 cursor-pointer shadow-sm transition-all space-y-1.5",
+        "relative w-full text-left bg-background hover:bg-surface-2 rounded-lg p-2 text-xs leading-snug border border-border cursor-pointer transition-colors space-y-1.5",
         PRIORITY_BORDER[item.priority],
-        isDragging && "opacity-50 z-50 shadow-lg scale-105",
+        isDragging && "z-50 shadow-overlay transition-none",
         draggable && "cursor-grab active:cursor-grabbing",
-        selected && "ring-2 ring-gold border-gold shadow-md",
+        selected && "ring-2 ring-accent border-accent",
       )}
     >
       {onSelect && (
@@ -597,8 +586,8 @@ function ContentCard({
           className={cn(
             "absolute top-1.5 right-1.5 h-4 w-4 rounded-full border flex items-center justify-center transition-colors z-10",
             selected
-              ? "bg-gold border-gold text-gold-foreground"
-              : "bg-background/80 border-border hover:border-gold text-muted-foreground",
+              ? "bg-primary border-accent text-gold-foreground"
+              : "bg-background border-border hover:border-text-muted text-muted-foreground",
           )}
         >
           {selected ? (
@@ -613,23 +602,23 @@ function ContentCard({
       <div className="flex items-center gap-1.5 flex-wrap pr-4">
         <span
           className={cn(
-            "text-[9px] font-bold px-1.5 py-0.5 rounded border shrink-0",
+            "text-xs font-semibold px-1.5 py-0.5 rounded border shrink-0",
             BRAND_STYLES[(item.brand ?? "PP") as Brand],
           )}
         >
           {item.brand ?? "PP"}
         </span>
         {item.post_type === "video" && (
-          <span className="text-[10px] font-bold text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/30 shrink-0">
+          <span className="text-xs font-semibold text-danger bg-danger-subtle px-1.5 py-0.5 rounded shrink-0">
             🎥 VIDEO
           </span>
         )}
         {showTime && scheduledTime && (
-          <span className="text-[10px] font-mono font-bold text-amber-500/90 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30 shrink-0">
+          <span className="text-xs tabular-nums font-semibold text-warning dark:text-warning bg-warning-subtle px-1.5 py-0.5 rounded shrink-0">
             {scheduledTime}
           </span>
         )}
-        {targetMissed && <AlertTriangle className="h-3.5 w-3.5 text-destructive flex-shrink-0" />}
+        {targetMissed && <AlertTriangle className="h-3.5 w-3.5 text-danger flex-shrink-0" />}
       </div>
 
       {/* Title & Thumbnail */}
@@ -638,7 +627,7 @@ function ContentCard({
           <img
             src={item.thumbnail_url}
             alt=""
-            className="h-9 w-9 rounded-md object-cover flex-shrink-0 border border-border/40"
+            className="h-9 w-9 rounded-md object-cover flex-shrink-0 border border-border"
           />
         )}
         <div className="font-semibold text-foreground text-xs leading-snug line-clamp-2 min-w-0 flex-1">
@@ -647,10 +636,10 @@ function ContentCard({
       </div>
 
       {/* Badges Row: Status & Platforms */}
-      <div className="flex items-center gap-1.5 flex-wrap pt-0.5 border-t border-border/30">
+      <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
         <span
           className={cn(
-            "px-1.5 py-0.5 rounded border text-[9px] font-medium",
+            "px-1.5 py-0.5 rounded border text-xs font-medium",
             STATUS_CLASS[item.status as Status],
           )}
         >
@@ -659,7 +648,7 @@ function ContentCard({
         {(item.platforms || []).slice(0, 3).map((p) => (
           <span
             key={p}
-            className="text-[9px] font-medium text-muted-foreground bg-muted/50 px-1 py-0.5 rounded border border-border/30"
+            className="text-xs font-medium text-muted-foreground bg-muted px-1 py-0.5 rounded border border-border"
           >
             {p}
           </span>
@@ -696,16 +685,16 @@ function DropSlot({
       className={cn(
         "px-1 py-0.5 min-h-[22px] transition-colors cursor-pointer group/slot relative rounded-sm",
         isHour
-          ? "border-t-2 border-foreground/40 dark:border-foreground/50"
+          ? "border-t-2 border-border dark:border-border"
           : isHalfHour
-            ? "border-t border-border/50"
-            : "border-t border-border/15 border-dashed",
-        "hover:bg-gold/15 hover:ring-1 hover:ring-inset hover:ring-gold/40",
-        isOver && "bg-gold/25 ring-1 ring-inset ring-gold",
+            ? "border-t border-border"
+            : "border-t border-border border-dashed",
+        "hover:bg-surface-2 hover:ring-1 hover:ring-accent",
+        isOver && "bg-accent-subtle ring-accent",
       )}
     >
       {!hasItems && (
-        <div className="opacity-0 group-hover/slot:opacity-100 flex items-center justify-between text-[10px] font-mono text-gold font-semibold px-1.5 pointer-events-none select-none">
+        <div className="opacity-0 group-hover/slot:opacity-100 flex items-center justify-between text-xs tabular-nums text-accent font-semibold px-1.5 pointer-events-none select-none">
           <span>+ {format(date, "h:mm a")}</span>
         </div>
       )}
@@ -718,13 +707,13 @@ function HolidayBanner({ date, className }: { date: Date; className?: string }) 
   const holidays = getHolidaysForDate(date);
   if (holidays.length === 0) return null;
   return (
-    <div className={cn("flex flex-wrap gap-1 px-1.5 py-1 border-t border-border/40", className)}>
+    <div className={cn("flex flex-wrap gap-1 px-1.5 py-1 border-t border-border", className)}>
       {holidays.map((h, i) => (
         <span
           key={i}
           title={h.name}
           className={cn(
-            "text-[9px] leading-tight font-medium px-1.5 py-0.5 rounded border truncate max-w-full",
+            "text-xs leading-tight font-medium px-1.5 py-0.5 rounded border truncate max-w-full",
             HOLIDAY_TYPE_CLASS[h.type],
           )}
         >
@@ -739,11 +728,11 @@ function DailyView({ day, items, onSlotClick, onItemClick, draggable, selectedId
   return (
     <div className="overflow-auto max-h-[calc(100vh-210px)] relative">
       <div className="grid" style={{ gridTemplateColumns: "72px 1fr" }}>
-        <div className="sticky top-0 left-0 z-30 bg-sidebar border-b-2 border-r-2 border-border px-2.5 py-3 text-xs font-extrabold text-foreground shadow-md uppercase tracking-wider select-none">
+        <div className="sticky top-0 left-0 z-30 bg-sidebar border-b-2 border-r-2 border-border px-2.5 py-3 text-xs font-semibold text-foreground select-none">
           Time
         </div>
-        <div className="sticky top-0 z-20 bg-sidebar border-b-2 border-border text-xs font-bold shadow-sm p-3">
-          <div className="text-base font-black text-foreground">
+        <div className="sticky top-0 z-20 bg-sidebar border-b-2 border-border text-xs font-semibold p-3">
+          <div className="text-base font-semibold text-foreground">
             {format(day, "EEEE, MMMM d, yyyy")}
           </div>
           <HolidayBanner date={day} />
@@ -751,11 +740,11 @@ function DailyView({ day, items, onSlotClick, onItemClick, draggable, selectedId
 
         {HOURS.map((h) => (
           <div key={h} className="contents">
-            <div className="sticky left-0 z-20 bg-sidebar border-r-2 border-t-2 border-foreground/40 dark:border-foreground/50 px-2.5 py-2 text-right text-xs font-extrabold text-foreground flex items-start justify-end shadow-md select-none min-h-[76px]">
+            <div className="sticky left-0 z-20 bg-sidebar border-r-2 border-t-2 border-border dark:border-border px-2.5 py-2 text-right text-xs font-semibold text-foreground flex items-start justify-end select-none min-h-[76px]">
               {format(new Date(2000, 0, 1, h), "h a")}
             </div>
 
-            <div className="border-l border-border/80 min-h-[76px] p-1 flex flex-col justify-between hover:bg-accent/5 transition-colors">
+            <div className="border-l border-border min-h-[76px] p-1 flex flex-col justify-between hover:bg-surface-2 transition-colors">
               {QUARTERS.map((q) => {
                 const slot = new Date(day);
                 slot.setHours(h, q, 0, 0);
@@ -813,28 +802,28 @@ function WeeklyView({
         className="grid min-w-[1542px]"
         style={{ gridTemplateColumns: "72px repeat(7, minmax(210px, 1fr))" }}
       >
-        <div className="sticky top-0 left-0 z-30 bg-sidebar border-b-2 border-r-2 border-border px-2.5 py-3 text-xs font-extrabold text-foreground shadow-md uppercase tracking-wider select-none">
+        <div className="sticky top-0 left-0 z-30 bg-sidebar border-b-2 border-r-2 border-border px-2.5 py-3 text-xs font-semibold text-foreground select-none">
           Time
         </div>
         {days.map((d) => (
           <div
             key={d.toISOString()}
             className={cn(
-              "sticky top-0 z-20 bg-sidebar border-b-2 border-l border-border text-xs font-bold text-center shadow-sm py-2 px-2",
-              isSameDay(d, new Date()) && "text-gold bg-gold/10",
+              "sticky top-0 z-20 bg-sidebar border-b-2 border-l border-border text-xs font-semibold text-center py-2 px-2",
+              isSameDay(d, new Date()) && "text-accent bg-accent-subtle",
             )}
           >
-            <div className="uppercase tracking-wider text-[11px] text-muted-foreground">
+            <div className="text-xs text-muted-foreground">
               {format(d, "EEE")}
             </div>
-            <div className="text-lg font-black leading-tight text-foreground">{format(d, "d")}</div>
+            <div className="text-lg font-semibold leading-tight text-foreground">{format(d, "d")}</div>
             <HolidayBanner date={d} className="justify-center" />
           </div>
         ))}
 
         {HOURS.map((h) => (
           <div key={h} className="contents">
-            <div className="sticky left-0 z-20 bg-sidebar border-r-2 border-t-2 border-foreground/40 dark:border-foreground/50 px-2.5 py-2 text-right text-xs font-extrabold text-foreground flex items-start justify-end shadow-md select-none min-h-[76px]">
+            <div className="sticky left-0 z-20 bg-sidebar border-r-2 border-t-2 border-border dark:border-border px-2.5 py-2 text-right text-xs font-semibold text-foreground flex items-start justify-end select-none min-h-[76px]">
               {format(new Date(2000, 0, 1, h), "h a")}
             </div>
 
@@ -842,7 +831,7 @@ function WeeklyView({
               return (
                 <div
                   key={d.toISOString() + h}
-                  className="border-l border-border/80 min-h-[76px] p-1 flex flex-col justify-between hover:bg-accent/5 transition-colors"
+                  className="border-l border-border min-h-[76px] p-1 flex flex-col justify-between hover:bg-surface-2 transition-colors"
                 >
                   {QUARTERS.map((q) => {
                     const slot = new Date(d);
@@ -922,29 +911,29 @@ function MonthItemPill({
         e.stopPropagation();
         onClick();
       }}
-      title={`${item.brand ?? "PP"} · ${timeStr ?? ""} · ${item.title}`}
+      title={[item.title, timeStr, item.brand ?? "PP"].filter(Boolean).join(", ")}
       className={cn(
-        "group/pill relative flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[11px] font-medium border border-border/80 bg-background hover:bg-accent/70 hover:border-gold/50 transition-all cursor-pointer truncate shadow-xs select-none min-h-[24px]",
+        "group/pill relative flex items-center gap-1.5 px-1.5 py-1 rounded-md text-xs font-medium border border-border bg-background hover:bg-surface-2 hover:border-text-muted transition-colors cursor-pointer truncate select-none min-h-[24px]",
         PRIORITY_BORDER[item.priority],
-        isDragging && "opacity-50 z-50 shadow-md scale-105",
+        isDragging && "z-50 shadow-overlay transition-none",
         draggable && "cursor-grab active:cursor-grabbing",
-        selected && "ring-1 ring-gold border-gold bg-gold/10",
+        selected && "ring-1 ring-accent border-accent bg-accent-subtle",
       )}
     >
       <span
         className={cn(
-          "text-[8px] font-bold px-1 py-0.2 rounded border shrink-0 uppercase tracking-wider leading-none",
+          "text-xs font-semibold px-1 py-0.2 rounded border shrink-0 leading-none",
           BRAND_STYLES[(item.brand ?? "PP") as Brand],
         )}
       >
         {item.brand ?? "PP"}
       </span>
       {timeStr && (
-        <span className="text-[9px] font-mono font-bold text-amber-500/90 dark:text-amber-400 shrink-0 leading-none">
+        <span className="text-xs tabular-nums text-text-secondary shrink-0 leading-none">
           {timeStr}
         </span>
       )}
-      <span className="truncate flex-1 text-left text-foreground/90">{item.title}</span>
+      <span className="truncate flex-1 text-left text-foreground">{item.title}</span>
     </div>
   );
 }
@@ -973,7 +962,7 @@ function MonthlyView({
   return (
     <div className="h-full flex flex-col min-h-0 select-none">
       {/* Weekday Header Row */}
-      <div className="grid grid-cols-7 bg-sidebar/80 border-b border-border text-xs font-bold text-muted-foreground uppercase tracking-wider text-center py-2 shrink-0">
+      <div className="grid grid-cols-7 bg-sidebar/80 border-b border-border text-xs font-semibold text-muted-foreground text-center py-2 shrink-0">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((dayName) => (
           <div key={dayName}>{dayName}</div>
         ))}
@@ -985,7 +974,7 @@ function MonthlyView({
         style={{ gridTemplateRows: `repeat(${weeks.length}, minmax(0, 1fr))` }}
       >
         {weeks.map((week, wi) => (
-          <div key={wi} className="grid grid-cols-7 min-h-0 border-b border-border/60 last:border-b-0">
+          <div key={wi} className="grid grid-cols-7 min-h-0 border-b border-border last:border-b-0">
             {week.map((day) => {
               const dayItems = items.filter((it: ContentItem) =>
                 it.scheduled_at && !isNaN(new Date(it.scheduled_at).getTime())
@@ -1013,10 +1002,10 @@ function MonthlyView({
                   <div className="flex items-center justify-between mb-1 shrink-0">
                     <span
                       className={cn(
-                        "text-xs font-semibold px-1.5 py-0.5 rounded-full flex items-center justify-center min-w-[22px] min-h-[22px]",
-                        !inMonth && "text-muted-foreground/40",
-                        inMonth && !isToday && "text-foreground/80",
-                        isToday && "bg-gold text-navy font-black shadow-xs",
+                        "text-xs font-semibold px-1.5 py-0.5 rounded-md flex items-center justify-center min-w-[22px] min-h-[22px]",
+                        !inMonth && "text-muted-foreground",
+                        inMonth && !isToday && "text-foreground",
+                        isToday && "bg-primary text-primary-foreground font-semibold",
                       )}
                     >
                       {format(day, "d")}
@@ -1046,33 +1035,33 @@ function MonthlyView({
                           <button
                             type="button"
                             onClick={(e) => e.stopPropagation()}
-                            className="w-full text-left text-[10px] font-bold text-gold hover:text-gold/80 bg-gold/10 hover:bg-gold/20 px-1.5 py-0.5 rounded transition-colors"
+                            className="w-full text-left text-xs font-semibold text-accent hover:text-accent bg-accent-subtle hover:bg-surface-2 px-1.5 py-0.5 rounded transition-colors"
                           >
                             +{extraCount} more
                           </button>
                         </PopoverTrigger>
                         <PopoverContent
-                          className="w-80 p-3 bg-card border-border shadow-xl space-y-2"
+                          className="w-80 p-3 bg-card border-border space-y-2"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <div className="flex items-center justify-between border-b border-border/60 pb-2">
-                            <span className="text-xs font-bold text-foreground">
+                          <div className="flex items-center justify-between pb-2">
+                            <span className="text-xs font-semibold text-foreground">
                               {format(day, "EEEE, MMM d")}
                             </span>
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="h-6 text-[10px] text-gold px-2"
+                              className="h-6 text-xs text-accent px-2"
                               onClick={() => onDayClick(noon)}
                             >
-                              + New Post
+                              + New post
                             </Button>
                           </div>
                           <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
                             {dayItems.map((it: ContentItem) => (
                               <div
                                 key={it.id}
-                                className="space-y-1 bg-muted/20 p-1.5 rounded-md border border-border/50"
+                                className="space-y-1 bg-muted p-1.5 rounded-md border border-border"
                               >
                                 <MonthItemPill
                                   item={it}
@@ -1086,15 +1075,15 @@ function MonthlyView({
                                   const curDate = new Date(it.scheduled_at);
                                   const rec = findRecommendedOpenDay(curDate, items);
                                   return (
-                                    <div className="flex flex-col gap-1 pt-1 border-t border-border/30">
+                                    <div className="flex flex-col gap-1 pt-1">
                                       <div className="flex items-center gap-1.5 justify-between">
                                         <button
                                           type="button"
                                           title={`Move to recommended open date: ${rec.label}`}
                                           onClick={() => onReschedule(it.id, rec.date)}
-                                          className="text-[9px] font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 px-1.5 py-0.5 rounded transition-colors flex items-center gap-1"
+                                          className="text-xs font-semibold bg-warning-subtle hover:bg-warning-subtle text-warning px-1.5 py-0.5 rounded transition-colors flex items-center gap-1"
                                         >
-                                          <Sparkles className="h-3 w-3 text-gold shrink-0" />
+                                          <Sparkles className="h-3 w-3 text-muted-foreground shrink-0" />
                                           <span>Move to {rec.label}</span>
                                         </button>
                                         <div className="flex items-center gap-1 shrink-0">
@@ -1102,7 +1091,7 @@ function MonthlyView({
                                             type="button"
                                             title="Move to tomorrow"
                                             onClick={() => onReschedule(it.id, addDays(curDate, 1))}
-                                            className="text-[9px] font-bold bg-background hover:bg-gold/20 text-gold border border-gold/40 px-1.5 py-0.5 rounded transition-colors"
+                                            className="text-xs font-semibold bg-background hover:bg-surface-2 text-accent border border-border px-1.5 py-0.5 rounded transition-colors"
                                           >
                                             +1d
                                           </button>
@@ -1110,14 +1099,14 @@ function MonthlyView({
                                             type="button"
                                             title="Move to next week"
                                             onClick={() => onReschedule(it.id, addDays(curDate, 7))}
-                                            className="text-[9px] font-bold bg-background hover:bg-gold/20 text-gold border border-gold/40 px-1.5 py-0.5 rounded transition-colors"
+                                            className="text-xs font-semibold bg-background hover:bg-surface-2 text-accent border border-border px-1.5 py-0.5 rounded transition-colors"
                                           >
                                             +7d
                                           </button>
                                         </div>
                                       </div>
                                       <div className="flex items-center gap-1.5 justify-between">
-                                        <span className="text-[9px] text-muted-foreground">Or pick date:</span>
+                                        <span className="text-xs text-muted-foreground">Or pick date:</span>
                                         <input
                                           type="date"
                                           value={format(curDate, "yyyy-MM-dd")}
@@ -1127,7 +1116,7 @@ function MonthlyView({
                                               onReschedule(it.id, newD);
                                             }
                                           }}
-                                          className="h-5 text-[10px] bg-background border border-border rounded px-1 text-foreground"
+                                          className="h-5 text-xs bg-background border border-border rounded px-1 text-foreground"
                                         />
                                       </div>
                                     </div>
@@ -1169,10 +1158,10 @@ function MonthDayCell({
       ref={setNodeRef}
       onClick={() => onDayClick(date)}
       className={cn(
-        "border-l border-border/80 h-full p-1.5 hover:bg-accent/20 cursor-pointer flex flex-col min-h-0 overflow-hidden transition-colors group/cell",
-        !inMonth && "bg-muted/15",
-        isOver && "bg-gold/15 border-gold ring-1 ring-gold inset-0",
-        isToday && "bg-gold/5",
+        "border-l border-border h-full p-1.5 hover:bg-surface-2 cursor-pointer flex flex-col min-h-0 overflow-hidden transition-colors group/cell",
+        !inMonth && "bg-muted",
+        isOver && "bg-accent-subtle border-accent ring-1 ring-accent inset-0",
+        isToday && "bg-accent-subtle",
       )}
     >
       {children}

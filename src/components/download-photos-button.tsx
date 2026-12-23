@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { todayKey } from "@/lib/dates";
 import JSZip from "jszip";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -126,7 +127,7 @@ export function DownloadPhotosButton({
     return u && isImageUrl(u);
   });
 
-  const baseName = `${sanitize(address)}_${new Date().toISOString().slice(0, 10)}`;
+  const baseName = `${sanitize(address)}_${todayKey()}`;
 
   const doZip = async () => {
     if (!hasPhotos) {
@@ -201,14 +202,14 @@ export function DownloadPhotosButton({
           <Button
             size="sm"
             disabled={busy !== null}
-            className={className ?? "h-7 bg-gold text-navy hover:bg-gold/90"}
+            className={className ?? "h-7 bg-primary text-primary-foreground hover:bg-primary-hover"}
           >
             {busy ? (
               <Loader2 className="h-3 w-3 mr-1 animate-spin" />
             ) : (
               <Download className="h-3 w-3 mr-1" />
             )}
-            {busy === "zip" ? "Zipping…" : busy === "share" ? "Preparing…" : "Download Photos"}
+            {busy === "zip" ? "Zipping…" : busy === "share" ? "Preparing…" : "Download photos"}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -216,7 +217,7 @@ export function DownloadPhotosButton({
             <Download className="h-4 w-4 mr-2" /> Download as ZIP
           </DropdownMenuItem>
           <DropdownMenuItem onClick={doShare}>
-            <Share2 className="h-4 w-4 mr-2" /> Share to Photos
+            <Share2 className="h-4 w-4 mr-2" /> Share to photos
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -228,7 +229,7 @@ export function DownloadPhotosButton({
       size="sm"
       onClick={doZip}
       disabled={busy !== null}
-      className={className ?? "h-7 bg-gold text-navy hover:bg-gold/90"}
+      className={className ?? "h-7 bg-primary text-primary-foreground hover:bg-primary-hover"}
     >
       {busy === "zip" ? (
         <>
@@ -236,7 +237,7 @@ export function DownloadPhotosButton({
         </>
       ) : (
         <>
-          <Download className="h-3 w-3 mr-1" /> Download All Photos
+          <Download className="h-3 w-3 mr-1" /> Download all photos
         </>
       )}
     </Button>

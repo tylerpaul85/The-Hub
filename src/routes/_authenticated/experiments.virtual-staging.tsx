@@ -39,11 +39,11 @@ export const Route = createFileRoute("/_authenticated/experiments/virtual-stagin
 });
 
 const ROOM_TYPES = [
-  { value: "living_room", label: "Living Room" },
+  { value: "living_room", label: "Living room" },
   { value: "bedroom", label: "Bedroom" },
   { value: "kitchen", label: "Kitchen" },
-  { value: "dining_room", label: "Dining Room" },
-  { value: "home_office", label: "Home Office" },
+  { value: "dining_room", label: "Dining room" },
+  { value: "home_office", label: "Home office" },
 ];
 
 const STYLES = [
@@ -81,15 +81,15 @@ type StagingJob = {
 function AccessDenied() {
   return (
     <div className="p-6 max-w-2xl mx-auto">
-      <Card className="p-8 text-center border-gold/30">
-        <AlertTriangle className="h-10 w-10 text-gold mx-auto mb-3" />
-        <h1 className="text-xl font-semibold mb-1">Access Denied</h1>
+      <Card className="p-8 text-center border-border">
+        <AlertTriangle className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+        <h1 className="text-xl font-semibold mb-1">Access denied</h1>
         <p className="text-sm text-muted-foreground">
           The Virtual Staging Tool is restricted to admins and the internal marketing team.
         </p>
         <Link to="/experiments" className="inline-block mt-4">
           <Button variant="outline" className="gap-2">
-            <ArrowLeft className="h-4 w-4" /> Back to Experiments
+            <ArrowLeft className="h-4 w-4" /> Back to experiments
           </Button>
         </Link>
       </Card>
@@ -119,9 +119,9 @@ function ToolShell({ userId }: { userId: string }) {
           </Button>
         </Link>
         <div className="flex items-center gap-3">
-          <Wand2 className="h-6 w-6 text-gold" />
+          <Wand2 className="h-6 w-6 text-muted-foreground" />
           <div>
-            <h1 className="text-2xl font-semibold">Virtual Staging Tool</h1>
+            <h1 className="text-2xl font-semibold">Virtual staging tool</h1>
             <p className="text-sm text-muted-foreground">
               Stage empty rooms, convert daytime exteriors to dusk, or declutter occupied rooms.
             </p>
@@ -132,7 +132,7 @@ function ToolShell({ userId }: { userId: string }) {
       <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
         <TabsList className="grid grid-cols-3 w-full sm:w-auto">
           <TabsTrigger value="staging" className="gap-2">
-            <Sparkles className="h-4 w-4" /> Virtual Staging
+            <Sparkles className="h-4 w-4" /> Virtual staging
           </TabsTrigger>
           <TabsTrigger value="dusk" className="gap-2">
             <Sunset className="h-4 w-4" /> Day-to-Dusk
@@ -252,8 +252,8 @@ function Dropzone({
         onClick={() => fileInputRef.current?.click()}
         className={`rounded-lg border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
           dragOver
-            ? "border-gold bg-gold/10"
-            : "border-border hover:border-gold/60 hover:bg-muted/40"
+            ? "border-accent bg-accent-subtle"
+            : "border-border hover:border-text-muted hover:bg-muted"
         }`}
       >
         <input
@@ -279,13 +279,13 @@ function Dropzone({
                   <Loader2 className="h-4 w-4 animate-spin" /> Uploading…
                 </>
               ) : sourceUrl ? (
-                <span className="text-gold font-medium">✓ Image ready</span>
+                <span className="text-accent font-medium">✓ Image ready</span>
               ) : null}
             </div>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
-            <Upload className="h-7 w-7 text-gold" />
+            <Upload className="h-7 w-7 text-muted-foreground" />
             <div className="text-sm font-medium text-foreground">
               Drag & drop, or click to choose
             </div>
@@ -346,8 +346,8 @@ function useHistory(userId: string, kind: "staging" | "exterior" | "declutter") 
 // ---------- Results / Error / Processing shared blocks ----------
 function ProcessingCard({ label }: { label: string }) {
   return (
-    <Card className="p-10 text-center border-gold/30">
-      <Loader2 className="h-10 w-10 animate-spin mx-auto text-gold mb-4" />
+    <Card className="p-10 text-center border-border">
+      <Loader2 className="h-10 w-10 animate-spin mx-auto text-accent mb-4" />
       <div className="font-semibold">{label}</div>
       <div className="text-sm text-muted-foreground mt-1">
         This takes ~60 seconds. You can leave this page open.
@@ -366,8 +366,8 @@ function ErrorCard({
   onReset: () => void;
 }) {
   return (
-    <Card className="p-6 border-destructive/40 bg-destructive/5 space-y-3">
-      <div className="flex items-center gap-2 font-semibold text-destructive">
+    <Card className="p-6 border-danger-line bg-danger-subtle space-y-3">
+      <div className="flex items-center gap-2 font-semibold text-danger">
         <AlertTriangle className="h-5 w-5" /> Job failed
       </div>
       <div className="text-sm text-muted-foreground break-words">{message}</div>
@@ -397,10 +397,10 @@ function ResultsCard({
   resetLabel: string;
 }) {
   return (
-    <Card className="p-5 space-y-4 border-gold/30">
+    <Card className="p-5 space-y-4 border-border">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-gold" /> {title}
+          <Sparkles className="h-4 w-4 text-muted-foreground" /> {title}
         </h2>
         <Button onClick={onReset} variant="outline" size="sm" className="gap-2">
           <RotateCcw className="h-4 w-4" /> {resetLabel}
@@ -412,7 +412,7 @@ function ResultsCard({
             <button
               type="button"
               onClick={() => onPick(url)}
-              className="block w-full rounded-md overflow-hidden border border-border hover:border-gold transition-colors"
+              className="block w-full rounded-md overflow-hidden border border-border hover:border-text-muted transition-colors"
             >
               <img src={url} alt={`Result ${i + 1}`} className="w-full h-auto" />
             </button>
@@ -447,7 +447,7 @@ function HistoryGrid({
             key={j.id}
             type="button"
             onClick={() => onPick(j.id)}
-            className="text-left rounded-md border border-border hover:border-gold/60 transition-colors overflow-hidden"
+            className="text-left rounded-md border border-border hover:border-text-muted transition-colors overflow-hidden"
           >
             <div className="aspect-video bg-muted flex items-center justify-center overflow-hidden">
               {j.source_image_url ? (
@@ -463,9 +463,9 @@ function HistoryGrid({
                 <span
                   className={
                     j.status === "done"
-                      ? "text-gold"
+                      ? "text-accent"
                       : j.status === "error"
-                        ? "text-destructive"
+                        ? "text-danger"
                         : "text-muted-foreground"
                   }
                 >
@@ -562,11 +562,11 @@ function StagingTool({ userId }: { userId: string }) {
   return (
     <div className="space-y-6">
       {!isDone && !isProcessing && (
-        <Card className="p-5 space-y-5 border-gold/20">
-          <Dropzone label="Empty Room Photo" hint="JPG or PNG, up to 20 MB" upload={upload} />
-          <div className="grid sm:grid-cols-2 gap-4">
+        <Card className="p-5 space-y-5 border-border">
+          <Dropzone label="Empty room photo" hint="JPG or PNG, up to 20 MB" upload={upload} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Room Type</Label>
+              <Label>Room type</Label>
               <Select value={roomType} onValueChange={setRoomType}>
                 <SelectTrigger>
                   <SelectValue placeholder="Choose a room" />
@@ -599,10 +599,10 @@ function StagingTool({ userId }: { userId: string }) {
           <Button
             onClick={() => stageMut.mutate()}
             disabled={!canStage}
-            className="w-full bg-gold text-navy hover:bg-gold/90"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary-hover"
             size="lg"
           >
-            <Sparkles className="h-4 w-4 mr-2" /> Stage Room
+            <Sparkles className="h-4 w-4 mr-2" /> Stage room
           </Button>
         </Card>
       )}
@@ -617,7 +617,7 @@ function StagingTool({ userId }: { userId: string }) {
       )}
       {isDone && activeJob?.result_urls && (
         <ResultsCard
-          title="Staged Results"
+          title="Staged results"
           urls={activeJob.result_urls}
           onReset={reset}
           onPick={setModalUrl}
@@ -717,10 +717,10 @@ function DuskTool({ userId }: { userId: string }) {
   return (
     <div className="space-y-6">
       {!isDone && !isProcessing && (
-        <Card className="p-5 space-y-5 border-gold/20">
-          <Dropzone label="Exterior Daytime Photo" hint="JPG or PNG, up to 20 MB" upload={upload} />
+        <Card className="p-5 space-y-5 border-border">
+          <Dropzone label="Exterior daytime photo" hint="JPG or PNG, up to 20 MB" upload={upload} />
           <div className="space-y-2">
-            <Label>Sky Style</Label>
+            <Label>Sky style</Label>
             <Select value={skyStyle} onValueChange={setSkyStyle}>
               <SelectTrigger>
                 <SelectValue placeholder="Choose a sky" />
@@ -737,10 +737,10 @@ function DuskTool({ userId }: { userId: string }) {
           <Button
             onClick={() => convertMut.mutate()}
             disabled={!canConvert}
-            className="w-full bg-gold text-navy hover:bg-gold/90"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary-hover"
             size="lg"
           >
-            <Sunset className="h-4 w-4 mr-2" /> Convert to Dusk
+            <Sunset className="h-4 w-4 mr-2" /> Convert to dusk
           </Button>
         </Card>
       )}
@@ -755,7 +755,7 @@ function DuskTool({ userId }: { userId: string }) {
       )}
       {isDone && activeJob?.result_urls && (
         <ResultsCard
-          title="Dusk Results"
+          title="Dusk results"
           urls={activeJob.result_urls}
           onReset={reset}
           onPick={setModalUrl}
@@ -855,11 +855,11 @@ function DeclutterTool({ userId }: { userId: string }) {
   return (
     <div className="space-y-6">
       {!isDone && !isProcessing && (
-        <Card className="p-5 space-y-5 border-gold/20">
-          <Dropzone label="Occupied Room Photo" hint="JPG or PNG, up to 20 MB" upload={upload} />
+        <Card className="p-5 space-y-5 border-border">
+          <Dropzone label="Occupied room photo" hint="JPG or PNG, up to 20 MB" upload={upload} />
           <div className="space-y-2">
-            <Label>Decluttering Intensity</Label>
-            <div className="grid sm:grid-cols-3 gap-2">
+            <Label>Decluttering intensity</Label>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {INTENSITIES.map((opt) => (
                 <button
                   key={opt.value}
@@ -867,8 +867,8 @@ function DeclutterTool({ userId }: { userId: string }) {
                   onClick={() => setIntensity(opt.value)}
                   className={`text-left rounded-md border p-3 text-sm transition-colors ${
                     intensity === opt.value
-                      ? "border-gold bg-gold/10"
-                      : "border-border hover:border-gold/60"
+                      ? "border-accent bg-accent-subtle"
+                      : "border-border hover:border-text-muted"
                   }`}
                 >
                   <div className="font-medium capitalize">{opt.value}</div>
@@ -882,10 +882,10 @@ function DeclutterTool({ userId }: { userId: string }) {
           <Button
             onClick={() => declutterMut.mutate()}
             disabled={!canRun}
-            className="w-full bg-gold text-navy hover:bg-gold/90"
+            className="w-full bg-primary text-primary-foreground hover:bg-primary-hover"
             size="lg"
           >
-            <Sprout className="h-4 w-4 mr-2" /> Declutter Room
+            <Sprout className="h-4 w-4 mr-2" /> Declutter room
           </Button>
         </Card>
       )}
@@ -900,7 +900,7 @@ function DeclutterTool({ userId }: { userId: string }) {
       )}
       {isDone && activeJob?.result_urls && (
         <ResultsCard
-          title="Decluttered Results"
+          title="Decluttered results"
           urls={activeJob.result_urls}
           onReset={reset}
           onPick={setModalUrl}

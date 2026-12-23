@@ -27,15 +27,15 @@ export function mentionHandle(m: {
 }
 
 export const ROCK_STATUS_LABEL: Record<RockStatus, string> = {
-  on_track: "On Track",
-  off_track: "Off Track",
+  on_track: "On track",
+  off_track: "Off track",
   complete: "Complete",
 };
 
 export const ROCK_STATUS_CLASS: Record<RockStatus, string> = {
-  on_track: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  off_track: "bg-destructive/15 text-destructive border-destructive/30",
-  complete: "bg-sky-500/15 text-sky-400 border-sky-500/30",
+  on_track: "bg-success-subtle text-success border-success-line",
+  off_track: "bg-danger-subtle text-danger border-danger-line",
+  complete: "bg-info-subtle text-info border-info-line",
 };
 
 export function currentQuarter(d = new Date()): string {

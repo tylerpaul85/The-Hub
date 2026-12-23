@@ -1,8 +1,7 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -25,7 +24,8 @@ import {
   listPublicAgentBrandedContent,
 } from "@/lib/toolbox-public.functions";
 import { SpecialEventsAgentView } from "@/components/special-events-agent-view";
-import logo from "@/assets/msreg-logo.png";
+import { AccessGate, AgentHeader, LockButton } from "@/components/agent-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   Search,
   Download,
@@ -37,7 +37,6 @@ import {
   FileText,
   Video as VideoIcon,
   Home,
-  Lock,
   Loader2,
   Package,
   User,
@@ -48,10 +47,7 @@ import {
   TrendingUp,
   Users,
   Key,
-  Share2,
   MessageSquareQuote,
-  FileDown,
-  Layers,
   Palette,
   Play,
 } from "lucide-react";
@@ -61,7 +57,7 @@ export const Route = createFileRoute("/agent-toolbox")({
   component: PublicToolboxPage,
   head: () => ({
     meta: [
-      { title: "Agent Toolbox — MSREG Hub" },
+      { title: "Marketing materials — MSREG Hub" },
       { name: "robots", content: "noindex, nofollow, noarchive, nosnippet" },
       { name: "googlebot", content: "noindex, nofollow" },
       { name: "description", content: "Private MSREG agent toolbox." },
@@ -73,21 +69,21 @@ const STORAGE_KEY = "msreg-toolbox-token";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "Active",
-  coming_soon: "Coming Soon",
+  coming_soon: "Coming soon",
   sold: "Sold",
 };
 const STATUS_CLASS: Record<string, string> = {
   active:
-    "bg-emerald-950/40 text-emerald-400 border-emerald-500/20 text-[10px] font-medium tracking-wide px-2 py-0.5",
+    "bg-success-subtle text-success border-success-line text-xs font-medium px-2 py-0.5",
   coming_soon:
-    "bg-amber-950/40 text-amber-400 border-amber-500/20 text-[10px] font-medium tracking-wide px-2 py-0.5",
-  sold: "bg-rose-950/40 text-rose-400 border-rose-500/20 text-[10px] font-medium tracking-wide px-2 py-0.5",
+    "bg-warning-subtle text-warning border-warning-line text-xs font-medium px-2 py-0.5",
+  sold: "bg-danger-subtle text-danger border-danger-line text-xs font-medium px-2 py-0.5",
 };
 const OH_STATUS_LABEL: Record<string, string> = { upcoming: "Upcoming", past: "Past" };
 const OH_STATUS_CLASS: Record<string, string> = {
   upcoming:
-    "bg-emerald-950/40 text-emerald-400 border-emerald-500/20 text-[10px] font-medium tracking-wide px-2 py-0.5",
-  past: "bg-zinc-900/60 text-zinc-400 border-zinc-700/30 text-[10px] font-medium tracking-wide px-2 py-0.5",
+    "bg-success-subtle text-success border-success-line text-xs font-medium px-2 py-0.5",
+  past: "bg-surface-2 text-muted-foreground border-border text-xs font-medium px-2 py-0.5",
 };
 function fmtDateTime(iso: string | null) {
   if (!iso) return "";
@@ -141,75 +137,17 @@ function PublicToolboxPage() {
 /* -------- Access gate -------- */
 
 function Gate({ onUnlock }: { onUnlock: (token: string) => void }) {
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
   const verifyCode = useServerFn(verifyToolboxCode);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!code.trim()) return;
-    setBusy(true);
-    try {
-      const result = await verifyCode({ data: { code: code.trim() } });
-      onUnlock(result.token);
-    } catch (err: any) {
-      toast.error(err?.message || "Could not verify code");
-    }
-    setBusy(false);
-  };
-
   return (
-    <div className="relative min-h-screen bg-background text-foreground flex items-center justify-center px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] overflow-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[900px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.16),transparent)] pointer-events-none -z-10" />
-
-      {/* Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[600px] h-[420px] sm:h-[600px] pointer-events-none opacity-[0.035] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
-
-      <div className="w-full max-w-sm p-7 sm:p-8 space-y-6 rounded-3xl border border-border/80 bg-surface-1/90 backdrop-blur-md shadow-2xl ring-1 ring-inset ring-white/[0.05] relative z-10 text-center">
-        <div className="flex flex-col items-center text-center gap-3">
-          <img src={logo} alt="MSREG" className="h-20 w-auto drop-shadow-sm" />
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">Agent Toolbox</h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              Private listing collateral &amp; brand assets
-            </p>
-          </div>
-        </div>
-        <form onSubmit={submit} className="space-y-4 text-left">
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Lock className="h-3 w-3 text-gold" /> Team access code
-            </label>
-            <Input
-              autoFocus
-              type="password"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="••••••••"
-              className="text-center font-mono tracking-widest text-lg h-12 rounded-xl bg-surface-2/90 border-border/80 focus-visible:ring-gold"
-            />
-          </div>
-          <Button
-            type="submit"
-            disabled={busy}
-            className="w-full bg-gold text-navy hover:bg-gold/90 font-bold h-12 rounded-xl shadow-md shadow-gold/20 active:scale-[0.985] transition-all cursor-pointer"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-            {busy ? "Verifying..." : "Unlock Toolbox"}
-          </Button>
-        </form>
-        <p className="text-[11px] text-muted-foreground leading-relaxed pt-1 border-t border-border/60">
-          Ask the marketing team for the access code. You'll only enter it once on this device.
-        </p>
-      </div>
-    </div>
+    <AccessGate
+      title="Agent toolbox"
+      description="Listing photos, graphics, brand files and event RSVPs."
+      submitLabel="Continue"
+      onSubmit={async (code) => {
+        const { token } = await verifyCode({ data: { code } });
+        onUnlock(token);
+      }}
+    />
   );
 }
 
@@ -239,40 +177,14 @@ function Toolbox({ token, onLock }: { token: string; onLock: () => void }) {
   };
 
   return (
-    <div className="relative min-h-screen bg-background overflow-x-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[950px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.14),transparent)] pointer-events-none -z-10" />
+    <div className="relative min-h-screen bg-background overflow-x-hidden">
+      
 
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[650px] h-[420px] sm:h-[650px] pointer-events-none opacity-[0.03] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
+      
 
-      <header className="sticky top-0 z-30 bg-surface-1/90 backdrop-blur-md border-b border-border pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <img src={logo} alt="MSREG" className="h-9 w-auto shrink-0" />
-            <div className="min-w-0">
-              <div className="font-semibold text-sm truncate">Agent Toolbox</div>
-              <div className="text-[10px] uppercase tracking-[0.15em] text-gold/80 truncate">
-                Matt Smith Real Estate Group
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <AgentHubHomeLink />
-            <Button variant="ghost" size="sm" onClick={onLock} className="text-xs">
-              Lock
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AgentHeader title="Marketing materials" width="max-w-5xl" actions={<LockButton onLock={onLock} />} />
 
-      <main className="max-w-5xl mx-auto px-3 sm:px-4 py-4 pb-[max(2rem,env(safe-area-inset-bottom))]">
+      <main className="mx-auto max-w-5xl px-4 pt-6 sm:px-5 pb-[max(2rem,env(safe-area-inset-bottom))]">
         {openListing ? (
           <ListingView token={token} id={openListing} onBack={() => setOpenListing(null)} />
         ) : openOpenHouse ? (
@@ -281,28 +193,13 @@ function Toolbox({ token, onLock }: { token: string; onLock: () => void }) {
           <EducationDetailView token={token} id={openEdu} onBack={() => setOpenEdu(null)} />
         ) : (
           <Tabs value={tab} onValueChange={handleTabChange} className="w-full">
-            <TabsList className="w-full h-auto p-1 grid grid-cols-3 sm:grid-cols-6 gap-1 bg-muted/60">
-              <TabsTrigger value="listings" className="text-xs sm:text-sm py-2">
-                Listings
-              </TabsTrigger>
-              <TabsTrigger value="open_houses" className="text-xs sm:text-sm py-2">
-                Open Houses
-              </TabsTrigger>
-              <TabsTrigger
-                value="events"
-                className="text-xs sm:text-sm py-2 data-[state=active]:text-gold font-semibold"
-              >
-                Special Events
-              </TabsTrigger>
-              <TabsTrigger value="brand" className="text-xs sm:text-sm py-2">
-                Branding
-              </TabsTrigger>
-              <TabsTrigger value="edu" className="text-xs sm:text-sm py-2">
-                Education
-              </TabsTrigger>
-              <TabsTrigger value="branded" className="text-xs sm:text-sm py-2">
-                Agent Branded
-              </TabsTrigger>
+            <TabsList aria-label="Material types">
+              <TabsTrigger value="listings">Listings</TabsTrigger>
+              <TabsTrigger value="open_houses">Open houses</TabsTrigger>
+              <TabsTrigger value="events">Events</TabsTrigger>
+              <TabsTrigger value="brand">Logos and brand</TabsTrigger>
+              <TabsTrigger value="edu">Education</TabsTrigger>
+              <TabsTrigger value="branded">My branded files</TabsTrigger>
             </TabsList>
             <TabsContent value="listings" className="mt-4">
               <ListingsList token={token} onOpen={setOpenListing} />
@@ -372,7 +269,7 @@ function ListingsList({ token, onOpen }: { token: string; onOpen: (id: string) =
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by address or agent name…"
-            className="pl-9 h-11 text-base bg-surface-1 border-border/70"
+            className="pl-9 h-11 text-base"
           />
           {q && (
             <button
@@ -384,47 +281,23 @@ function ListingsList({ token, onOpen }: { token: string; onOpen: (id: string) =
           )}
         </div>
 
-        {/* Status Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-          {(
-            [
-              { id: "all", label: "All Properties", count: counts.all },
-              { id: "active", label: "Active", count: counts.active },
-              { id: "coming_soon", label: "Coming Soon", count: counts.coming_soon },
-              { id: "sold", label: "Sold", count: counts.sold },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setStatusFilter(tab.id)}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-xs font-medium border transition-all shrink-0 flex items-center gap-1.5",
-                statusFilter === tab.id
-                  ? "bg-gold text-navy border-gold font-semibold shadow-xs"
-                  : "bg-surface-2/60 text-muted-foreground border-border/80 hover:text-foreground hover:bg-surface-2",
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={cn(
-                  "px-1.5 py-0.5 rounded-full text-[10px] font-mono",
-                  statusFilter === tab.id
-                    ? "bg-navy/20 text-navy font-bold"
-                    : "bg-surface-3/80 text-muted-foreground",
-                )}
-              >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Status"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "all", label: "All", count: counts.all },
+            { value: "active", label: "Active", count: counts.active },
+            { value: "coming_soon", label: "Coming soon", count: counts.coming_soon },
+            { value: "sold", label: "Sold", count: counts.sold },
+          ]}
+        />
       </div>
 
       {isLoading ? (
         <div className="text-center text-muted-foreground text-sm py-10">Loading listings…</div>
       ) : filtered.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-muted-foreground border-dashed bg-surface-1/40">
+        <Card className="p-8 text-center text-sm text-muted-foreground border-dashed bg-surface-1">
           {q || statusFilter !== "all"
             ? "No listings match your current filters. Try resetting the search or category."
             : "No listings available yet."}
@@ -435,17 +308,16 @@ function ListingsList({ token, onOpen }: { token: string; onOpen: (id: string) =
             <button
               key={l.id}
               onClick={() => onOpen(l.id)}
-              className="group text-left rounded-2xl overflow-hidden border border-border/80 bg-surface-1/95 hover:bg-surface-1 hover:border-gold/50 active:scale-[0.985] transition-all duration-300 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(196,90,44,0.22)] hover:-translate-y-1 ring-1 ring-inset ring-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold relative"
+              className="group text-left rounded-md overflow-hidden border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted active:scale-[0.97] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent relative"
             >
-              {/* Top subtle ambient glow highlight */}
-              <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-gold/50 to-transparent transition-all duration-300 z-10" />
+              
 
               <div className="aspect-video bg-surface-2 relative overflow-hidden">
                 {l.thumbnail ? (
                   <img
                     src={l.thumbnail}
                     alt={l.address}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover transition-transform duration-150"
                     onError={(e) => {
                       const target = e.currentTarget;
                       target.style.display = "none";
@@ -455,22 +327,17 @@ function ListingsList({ token, onOpen }: { token: string; onOpen: (id: string) =
                   />
                 ) : null}
                 <div
-                  className="w-full h-full flex flex-col items-center justify-center p-4 text-center group-hover:scale-105 transition-transform duration-500 bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-1 relative"
+                  className="w-full h-full flex flex-col items-center justify-center p-4 text-center transition-transform duration-150 bg-surface-1 relative"
                   style={{ display: l.thumbnail ? "none" : "flex" }}
                 >
-                  <div className="h-11 w-11 rounded-2xl bg-gold/10 border border-gold/25 flex items-center justify-center mb-1.5 text-gold shadow-inner">
+                  <div className="h-11 w-11 rounded-lg bg-surface-2 flex items-center justify-center mb-1.5 text-muted-foreground">
                     <Home className="h-5 w-5 stroke-[1.75]" />
                   </div>
-                  <span className="text-[11px] font-semibold text-foreground/85 tracking-wide uppercase">
-                    MSREG Listing
-                  </span>
-                  <span className="text-[10px] text-muted-foreground/70 mt-0.5">
-                    Marketing Assets Ready
-                  </span>
+                  <span className="text-xs text-text-secondary">No photo yet</span>
                 </div>
                 <Badge
                   className={cn(
-                    "absolute top-3 left-3 border text-[10px] shadow-2xs font-semibold backdrop-blur-md z-10 px-2.5 py-0.5 rounded-full",
+                    "absolute top-3 left-3 border text-xs font-semibold z-10 px-2.5 py-0.5 rounded-md",
                     STATUS_CLASS[l.status],
                   )}
                 >
@@ -478,14 +345,11 @@ function ListingsList({ token, onOpen }: { token: string; onOpen: (id: string) =
                 </Badge>
               </div>
               <div className="p-4 sm:p-4.5 space-y-1">
-                <div className="font-bold text-sm sm:text-base text-foreground group-hover:text-gold transition-colors duration-200 truncate">
+                <div className="font-semibold text-sm sm:text-base text-foreground group-hover:text-accent transition-colors duration-200 truncate">
                   {l.address}
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5">
                   <span className="truncate">{l.agent_name || "Unassigned"}</span>
-                  <span className="text-[10px] text-muted-foreground/60 group-hover:text-gold transition-colors font-medium">
-                    View Assets →
-                  </span>
                 </div>
               </div>
             </button>
@@ -644,24 +508,24 @@ function VideoCard({ video, address }: { video: any; address: string }) {
     parsed?.type === "youtube" || parsed?.type === "vimeo" || parsed?.type === "direct";
 
   return (
-    <div className="rounded-2xl border border-gold/40 bg-surface-1 overflow-hidden shadow-lg hover:border-gold/60 transition-all duration-300 ring-1 ring-white/10 w-full">
+    <div className="rounded-lg border border-border bg-surface-1 overflow-hidden hover:border-text-muted transition-colors duration-150 ring-1 ring-border w-full">
       {/* Header bar */}
-      <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-surface-2/95 border-b border-border/80 flex items-center justify-between gap-2.5 flex-wrap">
+      <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 bg-surface-2 border-b border-border flex items-center justify-between gap-2.5 flex-wrap">
         <div className="flex items-center gap-2 min-w-0 max-w-[65%] sm:max-w-none">
-          <div className="h-8 w-8 rounded-xl bg-gold/15 text-gold border border-gold/30 flex items-center justify-center shrink-0">
+          <div className="h-8 w-8 rounded-lg bg-surface-2 text-muted-foreground flex items-center justify-center shrink-0">
             <VideoIcon className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <div className="text-xs sm:text-sm font-bold text-foreground truncate flex items-center gap-1.5">
+            <div className="font-semibold text-foreground truncate flex items-center gap-1.5 text-sm">
               <span className="truncate">{title}</span>
-              <Badge className="bg-gold/20 text-gold border-gold/30 text-[9px] sm:text-[10px] font-medium px-1.5 py-0.2 shrink-0">
-                Property Video
+              <Badge className="bg-surface-2 text-text-secondary border-border text-xs font-medium px-1.5 py-0.2 shrink-0">
+                Property video
               </Badge>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-muted-foreground truncate hidden xs:block">
+            <div className="text-xs text-muted-foreground truncate hidden xs:block">
               {parsed?.type === "gdrive"
-                ? "Google Drive HD Video · Click below to open and watch walkthrough in HD on Google Drive"
-                : `${parsed?.label ?? "Video"} · Click below to play walkthrough inline or open in Drive`}
+                ? "Opens in Google Drive"
+                : parsed?.label ?? "Video"}
             </div>
           </div>
         </div>
@@ -671,16 +535,16 @@ function VideoCard({ video, address }: { video: any; address: string }) {
             size="sm"
             variant="outline"
             onClick={copyLink}
-            className="h-7 sm:h-8 text-[11px] sm:text-xs border-border/80 text-foreground hover:bg-surface-2 hover:border-gold/50 px-2 sm:px-3"
+            className="h-7 sm:h-8 text-xs border-border text-foreground hover:bg-surface-2 hover:border-text-muted px-2 sm:px-3"
             title="Copy video link for text / email"
           >
-            <Copy className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 text-gold" /> Copy Link
+            <Copy className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1 text-muted-foreground" /> Copy link
           </Button>
           <a
             href={video.drive_url || video.file_url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center justify-center rounded-lg h-7 sm:h-8 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold bg-gold text-navy hover:bg-gold/90 transition shadow-xs"
+            className="inline-flex items-center justify-center rounded-lg h-7 sm:h-8 px-2.5 sm:px-3 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover transition"
           >
             <ExternalLink className="h-3 w-3 sm:h-3.5 sm:w-3.5 mr-1" /> Open Drive
           </a>
@@ -716,7 +580,7 @@ function VideoCard({ video, address }: { video: any; address: string }) {
                 openVideo();
               }
             }}
-            className="group/player relative w-full h-full block cursor-pointer text-left bg-gradient-to-br from-zinc-950 via-surface-2 to-black overflow-hidden focus:outline-none"
+            className="group/player relative w-full h-full block cursor-pointer text-left bg-surface-1 overflow-hidden focus:outline-none"
           >
             {/* Background Thumbnail Image - ABSOLUTE to avoid displacing children */}
             {parsed?.thumbnailUrl && !imgError ? (
@@ -724,7 +588,7 @@ function VideoCard({ video, address }: { video: any; address: string }) {
                 src={parsed.thumbnailUrl}
                 alt={title}
                 onError={() => setImgError(true)}
-                className="absolute inset-0 w-full h-full object-cover group-hover/player:scale-105 transition-transform duration-500 opacity-75"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-150 opacity-75"
               />
             ) : null}
 
@@ -733,15 +597,12 @@ function VideoCard({ video, address }: { video: any; address: string }) {
 
             {/* Prominent Play Button centered perfectly over the entire video viewport */}
             <div className="absolute inset-0 flex flex-col items-center justify-center p-4 gap-2.5 z-10 text-center">
-              <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-gold text-navy flex items-center justify-center shadow-[0_0_25px_rgba(212,163,115,0.6)] group-hover/player:scale-110 group-hover/player:shadow-[0_0_35px_rgba(212,163,115,0.9)] transition-all duration-300">
+              <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-primary text-primary-foreground flex items-center justify-center transition-[width] duration-150">
                 <Play className="h-6 w-6 sm:h-7 sm:w-7 fill-navy ml-0.5" />
               </div>
               <div className="space-y-0.5 max-w-[90%]">
-                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold tracking-wider uppercase text-white drop-shadow-md bg-black/70 px-3.5 py-1.5 rounded-full backdrop-blur-md border border-white/15">
-                  Watch Video Walkthrough <ExternalLink className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-gold" />
-                </span>
-                <span className="block text-[10px] sm:text-[11px] text-white/80 drop-shadow">
-                  Click to open HD video player on Google Drive
+                <span className="inline-flex items-center gap-1.5 font-semibold text-white bg-black/70 px-3.5 py-1.5 rounded-md border border-border text-sm">
+                  Watch the video
                 </span>
               </div>
             </div>
@@ -756,9 +617,9 @@ function VideoShowcase({ videos, address }: { videos: any[]; address: string }) 
   return (
     <section className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm sm:text-base font-bold text-gold flex items-center gap-2">
-          <VideoIcon className="h-4 w-4 sm:h-5 sm:w-5 text-gold" /> Property Videos & Walkthroughs
-          <span className="text-xs text-muted-foreground font-normal">· {videos.length}</span>
+        <h2 className="text-sm sm:text-base font-semibold flex items-center gap-2">
+          <VideoIcon className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground" /> Property videos & walkthroughs
+          <span className="text-xs text-muted-foreground font-normal">{videos.length}</span>
         </h2>
       </div>
 
@@ -798,7 +659,7 @@ function ListingView({ token, id, onBack }: { token: string; id: string; onBack:
     <div className="space-y-6">
       <button
         onClick={onBack}
-        className="flex items-center gap-1 text-sm text-gold hover:underline"
+        className="flex items-center gap-1 text-sm text-accent hover:underline"
       >
         <ArrowLeft className="h-4 w-4" /> All listings
       </button>
@@ -830,8 +691,8 @@ function ListingView({ token, id, onBack }: { token: string; id: string; onBack:
 
       {graphics.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-gold flex items-center gap-2">
-            <ImageIcon className="h-4 w-4" /> Pre-made Graphics
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <ImageIcon className="h-4 w-4" /> Pre-made graphics
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {graphics.map((g: any) => (
@@ -845,7 +706,7 @@ function ListingView({ token, id, onBack }: { token: string; id: string; onBack:
                 </div>
                 <div className="p-2 space-y-1">
                   {g.name && (
-                    <div className="text-[11px] text-muted-foreground truncate">{g.name}</div>
+                    <div className="text-xs text-muted-foreground truncate">{g.name}</div>
                   )}
                   <DownloadButton
                     url={g.file_url}
@@ -861,8 +722,8 @@ function ListingView({ token, id, onBack }: { token: string; id: string; onBack:
 
       {captions.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-gold flex items-center gap-2">
-            <FileText className="h-4 w-4" /> Ready-to-use Captions
+          <h2 className="text-sm font-semibold flex items-center gap-2">
+            <FileText className="h-4 w-4" /> Ready-to-use captions
           </h2>
           <div className="space-y-2">
             {captions.map((c: any) => (
@@ -920,7 +781,7 @@ function PhotoGallery({ photos, address }: { photos: any[]; address: string }) {
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-gold flex items-center gap-2">
+        <h2 className="text-sm font-semibold flex items-center gap-2">
           <ImageIcon className="h-4 w-4" /> Photos{" "}
           <span className="text-muted-foreground font-normal">· {photos.length}</span>
         </h2>
@@ -928,7 +789,7 @@ function PhotoGallery({ photos, address }: { photos: any[]; address: string }) {
           onClick={downloadAll}
           disabled={zipping}
           size="sm"
-          className="bg-gold text-navy hover:bg-gold/90 h-9"
+          className="bg-primary text-primary-foreground hover:bg-primary-hover h-9"
         >
           {zipping ? (
             <>
@@ -965,10 +826,10 @@ function PhotoGallery({ photos, address }: { photos: any[]; address: string }) {
                 }}
                 size="sm"
                 variant="outline"
-                className="h-8 text-xs flex-1 border-border/80 hover:border-gold/50 text-foreground"
+                className="h-8 text-xs flex-1 border-border hover:border-text-muted text-foreground"
                 title="Copy photo to clipboard"
               >
-                <Copy className="h-3 w-3 mr-1 text-gold" /> Copy
+                <Copy className="h-3 w-3 mr-1 text-muted-foreground" /> Copy
               </Button>
               <div className="flex-1">
                 <DownloadButton
@@ -1003,10 +864,10 @@ function PhotoGallery({ photos, address }: { photos: any[]; address: string }) {
             <Button
               size="sm"
               variant="outline"
-              className="border-gold/50 text-gold hover:bg-gold/10"
+              className="border-border hover:bg-surface-2"
               onClick={() => copyImageToClipboard(photos[lightbox].file_url || photos[lightbox].drive_url || photos[lightbox].thumbnail_url || "")}
             >
-              <Copy className="h-3.5 w-3.5 mr-1" /> Copy Image
+              <Copy className="h-3.5 w-3.5 mr-1" /> Copy image
             </Button>
             <DownloadButton
               url={photos[lightbox].file_url}
@@ -1041,7 +902,7 @@ function CaptionCard({ text }: { text: string }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3 space-y-2">
       <div className="text-sm whitespace-pre-wrap">{text}</div>
-      <Button onClick={copy} size="sm" className="w-full bg-gold text-navy hover:bg-gold/90 h-10">
+      <Button onClick={copy} size="sm" className="w-full bg-primary text-primary-foreground hover:bg-primary-hover h-10">
         <Copy className="h-4 w-4 mr-1" /> Copy caption
       </Button>
     </div>
@@ -1101,8 +962,8 @@ function DownloadButton({
 const BRAND_PALETTE = [
   { name: "Cognac Amber", hex: "#C45A2C", textClass: "text-white" },
   { name: "Titanium Dark", hex: "#131826", textClass: "text-white" },
-  { name: "Brass Gold", hex: "#D4A373", textClass: "text-navy font-bold" },
-  { name: "Pure White", hex: "#FFFFFF", textClass: "text-slate-900 border border-border" },
+  { name: "Brass Gold", hex: "#D4A373", textClass: "text-foreground font-semibold" },
+  { name: "Pure White", hex: "#FFFFFF", textClass: "text-foreground border border-border" },
   { name: "Slate Neutral", hex: "#64748B", textClass: "text-white" },
 ];
 
@@ -1138,8 +999,8 @@ function BrandList({ token }: { token: string }) {
     );
 
   const canvasBgClass = {
-    dark: "bg-surface-2/80",
-    light: "bg-slate-100",
+    dark: "bg-surface-2",
+    light: "bg-surface-2",
     navy: "bg-[#0B101B]",
     checker: "bg-black/70 bg-[radial-gradient(#ffffff22_1px,transparent_1px)] bg-[size:12px_12px]",
   }[canvasBg];
@@ -1147,20 +1008,20 @@ function BrandList({ token }: { token: string }) {
   return (
     <div className="space-y-6">
       {/* Brand Color Studio */}
-      <div className="rounded-2xl border border-border/70 bg-surface-1/90 p-4 space-y-3">
+      <div className="rounded-lg border border-border bg-surface-1 p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
-            <Palette className="h-4 w-4 text-gold" />
-            <span className="text-xs font-semibold text-foreground uppercase tracking-wider">
-              MSREG Brand Color Palette
+            <Palette className="h-4 w-4 text-muted-foreground" />
+            <span className="text-xs font-semibold text-foreground">
+              MSREG brand color palette
             </span>
-            <span className="text-[11px] text-muted-foreground hidden sm:inline">
+            <span className="text-xs text-muted-foreground hidden sm:inline">
               · Tap any swatch to copy Hex
             </span>
           </div>
           {/* Contrast Mode Selector */}
-          <div className="flex items-center gap-1 bg-surface-2/80 rounded-lg p-0.5 border border-border/60 text-xs">
-            <span className="text-[10px] text-muted-foreground px-1.5 font-medium">Canvas:</span>
+          <div className="flex items-center gap-1 bg-surface-2 rounded-lg p-0.5 text-xs">
+            <span className="text-xs text-muted-foreground px-1.5 font-medium">Canvas:</span>
             {(
               [
                 { id: "dark", label: "Dark" },
@@ -1174,9 +1035,9 @@ function BrandList({ token }: { token: string }) {
                 type="button"
                 onClick={() => setCanvasBg(c.id)}
                 className={cn(
-                  "px-2 py-0.5 rounded text-[11px] font-medium transition-all",
+                  "px-2 py-0.5 rounded text-xs font-medium transition-colors",
                   canvasBg === c.id
-                    ? "bg-gold text-navy font-bold shadow-2xs"
+                    ? "bg-primary text-primary-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -1191,20 +1052,20 @@ function BrandList({ token }: { token: string }) {
             <button
               key={p.hex}
               onClick={() => copyHex(p.hex, p.name)}
-              className="flex items-center gap-2.5 p-2 rounded-xl border border-border/60 bg-surface-2/60 hover:bg-surface-2 hover:border-gold/50 active:scale-[0.98] transition-all text-left group"
+              className="flex items-center gap-2.5 p-2 rounded-md border border-border bg-surface-2 hover:bg-surface-3 hover:border-text-muted active:scale-[0.97] transition-colors text-left group"
             >
               <div
                 className={cn(
-                  "h-8 w-8 rounded-lg shrink-0 shadow-inner flex items-center justify-center text-[10px]",
+                  "h-8 w-8 rounded-lg shrink-0 flex items-center justify-center text-xs",
                   p.textClass,
                 )}
                 style={{ backgroundColor: p.hex }}
               />
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold text-foreground truncate group-hover:text-gold transition-colors">
+                <div className="text-xs font-semibold text-foreground truncate group-hover:text-accent transition-colors">
                   {p.name}
                 </div>
-                <div className="text-[10px] font-mono text-muted-foreground truncate">{p.hex}</div>
+                <div className="text-xs tabular-nums text-muted-foreground truncate">{p.hex}</div>
               </div>
             </button>
           ))}
@@ -1213,7 +1074,7 @@ function BrandList({ token }: { token: string }) {
 
       {Object.entries(grouped).map(([cat, list]) => (
         <section key={cat} className="space-y-2">
-          <h3 className="text-sm font-semibold text-gold">
+          <h3 className="text-sm font-semibold text-accent">
             {cat} <span className="text-muted-foreground font-normal">· {list.length}</span>
           </h3>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -1222,23 +1083,22 @@ function BrandList({ token }: { token: string }) {
               return (
                 <div
                   key={i.id}
-                  className="group relative rounded-2xl overflow-hidden border border-border/80 bg-surface-1/95 hover:bg-surface-1 hover:border-gold/50 shadow-sm hover:shadow-[0_16px_36px_-10px_rgba(0,0,0,0.5),0_0_20px_-4px_rgba(196,90,44,0.2)] hover:-translate-y-1 transition-all duration-300 ring-1 ring-inset ring-white/[0.06]"
+                  className="group relative rounded-lg overflow-hidden border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted transition-colors duration-150"
                 >
-                  {/* Top sheen line */}
-                  <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-gold/50 to-transparent transition-all duration-300 z-10" />
+                  
 
                   <div className={cn("aspect-square flex items-center justify-center p-4 transition-colors", canvasBgClass)}>
                     {isImg ? (
                       <img
                         src={i.file_url}
                         alt={i.name}
-                        className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-contain transition-transform duration-150"
                       />
                     ) : (
                       <FileText className="h-10 w-10 text-muted-foreground stroke-[1.5]" />
                     )}
                   </div>
-                  <div className="p-3 space-y-2 border-t border-border/50 bg-surface-1/80">
+                  <div className="p-3 space-y-2 border-t border-border bg-surface-1">
                     <div className="text-xs font-semibold text-foreground truncate">{i.name}</div>
                     <div className="flex items-center gap-1">
                       {isImg && (
@@ -1249,10 +1109,10 @@ function BrandList({ token }: { token: string }) {
                           }}
                           size="sm"
                           variant="outline"
-                          className="h-8 text-xs flex-1 border-border/80 hover:border-gold/50 text-foreground"
+                          className="h-8 text-xs flex-1 border-border hover:border-text-muted text-foreground"
                           title="Copy logo directly to clipboard"
                         >
-                          <Copy className="h-3 w-3 mr-1 text-gold" /> Copy
+                          <Copy className="h-3 w-3 mr-1 text-muted-foreground" /> Copy
                         </Button>
                       )}
                       <div className={isImg ? "flex-1" : "w-full"}>
@@ -1278,27 +1138,27 @@ const EDU_CATEGORY_CONFIG: Record<
 > = {
   "Seller Education": {
     label: "Seller Education",
-    badgeClass: "bg-amber-950/60 text-amber-300 border-amber-500/30",
+    badgeClass: "bg-warning-subtle text-warning border-warning-line",
     icon: Key,
   },
   "Buyer Education": {
     label: "Buyer Education",
-    badgeClass: "bg-emerald-950/60 text-emerald-300 border-emerald-500/30",
+    badgeClass: "bg-success-subtle text-success border-success-line",
     icon: Users,
   },
   "Market Education": {
     label: "Market Education",
-    badgeClass: "bg-sky-950/60 text-sky-300 border-sky-500/30",
+    badgeClass: "bg-info-subtle text-info border-info-line",
     icon: TrendingUp,
   },
   "Marketing Update": {
     label: "Market Education",
-    badgeClass: "bg-sky-950/60 text-sky-300 border-sky-500/30",
+    badgeClass: "bg-info-subtle text-info border-info-line",
     icon: TrendingUp,
   },
   Other: {
     label: "General Education",
-    badgeClass: "bg-zinc-900/70 text-zinc-300 border-zinc-700/40",
+    badgeClass: "bg-surface-2 text-foreground border-border",
     icon: Sparkles,
   },
 };
@@ -1307,7 +1167,7 @@ function getEduCategoryMeta(cat: string) {
   return (
     EDU_CATEGORY_CONFIG[cat] ?? {
       label: cat || "Education",
-      badgeClass: "bg-zinc-900/70 text-zinc-300 border-zinc-700/40",
+      badgeClass: "bg-surface-2 text-foreground border-border",
       icon: GraduationCap,
     }
   );
@@ -1367,7 +1227,7 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search educational topics, captions, or keywords..."
-          className="pl-9 pr-9 h-11 text-base rounded-xl bg-surface-2/70 border-border/80 focus-visible:ring-gold"
+          className="pl-9 pr-9 h-11 text-base rounded-md"
         />
         {q ? (
           <button
@@ -1389,18 +1249,18 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
               key={tab.id}
               onClick={() => setSelectedCat(tab.id)}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200 border cursor-pointer active:scale-95",
+                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition-colors duration-200 border cursor-pointer active:scale-[0.97]",
                 active
-                  ? "bg-gold text-navy border-gold shadow-sm shadow-gold/25"
-                  : "bg-surface-2/80 text-muted-foreground hover:text-foreground hover:bg-surface-2 border-border/80",
+                  ? "bg-primary text-primary-foreground border-accent"
+                  : "bg-surface-2 text-muted-foreground hover:text-foreground hover:bg-surface-3 border-border",
               )}
             >
               <span>{tab.label}</span>
               <span
                 className={cn(
-                  "text-[10px] px-1.5 py-0.2 rounded-full font-bold",
+                  "text-xs px-1.5 py-0.2 rounded-md font-semibold",
                   active
-                    ? "bg-navy/20 text-navy"
+                    ? "bg-surface-1 text-foreground"
                     : "bg-muted text-muted-foreground",
                 )}
               >
@@ -1414,12 +1274,12 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
       {/* Grid of Cards */}
       {isLoading ? (
         <div className="text-center text-muted-foreground text-sm py-16 flex flex-col items-center justify-center gap-2">
-          <Loader2 className="h-6 w-6 animate-spin text-gold" />
+          <Loader2 className="h-6 w-6 animate-spin text-accent" />
           <span>Loading educational content…</span>
         </div>
       ) : filtered.length === 0 ? (
-        <Card className="p-10 text-center text-sm text-muted-foreground border-dashed rounded-2xl bg-surface-1/50 space-y-3">
-          <GraduationCap className="h-10 w-10 mx-auto text-muted-foreground/40" />
+        <Card className="p-10 text-center text-sm text-muted-foreground border-dashed rounded-lg bg-surface-1 space-y-3">
+          <GraduationCap className="h-10 w-10 mx-auto text-muted-foreground" />
           <p className="font-medium text-foreground">No educational topics match your search.</p>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
             {q
@@ -1451,10 +1311,9 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
               <button
                 key={item.id}
                 onClick={() => onOpen(item.id)}
-                className="group text-left rounded-2xl overflow-hidden border border-border/80 bg-surface-1/95 hover:bg-surface-1 hover:border-gold/50 active:scale-[0.985] transition-all duration-300 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(196,90,44,0.22)] hover:-translate-y-1 ring-1 ring-inset ring-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold relative flex flex-col cursor-pointer"
+                className="group text-left rounded-md overflow-hidden border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted active:scale-[0.97] transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent relative flex flex-col cursor-pointer"
               >
-                {/* Top subtle ambient glow highlight */}
-                <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-gold/50 to-transparent transition-all duration-300 z-10" />
+                
 
                 {/* Media Preview Area */}
                 <div className="aspect-video bg-surface-2 relative overflow-hidden flex items-center justify-center shrink-0">
@@ -1462,7 +1321,7 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
                     <img
                       src={item.file_url}
                       alt={item.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full object-cover transition-transform duration-150"
                       onError={(e) => {
                         const target = e.currentTarget;
                         target.style.display = "none";
@@ -1474,24 +1333,24 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
 
                   {/* Fallback branded banner if no image or image fails */}
                   <div
-                    className="w-full h-full flex flex-col items-center justify-center p-4 text-center group-hover:scale-105 transition-transform duration-500 bg-gradient-to-br from-surface-2 via-surface-2/80 to-surface-1 relative"
+                    className="w-full h-full flex flex-col items-center justify-center p-4 text-center transition-transform duration-150 bg-surface-1 relative"
                     style={{ display: isImg ? "none" : "flex" }}
                   >
-                    <div className="h-12 w-12 rounded-2xl bg-gold/10 border border-gold/25 flex items-center justify-center mb-2 text-gold shadow-inner">
+                    <div className="h-12 w-12 rounded-lg bg-surface-2 flex items-center justify-center mb-2 text-muted-foreground">
                       <CategoryIcon className="h-6 w-6 stroke-[1.75]" />
                     </div>
-                    <span className="text-[11px] font-semibold text-foreground/80 tracking-wide uppercase">
+                    <span className="text-xs font-semibold text-foreground">
                       {meta.label}
                     </span>
-                    <span className="text-[10px] text-muted-foreground/60 mt-0.5">
-                      Social Marketing Kit
+                    <span className="text-xs text-muted-foreground mt-0.5">
+                      Social marketing kit
                     </span>
                   </div>
 
                   {/* Category Pill Badge on top-left */}
                   <Badge
                     className={cn(
-                      "absolute top-3 left-3 border text-[10px] shadow-2xs font-semibold backdrop-blur-md z-10 px-2.5 py-0.5 rounded-full flex items-center gap-1",
+                      "absolute top-3 left-3 border text-xs font-semibold z-10 px-2.5 py-0.5 rounded-md flex items-center gap-1",
                       meta.badgeClass,
                     )}
                   >
@@ -1500,48 +1359,48 @@ function EduList({ token, onOpen }: { token: string; onOpen: (id: string) => voi
                   </Badge>
 
                   {/* Asset indicator chip on top-right */}
-                  <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md border border-white/10 rounded-full px-2 py-0.5 text-[9px] font-semibold text-white/90 z-10 flex items-center gap-1 shadow-sm">
-                    {isImg ? <ImageIcon className="h-2.5 w-2.5 text-gold" /> : null}
-                    {item.caption ? <FileText className="h-2.5 w-2.5 text-gold" /> : null}
-                    {item.drive_url ? <VideoIcon className="h-2.5 w-2.5 text-gold" /> : null}
-                    <span>Marketing Kit</span>
+                  <div className="absolute top-3 right-3 bg-black/60 border border-border rounded-md px-2 py-0.5 text-xs font-semibold text-white/90 z-10 flex items-center gap-1">
+                    {isImg ? <ImageIcon className="h-2.5 w-2.5 text-muted-foreground" /> : null}
+                    {item.caption ? <FileText className="h-2.5 w-2.5 text-muted-foreground" /> : null}
+                    {item.drive_url ? <VideoIcon className="h-2.5 w-2.5 text-muted-foreground" /> : null}
+                    <span>Marketing kit</span>
                   </div>
                 </div>
 
                 {/* Card Body */}
                 <div className="p-4 sm:p-4.5 space-y-2 flex-1 flex flex-col justify-between">
                   <div className="space-y-1.5">
-                    <div className="font-bold text-sm sm:text-base text-foreground group-hover:text-gold transition-colors duration-200 line-clamp-1 leading-snug">
+                    <div className="font-semibold text-sm sm:text-base text-foreground group-hover:text-accent transition-colors duration-200 line-clamp-1 leading-snug">
                       {item.title}
                     </div>
                     {item.caption ? (
-                      <p className="text-xs text-muted-foreground/85 line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                         {item.caption}
                       </p>
                     ) : (
-                      <p className="text-xs text-muted-foreground/50 italic">
+                      <p className="text-xs text-muted-foreground">
                         Social media graphic kit ready for download.
                       </p>
                     )}
                   </div>
 
                   {/* Card Footer */}
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/50">
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
+                    <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       {item.caption ? (
                         <span className="flex items-center gap-1">
-                          <MessageSquareQuote className="h-3 w-3 text-gold/80" />
-                          <span>Caption Included</span>
+                          <MessageSquareQuote className="h-3 w-3 text-muted-foreground" />
+                          <span>Caption included</span>
                         </span>
                       ) : (
                         <span className="flex items-center gap-1">
-                          <ImageIcon className="h-3 w-3 text-gold/80" />
-                          <span>Graphic Only</span>
+                          <ImageIcon className="h-3 w-3 text-muted-foreground" />
+                          <span>Graphic only</span>
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] font-semibold text-gold group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-                      View Marketing Kit →
+                    <span className="text-xs font-semibold text-accent transition-transform flex items-center gap-0.5">
+                      View marketing kit →
                     </span>
                   </div>
                 </div>
@@ -1575,7 +1434,7 @@ function EducationDetailView({
   if (isLoading) {
     return (
       <div className="text-center text-muted-foreground py-20 flex flex-col items-center justify-center gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-gold" />
+        <Loader2 className="h-8 w-8 animate-spin text-accent" />
         <span className="text-sm">Loading marketing kit…</span>
       </div>
     );
@@ -1587,7 +1446,7 @@ function EducationDetailView({
       <div className="text-center py-16 space-y-4">
         <p className="text-muted-foreground">Educational topic not found.</p>
         <Button variant="outline" onClick={onBack} className="cursor-pointer">
-          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to Education
+          <ArrowLeft className="h-4 w-4 mr-1.5" /> Back to education
         </Button>
       </div>
     );
@@ -1615,36 +1474,36 @@ function EducationDetailView({
       {/* Top Navigation */}
       <button
         onClick={onBack}
-        className="group inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gold hover:text-gold/80 transition-colors cursor-pointer"
+        className="group inline-flex items-center gap-1.5 font-semibold text-accent hover:text-accent transition-colors cursor-pointer text-sm"
       >
-        <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-        <span>All Education Topics</span>
+        <ArrowLeft className="h-4 w-4 transition-transform" />
+        <span>All education topics</span>
       </button>
 
       {/* Header Info Banner */}
-      <div className="rounded-3xl border border-border/80 bg-surface-1/95 p-5 sm:p-7 relative overflow-hidden ring-1 ring-inset ring-white/[0.06] shadow-xl">
-        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent" />
+      <div className="rounded-lg border border-border bg-surface-1 p-5 sm:p-7 relative overflow-hidden">
+        
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-2 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge
                 className={cn(
-                  "border text-[11px] font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1 shadow-2xs",
+                  "border text-xs font-semibold px-2.5 py-0.5 rounded-md flex items-center gap-1",
                   meta.badgeClass,
                 )}
               >
                 <CategoryIcon className="h-3 w-3" />
                 <span>{meta.label}</span>
               </Badge>
-              <span className="text-[11px] text-muted-foreground">
-                Social Content Kit
+              <span className="text-xs text-muted-foreground">
+                Social content kit
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground leading-tight">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-semibold text-foreground leading-tight">
               {item.title}
             </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-2xl">
+            <p className="text-muted-foreground leading-relaxed max-w-2xl text-sm">
               High-impact social media graphic, ready-to-publish copywriting caption, and agent marketing collateral.
             </p>
           </div>
@@ -1655,19 +1514,19 @@ function EducationDetailView({
               <Button
                 onClick={handleCopyCaption}
                 className={cn(
-                  "font-bold text-xs h-10 px-4 rounded-xl transition-all shadow-md cursor-pointer",
+                  "font-semibold text-xs h-10 px-4 rounded-md transition-colors cursor-pointer",
                   copied
-                    ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                    : "bg-gold text-navy hover:bg-gold/90 shadow-gold/20",
+                    ? "bg-success text-on-status hover:bg-success"
+                    : "bg-primary text-primary-foreground hover:bg-primary-hover",
                 )}
               >
                 {copied ? (
                   <>
-                    <Check className="h-4 w-4 mr-1.5" /> Copied Caption!
+                    <Check className="h-4 w-4 mr-1.5" /> Copied caption
                   </>
                 ) : (
                   <>
-                    <Copy className="h-4 w-4 mr-1.5" /> Copy Caption
+                    <Copy className="h-4 w-4 mr-1.5" /> Copy caption
                   </>
                 )}
               </Button>
@@ -1688,30 +1547,30 @@ function EducationDetailView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Visual Asset Preview */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="rounded-2xl border border-border/80 bg-surface-1/95 p-4 sm:p-5 space-y-4 ring-1 ring-inset ring-white/[0.06] shadow-lg">
-            <div className="flex items-center justify-between border-b border-border/50 pb-3">
+          <div className="rounded-lg border border-border bg-surface-1 p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3">
               <div className="flex items-center gap-2">
-                <ImageIcon className="h-4 w-4 text-gold" />
-                <span className="font-bold text-sm text-foreground">Social Media Graphic</span>
+                <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                <span className="font-semibold text-sm text-foreground">Social media graphic</span>
               </div>
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="secondary" className="text-xs">
                 {item.file_size ? `${Math.round(item.file_size / 1024)} KB` : "High-Res"}
               </Badge>
             </div>
 
             {/* Media Image Frame */}
-            <div className="rounded-xl overflow-hidden border border-border/60 bg-surface-2/60 relative group shadow-inner">
+            <div className="rounded-lg overflow-hidden bg-surface-2 relative group">
               {isImg ? (
                 <div className="relative aspect-square sm:aspect-[4/3] flex items-center justify-center p-2 bg-black/20">
                   <img
                     src={item.file_url}
                     alt={item.title}
-                    className="max-h-full max-w-full object-contain rounded-lg drop-shadow-md group-hover:scale-[1.02] transition-transform duration-300"
+                    className="max-h-full max-w-full object-contain rounded-lg transition-transform duration-150"
                   />
                 </div>
               ) : (
                 <div className="aspect-[4/3] flex flex-col items-center justify-center p-6 text-center space-y-2">
-                  <CategoryIcon className="h-12 w-12 text-gold/70" />
+                  <CategoryIcon className="h-12 w-12 text-muted-foreground" />
                   <span className="text-sm font-semibold text-foreground">{item.title}</span>
                   <span className="text-xs text-muted-foreground">Drive Document / Asset Link</span>
                 </div>
@@ -1732,16 +1591,16 @@ function EducationDetailView({
                   href={item.drive_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-2 w-full h-10 rounded-xl bg-surface-2 text-foreground text-xs sm:text-sm font-semibold hover:bg-surface-2/80 border border-border/80 transition-all cursor-pointer"
+                  className="flex items-center justify-center gap-2 w-full h-10 rounded-md bg-surface-2 text-foreground font-semibold hover:bg-surface-3 border border-border transition-colors cursor-pointer text-sm"
                 >
-                  <ExternalLink className="h-4 w-4 text-gold" /> Open Google Drive File
+                  <ExternalLink className="h-4 w-4 text-muted-foreground" /> Open Google Drive file
                 </a>
               ) : null}
             </div>
 
             {/* Platform optimization notice */}
-            <div className="rounded-xl bg-surface-2/50 border border-border/40 p-3 text-[11px] text-muted-foreground leading-relaxed flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-gold shrink-0" />
+            <div className="rounded-lg bg-surface-2 p-3 text-xs text-muted-foreground leading-relaxed flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-muted-foreground shrink-0" />
               <span>Optimized square &amp; portrait format ready for Instagram feeds, Facebook posts, and LinkedIn updates.</span>
             </div>
           </div>
@@ -1749,14 +1608,14 @@ function EducationDetailView({
 
         {/* Right Column: Social Media Caption Copywriting */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="rounded-2xl border border-border/80 bg-surface-1/95 p-4 sm:p-5 space-y-4 ring-1 ring-inset ring-white/[0.06] shadow-lg">
-            <div className="flex items-center justify-between border-b border-border/50 pb-3 flex-wrap gap-2">
+          <div className="rounded-lg border border-border bg-surface-1 p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between pb-3 flex-wrap gap-2">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-gold" />
-                <span className="font-bold text-sm text-foreground">Ready-to-Post Caption</span>
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                <span className="font-semibold text-sm text-foreground">Ready-to-post caption</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {wordCount} words · ~{Math.max(1, Math.round(wordCount / 160))} min read
                 </span>
                 {item.caption ? (
@@ -1766,7 +1625,7 @@ function EducationDetailView({
                     variant={copied ? "default" : "secondary"}
                     className={cn(
                       "h-8 px-2.5 text-xs font-semibold cursor-pointer",
-                      copied ? "bg-emerald-600 text-white" : "",
+                      copied ? "bg-success text-on-status" : "",
                     )}
                   >
                     {copied ? (
@@ -1786,43 +1645,43 @@ function EducationDetailView({
             {/* Full Formatted Caption Box */}
             {item.caption ? (
               <div className="space-y-3">
-                <div className="bg-surface-2/70 border border-border/60 rounded-xl p-4 sm:p-5 text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed select-text font-sans shadow-inner max-h-[520px] overflow-y-auto custom-scrollbar">
+                <div className="bg-surface-2 rounded-lg p-4 sm:p-5 text-sm text-foreground whitespace-pre-wrap leading-relaxed select-text font-sans max-h-[520px] overflow-y-auto custom-scrollbar">
                   {item.caption}
                 </div>
 
                 <Button
                   onClick={handleCopyCaption}
                   className={cn(
-                    "w-full h-11 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-md cursor-pointer",
+                    "w-full h-11 rounded-md font-semibold transition-colors cursor-pointer text-sm",
                     copied
-                      ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                      : "bg-gold text-navy hover:bg-gold/90 shadow-gold/20",
+                      ? "bg-success text-on-status hover:bg-success"
+                      : "bg-primary text-primary-foreground hover:bg-primary-hover",
                   )}
                 >
                   {copied ? (
                     <>
-                      <Check className="h-4 w-4 mr-2" /> Caption Copied to Clipboard!
+                      <Check className="h-4 w-4 mr-2" /> Caption copied to clipboard
                     </>
                   ) : (
                     <>
-                      <Copy className="h-4 w-4 mr-2" /> Copy Full Caption to Clipboard
+                      <Copy className="h-4 w-4 mr-2" /> Copy full caption to clipboard
                     </>
                   )}
                 </Button>
               </div>
             ) : (
-              <div className="p-8 text-center text-sm text-muted-foreground border border-dashed rounded-xl">
+              <div className="p-8 text-center text-sm text-muted-foreground border border-dashed rounded-lg">
                 No written caption attached for this topic. Use the graphic directly or summarize with your own market perspective!
               </div>
             )}
 
             {/* Agent Best Practices Callout */}
-            <div className="rounded-xl bg-gold/5 border border-gold/20 p-3.5 space-y-1.5 text-xs text-muted-foreground">
-              <div className="font-semibold text-foreground flex items-center gap-1.5 text-[11px] text-gold">
+            <div className="rounded-lg bg-accent-subtle p-3.5 space-y-1.5 text-xs text-muted-foreground">
+              <div className="font-semibold text-foreground flex items-center gap-1.5 text-xs text-accent">
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>Agent Pro-Tip for Higher Engagement</span>
+                <span>Agent pro-tip for higher engagement</span>
               </div>
-              <p className="text-[11px] leading-relaxed">
+              <p className="text-xs leading-relaxed">
                 Add a personalized closing call-to-action with your cell phone or DM invite before publishing (e.g. <em>"Call or text me directly at [Your Phone] to talk through your neighborhood strategy!"</em>).
               </p>
             </div>
@@ -1841,21 +1700,6 @@ function slug(s: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
     .slice(0, 60);
-}
-
-function AgentHubHomeLink() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    try {
-      setShow(localStorage.getItem("msreg-agent-hub-unlocked") === "1");
-    } catch {}
-  }, []);
-  if (!show) return null;
-  return (
-    <Link to="/agents" className="text-xs text-gold hover:underline px-2 py-1">
-      ← Hub
-    </Link>
-  );
 }
 
 /* -------- Open Houses (agent-facing) -------- */
@@ -1901,34 +1745,33 @@ function OpenHousesList({ token, onOpen }: { token: string; onOpen: (id: string)
             <button
               key={l.id}
               onClick={() => onOpen(l.id)}
-              className="group text-left rounded-2xl overflow-hidden border border-border/80 bg-surface-1/95 hover:bg-surface-1 hover:border-gold/50 active:scale-[0.985] transition-all duration-300 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(196,90,44,0.22)] hover:-translate-y-1 ring-1 ring-inset ring-white/[0.06] relative"
+              className="group text-left rounded-md overflow-hidden border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted active:scale-[0.97] transition-colors duration-150 relative"
             >
-              {/* Top sheen line */}
-              <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-gold/50 to-transparent transition-all duration-300 z-10" />
+              
 
               <div className="aspect-video bg-surface-2 relative overflow-hidden">
                 {l.thumbnail ? (
                   <img
                     src={l.thumbnail}
                     alt={l.address}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    className="w-full h-full object-cover transition-transform duration-150"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-muted-foreground/40 bg-gradient-to-br from-surface-2 to-surface-1">
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground bg-surface-1">
                     <Home className="h-8 w-8 stroke-[1.5]" />
                   </div>
                 )}
-                <Badge className={cn("absolute top-3 left-3 border text-[10px] shadow-2xs font-semibold backdrop-blur-md z-10 px-2.5 py-0.5 rounded-full", OH_STATUS_CLASS[l.status])}>
+                <Badge className={cn("absolute top-3 left-3 border text-xs font-semibold z-10 px-2.5 py-0.5 rounded-md", OH_STATUS_CLASS[l.status])}>
                   {OH_STATUS_LABEL[l.status] ?? l.status}
                 </Badge>
               </div>
               <div className="p-4 sm:p-4.5 space-y-1">
-                <div className="font-bold text-sm sm:text-base text-foreground group-hover:text-gold transition-colors duration-200 truncate">
+                <div className="font-semibold text-sm sm:text-base text-foreground group-hover:text-accent transition-colors duration-200 truncate">
                   {l.address}
                 </div>
                 <div className="text-xs text-muted-foreground truncate">{l.agent_name || "Unassigned"}</div>
                 {l.open_house_at && (
-                  <div className="text-xs text-gold font-medium mt-1 flex items-center gap-1">
+                  <div className="text-xs text-accent font-medium mt-1 flex items-center gap-1">
                     <span className="truncate">{fmtDateTime(l.open_house_at)}</span>
                   </div>
                 )}
@@ -1988,7 +1831,7 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
     <div className="space-y-6">
       <button
         onClick={onBack}
-        className="flex items-center gap-1 text-sm text-gold hover:underline"
+        className="flex items-center gap-1 text-sm text-accent hover:underline"
       >
         <ArrowLeft className="h-4 w-4" /> All open houses
       </button>
@@ -2001,7 +1844,7 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
             {OH_STATUS_LABEL[openHouse.status] ?? openHouse.status}
           </Badge>
           {openHouse.open_house_at && (
-            <span className="text-gold">{fmtDateTime(openHouse.open_house_at)}</span>
+            <span className="text-accent">{fmtDateTime(openHouse.open_house_at)}</span>
           )}
         </div>
         {openHouse.description && (
@@ -2011,10 +1854,10 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
           <Button
             asChild
             size="sm"
-            className="bg-gold text-navy hover:bg-gold/90 font-semibold text-xs h-8"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs h-8"
           >
             <a href={`/open-house-signin/${openHouse.id}`} target="_blank" rel="noreferrer">
-              <QrCode className="h-3.5 w-3.5 mr-1.5" /> Visitor Sign-In Page
+              <QrCode className="h-3.5 w-3.5 mr-1.5" /> Visitor sign-in page
             </a>
           </Button>
           <Button
@@ -2024,7 +1867,7 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
             className="text-xs h-8"
           >
             <a href={`/open-houses?id=${openHouse.id}`} target="_blank" rel="noreferrer">
-              <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open Management Hub
+              <ExternalLink className="h-3.5 w-3.5 mr-1.5" /> Open management hub
             </a>
           </Button>
           {(() => {
@@ -2042,7 +1885,7 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
         if (!items.length && !caps.length) return null;
         return (
           <section key={cat} className="space-y-2">
-            <h2 className="text-sm font-semibold text-gold flex items-center gap-2">
+            <h2 className="text-sm font-semibold flex items-center gap-2">
               <ImageIcon className="h-4 w-4" /> {cat}
               <span className="text-muted-foreground font-normal">· {items.length}</span>
             </h2>
@@ -2069,7 +1912,7 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
                         ) : (
                           <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground gap-1 p-2">
                             <FileText className="h-10 w-10" />
-                            <span className="text-[10px] truncate w-full text-center">
+                            <span className="text-xs truncate w-full text-center">
                               {a.name ?? "File"}
                             </span>
                           </div>
@@ -2108,12 +1951,12 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
 
       {detailItem && (
         <div className="fixed inset-0 bg-black/95 z-50 flex flex-col">
-          <div className="flex items-center justify-between gap-3 p-4 border-b border-white/10 shrink-0">
+          <div className="flex items-center justify-between gap-3 p-4 border-b border-border shrink-0">
             <div className="min-w-0">
               <h2 className="text-base font-semibold truncate">
                 {detailItem.name || detailItem._category}
               </h2>
-              <Badge className="bg-navy/80 border border-gold/30 text-gold mt-1">
+              <Badge className="bg-surface-1 border border-border text-text-secondary mt-1">
                 {detailItem._category}
               </Badge>
             </div>
@@ -2135,12 +1978,12 @@ function OpenHouseView({ token, id, onBack }: { token: string; id: string; onBac
               />
             ) : (
               <div className="flex flex-col items-center gap-4 text-center">
-                <FileText className="h-20 w-20 text-gold" />
+                <FileText className="h-20 w-20 text-muted-foreground" />
                 <p className="text-muted-foreground text-sm">{detailItem.name ?? "File"}</p>
               </div>
             )}
           </div>
-          <div className="p-4 border-t border-white/10 bg-card shrink-0">
+          <div className="p-4 border-t border-border bg-card shrink-0">
             {detailItem.file_url && (
               <DownloadButton
                 url={detailItem.file_url}
@@ -2208,7 +2051,7 @@ function AgentBrandedContentList({ token }: { token: string }) {
             <button
               key={a.id}
               onClick={() => setAgentId(a.id)}
-              className="text-left rounded-lg overflow-hidden border border-border bg-card hover:border-gold/60 active:scale-[0.99] transition p-4 flex flex-col items-center gap-2"
+              className="text-left rounded-lg overflow-hidden border border-border bg-card hover:border-text-muted active:scale-[0.97] transition p-4 flex flex-col items-center gap-2"
             >
               <div className="h-16 w-16 rounded-full bg-muted overflow-hidden flex items-center justify-center border border-border">
                 {parsedHeadshot ? (
@@ -2267,7 +2110,7 @@ function BrandedContentView({
     <div className="space-y-4">
       <button
         onClick={onBack}
-        className="flex items-center gap-1 text-sm text-gold hover:underline"
+        className="flex items-center gap-1 text-sm text-accent hover:underline"
       >
         <ArrowLeft className="h-4 w-4" /> All agents
       </button>
@@ -2311,9 +2154,9 @@ function BrandedContentView({
             <button
               onClick={() => setFilter("all")}
               className={cn(
-                "text-xs px-3 py-1.5 rounded-full border",
+                "text-xs px-3 py-1.5 rounded-md border",
                 filter === "all"
-                  ? "border-gold text-gold bg-gold/10"
+                  ? "border-accent text-accent bg-accent-subtle"
                   : "border-border text-muted-foreground",
               )}
             >
@@ -2327,9 +2170,9 @@ function BrandedContentView({
                   key={t}
                   onClick={() => setFilter(t)}
                   className={cn(
-                    "text-xs px-3 py-1.5 rounded-full border",
+                    "text-xs px-3 py-1.5 rounded-md border",
                     filter === t
-                      ? "border-gold text-gold bg-gold/10"
+                      ? "border-accent text-accent bg-accent-subtle"
                       : "border-border text-muted-foreground",
                   )}
                 >
@@ -2376,7 +2219,7 @@ function BrandedContentView({
                         )}
                       </div>
                     )}
-                    <Badge className="absolute top-2 left-2 bg-navy/80 border border-gold/30 text-gold pointer-events-none">
+                    <Badge className="absolute top-2 left-2 bg-surface-1 border border-border text-text-secondary pointer-events-none">
                       {i.content_type}
                     </Badge>
                   </div>
@@ -2411,7 +2254,7 @@ function BrandedContentView({
                         href={i.drive_url}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center justify-center gap-1 w-full h-10 rounded-md bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80"
+                        className="flex items-center justify-center gap-1 w-full h-10 rounded-md bg-secondary text-secondary-foreground text-sm font-medium hover:bg-surface-3"
                       >
                         <ExternalLink className="h-3.5 w-3.5" /> Open on Drive
                       </a>
@@ -2426,10 +2269,10 @@ function BrandedContentView({
 
       {detailItem && (
         <div className="fixed inset-0 bg-black/95 z-50 flex flex-col">
-          <div className="flex items-center justify-between gap-3 p-4 border-b border-white/10 shrink-0">
+          <div className="flex items-center justify-between gap-3 p-4 border-b border-border shrink-0">
             <div className="min-w-0">
               <h2 className="text-base font-semibold truncate">{detailItem.title}</h2>
-              <Badge className="bg-navy/80 border border-gold/30 text-gold mt-1">
+              <Badge className="bg-surface-1 border border-border text-text-secondary mt-1">
                 {detailItem.content_type}
               </Badge>
             </div>
@@ -2451,17 +2294,17 @@ function BrandedContentView({
               />
             ) : detailItem.drive_url ? (
               <div className="flex flex-col items-center gap-4 text-center">
-                <VideoIcon className="h-20 w-20 text-gold" />
+                <VideoIcon className="h-20 w-20 text-muted-foreground" />
                 <p className="text-muted-foreground text-sm">This item is hosted on Google Drive</p>
               </div>
             ) : (
               <div className="flex flex-col items-center gap-4 text-center">
-                <FileText className="h-20 w-20 text-gold" />
+                <FileText className="h-20 w-20 text-muted-foreground" />
                 <p className="text-muted-foreground text-sm">{detailItem.title}</p>
               </div>
             )}
           </div>
-          <div className="p-4 border-t border-white/10 bg-card space-y-3 shrink-0">
+          <div className="p-4 border-t border-border bg-card space-y-3 shrink-0">
             {detailItem.caption && (
               <p className="text-sm text-muted-foreground whitespace-pre-wrap">
                 {detailItem.caption}
@@ -2478,7 +2321,7 @@ function BrandedContentView({
                 href={detailItem.drive_url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-center gap-1 w-full h-10 rounded-md bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80"
+                className="flex items-center justify-center gap-1 w-full h-10 rounded-md bg-secondary text-secondary-foreground text-sm font-medium hover:bg-surface-3"
               >
                 <ExternalLink className="h-3.5 w-3.5" /> Open on Drive
               </a>

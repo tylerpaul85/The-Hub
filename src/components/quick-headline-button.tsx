@@ -34,9 +34,9 @@ export const HEADLINE_KIND_LABEL: Record<HeadlineKind, string> = {
 };
 
 export const HEADLINE_KIND_CLASS: Record<HeadlineKind, string> = {
-  announcement: "bg-navy/40 text-gold border-gold/40",
-  cascade: "bg-gold/15 text-gold border-gold/40",
-  issue: "bg-destructive/15 text-destructive border-destructive/30",
+  announcement: "bg-surface-2 text-text-secondary border-border",
+  cascade: "bg-surface-2 text-text-secondary border-border",
+  issue: "bg-danger-subtle text-danger border-danger-line",
 };
 
 type Props = {
@@ -103,7 +103,7 @@ export function QuickHeadlineButton({
     <>
       <Button size={size} variant={variant} onClick={() => setOpen(true)} className="gap-1.5 md:px-3 px-2">
         <Megaphone className="h-3.5 w-3.5" />
-        <span className={labelClassName ?? "hidden md:inline"}>Add Headline</span>
+        <span className={labelClassName ?? "hidden md:inline"}>Add headline</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
@@ -150,7 +150,7 @@ export function QuickHeadlineButton({
               Cancel
             </Button>
             <Button onClick={() => submit.mutate()} disabled={submit.isPending}>
-              {submit.isPending ? "Adding..." : "Add Headline"}
+              {submit.isPending ? "Adding…" : "Add headline"}
             </Button>
           </DialogFooter>
         </DialogContent>

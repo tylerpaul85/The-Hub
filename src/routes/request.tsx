@@ -1,41 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { toast } from "sonner";
-import {
-  CheckCircle2,
-  UploadCloud,
-  FileText,
-  Sparkles,
-  Clock,
-  User,
-  Mail,
-  Building2,
-  Check,
-  ChevronLeft,
-  AlertCircle,
-  ArrowRight,
-  ShieldCheck,
-  Layers,
-  Paperclip,
-} from "lucide-react";
-import logo from "@/assets/msreg-logo.png";
-import { cn } from "@/lib/utils";
+import { Upload, X } from "lucide-react";
+import { AgentFormPage, Choices, Field, FormSection, FormSent } from "@/components/agent-form";
+import { useAgentDetails } from "@/hooks/use-agent-details";
 import { checkRateLimit } from "@/lib/audit.functions";
 
 const ALLOWED_UPLOAD_MIME = new Set([
@@ -53,7 +27,7 @@ export const Route = createFileRoute("/request")({
   component: PublicRequestPage,
   head: () => ({
     meta: [
-      { title: "Marketing Request — MSREG Hub" },
+      { title: "Marketing request — MSREG Hub" },
       {
         name: "description",
         content: "Submit a marketing request to the MSREG Marketing Department.",
@@ -91,8 +65,14 @@ const sb = supabase as any;
 function PublicRequestPage() {
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [agentName, setAgentName] = useState("");
-  const [agentEmail, setAgentEmail] = useState("");
+  const [missing, setMissing] = useState(false);
+  const {
+    name: agentName,
+    setName: setAgentName,
+    email: agentEmail,
+    setEmail: setAgentEmail,
+    remember,
+  } = useAgentDetails();
   const [types, setTypes] = useState<string[]>([]);
   const [scope, setScope] = useState<"personal" | "listing">("personal");
   const [address, setAddress] = useState("");
@@ -108,6 +88,11 @@ function PublicRequestPage() {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (types.length === 0) {
+      setMissing(true);
+      document.getElementById("request-types")?.scrollIntoView({ block: "center" });
+      return;
+    }
     const parsed = schema.safeParse({
       agent_name: agentName,
       agent_email: agentEmail,
@@ -156,8 +141,11 @@ function PublicRequestPage() {
 
       // Extension → safe MIME mapping (never trust browser-supplied file.type)
       const EXT_TO_MIME: Record<string, string> = {
-        jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png",
-        webp: "image/webp", pdf: "application/pdf",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+        webp: "image/webp",
+        pdf: "application/pdf",
         doc: "application/msword",
         docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       };
@@ -201,390 +189,206 @@ function PublicRequestPage() {
         closing_gift: closingGiftPayload,
       });
       if (error) throw error;
+      remember();
       setSubmitted(true);
+      window.scrollTo({ top: 0 });
     } catch (err: any) {
-      toast.error(err?.message ?? "Submission failed");
+      toast.error(err?.message ?? "Your request wasn't sent. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
   };
 
+  const reset = () => {
+    setSubmitted(false);
+    setTypes([]);
+    setScope("personal");
+    setAddress("");
+    setDeadline("");
+    setDescription("");
+    setPriority("normal");
+    setCopyNotes("");
+    setFiles([]);
+  };
+
   if (submitted) {
     return (
-      <main className="relative min-h-screen flex items-center justify-center bg-background text-foreground px-4 py-12 overflow-hidden selection:bg-gold/30 selection:text-white">
-        {/* Ambient Spotlight */}
-        <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.16),transparent)] pointer-events-none -z-10" />
-
-        {/* Brand Emblem Watermark in Background */}
-        <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] h-[420px] pointer-events-none opacity-[0.035] -z-10 select-none">
-          <img
-            src={logo}
-            alt=""
-            className="w-full h-full object-contain filter grayscale contrast-200"
-          />
-        </div>
-
-        <div className="max-w-md w-full bg-surface-1/95 border border-gold/40 rounded-3xl p-8 sm:p-10 text-center space-y-6 shadow-2xl backdrop-blur-md ring-1 ring-inset ring-white/[0.05] relative z-10">
-          <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center mx-auto shadow-lg shadow-emerald-500/10">
-            <CheckCircle2 className="h-9 w-9 stroke-[2]" />
-          </div>
-          <div className="space-y-2">
-            <h1 className="text-2xl font-serif font-bold text-foreground">Request Received!</h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Thanks! Our marketing team has been notified. We will review your request and send updates to <strong className="text-foreground">{agentEmail}</strong>.
-            </p>
-          </div>
-          <Button
-            className="w-full h-11 bg-gold text-navy hover:bg-gold/90 font-bold rounded-xl shadow-md shadow-gold/20 active:scale-[0.985] transition-all cursor-pointer"
-            onClick={() => {
-              setSubmitted(false);
-              setAgentName("");
-              setAgentEmail("");
-              setTypes([]);
-              setScope("personal");
-              setAddress("");
-              setDeadline("");
-              setDescription("");
-              setPriority("normal");
-              setCopyNotes("");
-              setFiles([]);
-            }}
-          >
-            Submit Another Request
-          </Button>
-        </div>
-      </main>
+      <FormSent title="Marketing has your request" againLabel="Send another" onAgain={reset}>
+        <p>
+          The team will review it and send updates to{" "}
+          <span className="font-medium text-foreground">{agentEmail}</span>.
+        </p>
+      </FormSent>
     );
   }
 
   return (
-    <main className="relative min-h-screen bg-background text-foreground px-4 py-8 sm:py-12 overflow-x-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[900px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.16),transparent)] pointer-events-none -z-10" />
-
-      {/* Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[600px] h-[420px] sm:h-[600px] pointer-events-none opacity-[0.035] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
-
-      <div className="max-w-2xl mx-auto relative z-10 space-y-6">
-        <AgentHubBackLink />
-        
-        <header className="text-center space-y-2">
-          <img src={logo} alt="Matt Smith Real Estate Group" className="h-20 sm:h-22 w-auto mx-auto drop-shadow-sm" />
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-              Agent Marketing Request
-            </h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-              Submit your listing collateral, design requests, or video needs to the marketing team.
-            </p>
+    <AgentFormPage
+      title="Marketing request"
+      heading="Ask marketing for something"
+      intro="Graphics, flyers, video edits, headshots. Tell us what you need and when, and we'll take it from there."
+    >
+      <form onSubmit={onSubmit} className="space-y-10">
+        <FormSection title="What do you need?">
+          <div id="request-types" className="sm:col-span-2">
+            <Choices
+              legend="Pick everything that applies"
+              type="checkbox"
+              options={REQUEST_TYPES.map((t) => ({ value: t, label: t }))}
+              selected={types}
+              onToggle={(t) => {
+                toggleType(t);
+                setMissing(false);
+              }}
+              error={missing && "Pick at least one so the right person gets this."}
+            />
           </div>
-        </header>
-
-        <form onSubmit={onSubmit} className="bg-surface-1/90 border border-border/80 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl backdrop-blur-md ring-1 ring-inset ring-white/[0.04]">
-          {/* Agent Information */}
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">
-                Your Name <span className="text-rose-400 font-bold">*</span>
-              </Label>
-              <div className="relative">
-                <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  value={agentName}
-                  onChange={(e) => setAgentName(e.target.value)}
-                  maxLength={120}
-                  required
-                  placeholder="e.g. Sarah Jenkins"
-                  className="pl-10 h-11 rounded-xl bg-surface-2/80 border-border/80 focus-visible:ring-gold text-foreground"
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">
-                Your Email <span className="text-rose-400 font-bold">*</span>
-              </Label>
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  type="email"
-                  value={agentEmail}
-                  onChange={(e) => setAgentEmail(e.target.value)}
-                  maxLength={255}
-                  required
-                  placeholder="sarah@mattsmithrealestate.com"
-                  className="pl-10 h-11 rounded-xl bg-surface-2/80 border-border/80 focus-visible:ring-gold text-foreground"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Request Type Chips */}
-          <div className="space-y-2.5 pt-1">
-            <Label className="text-xs font-semibold text-foreground flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-gold" /> Request Type *
-              </span>
-              <span className="text-[11px] text-muted-foreground font-normal">
-                {types.length > 0 ? `${types.length} selected` : "Select all that apply"}
-              </span>
-            </Label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {REQUEST_TYPES.map((t) => {
-                const active = types.includes(t);
-                return (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => toggleType(t)}
-                    className={cn(
-                      "flex items-center gap-2 p-2.5 rounded-xl border text-xs font-medium text-left transition-all cursor-pointer select-none",
-                      active
-                        ? "bg-gold/15 border-gold text-foreground font-semibold shadow-2xs ring-1 ring-gold/40"
-                        : "bg-surface-2/60 border-border/70 text-muted-foreground hover:bg-surface-2 hover:border-border hover:text-foreground"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors",
-                        active
-                          ? "bg-gold border-gold text-navy"
-                          : "border-border/80 bg-surface-1"
-                      )}
-                    >
-                      {active && <Check className="h-3 w-3 stroke-[3]" />}
-                    </div>
-                    <span className="truncate">{t}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Scope Selector: Personal vs Listing */}
-          <div className="space-y-2.5 pt-2 border-t border-border/60">
-            <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-gold" /> This request is for *
-            </Label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setScope("personal")}
-                className={cn(
-                  "p-3.5 rounded-2xl border text-left transition-all relative flex items-center justify-between cursor-pointer",
-                  scope === "personal"
-                    ? "bg-gold/15 border-gold text-foreground shadow-2xs ring-1 ring-gold/40"
-                    : "bg-surface-2/60 border-border/70 text-muted-foreground hover:bg-surface-2 hover:border-border hover:text-foreground"
-                )}
-              >
-                <div>
-                  <div className="font-semibold text-xs text-foreground">Personal Agent Branding</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Bio, headshot, social post, personal flyer</div>
-                </div>
-                {scope === "personal" && (
-                  <div className="w-5 h-5 rounded-full bg-gold text-navy flex items-center justify-center shrink-0">
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  </div>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setScope("listing")}
-                className={cn(
-                  "p-3.5 rounded-2xl border text-left transition-all relative flex items-center justify-between cursor-pointer",
-                  scope === "listing"
-                    ? "bg-gold/15 border-gold text-foreground shadow-2xs ring-1 ring-gold/40"
-                    : "bg-surface-2/60 border-border/70 text-muted-foreground hover:bg-surface-2 hover:border-border hover:text-foreground"
-                )}
-              >
-                <div>
-                  <div className="font-semibold text-xs text-foreground">Specific Listing / Transaction</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Just Listed, Under Contract, Just Sold</div>
-                </div>
-                {scope === "listing" && (
-                  <div className="w-5 h-5 rounded-full bg-gold text-navy flex items-center justify-center shrink-0">
-                    <Check className="h-3 w-3 stroke-[3]" />
-                  </div>
-                )}
-              </button>
-            </div>
-          </div>
-
+          <Choices
+            legend="What is it for?"
+            type="radio"
+            columns="sm:grid-cols-2"
+            options={[
+              { value: "personal", label: "Me", description: "My bio, headshot or social" },
+              { value: "listing", label: "A listing", description: "A property or transaction" },
+            ]}
+            selected={[scope]}
+            onToggle={setScope}
+          />
           {scope === "listing" && (
-            <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-200">
-              <Label className="text-xs font-medium text-foreground">
-                Property Address <span className="text-rose-400 font-bold">*</span>
-              </Label>
-              <div className="relative">
-                <Building2 className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  maxLength={300}
-                  required
-                  placeholder="e.g. 1234 Heritage Way, Rolla, MO"
-                  className="pl-10 h-11 rounded-xl bg-surface-2/80 border-border/80 focus-visible:ring-gold text-foreground"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Deadline and Priority */}
-          <div className="grid sm:grid-cols-2 gap-4 pt-2 border-t border-border/60">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-gold" /> Requested Deadline
-              </Label>
+            <Field id="address" label="Property address" wide>
               <Input
-                type="date"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="h-11 rounded-xl bg-surface-2/80 border-border/80 focus-visible:ring-gold text-foreground"
+                id="address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                maxLength={300}
+                required
+                placeholder="1234 Heritage Way, Rolla"
+                className="h-11"
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-foreground">Priority</Label>
-              <div className="grid grid-cols-3 gap-2 h-11">
-                {[
-                  { id: "low", label: "Low" },
-                  { id: "normal", label: "Normal" },
-                  { id: "high", label: "Rush 🔥" },
-                ].map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => setPriority(p.id as any)}
-                    className={cn(
-                      "rounded-xl border text-xs font-semibold flex items-center justify-center transition-all cursor-pointer select-none",
-                      priority === p.id
-                        ? p.id === "high"
-                          ? "bg-rose-500/20 border-rose-500 text-rose-400 ring-1 ring-rose-500/40"
-                          : "bg-gold text-navy border-gold font-bold shadow-2xs ring-1 ring-gold/40"
-                        : "bg-surface-2/60 border-border/70 text-muted-foreground hover:text-foreground"
-                    )}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* Details */}
-          <div className="space-y-1.5 pt-2 border-t border-border/60">
-            <Label className="text-xs font-medium text-foreground">
-              What do you need? <span className="text-rose-400 font-bold">*</span>
-            </Label>
+            </Field>
+          )}
+          <Field
+            id="description"
+            label="Describe it"
+            hint="Who it's for, the size or format, and anything you've seen that you like."
+            wide
+          >
             <Textarea
+              id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
               maxLength={4000}
               required
-              placeholder="Describe what collateral or graphic you need, who the audience is, any dimensions or formats..."
-              className="rounded-xl bg-surface-2/80 border-border/80 focus-visible:ring-gold text-foreground text-xs leading-relaxed"
             />
-          </div>
-
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground">
-              Specific Copy or Messaging to Include (Optional)
-            </Label>
+          </Field>
+          <Field id="copy" label="Words to include" optional wide>
             <Textarea
+              id="copy"
               value={copyNotes}
               onChange={(e) => setCopyNotes(e.target.value)}
               rows={2}
               maxLength={4000}
-              placeholder="Headlines, dates, open house times, price points, disclaimers..."
-              className="rounded-xl bg-surface-2/80 border-border/80 focus-visible:ring-gold text-foreground text-xs leading-relaxed"
+              placeholder="Headline, dates, open house times, price"
             />
-          </div>
-
-          {/* File Upload Dropzone */}
-          <div className="space-y-2 pt-2 border-t border-border/60">
-            <Label className="text-xs font-semibold text-foreground flex items-center justify-between">
-              <span>Photos or Reference Assets</span>
-              <span className="text-[11px] text-muted-foreground font-normal">Max 5 files · 50MB</span>
-            </Label>
-            <div className="relative border-2 border-dashed border-border/80 hover:border-gold/50 rounded-2xl p-5 text-center bg-surface-2/40 hover:bg-surface-2/60 transition-all cursor-pointer group">
+          </Field>
+          <Field
+            id="files"
+            label="Photos or examples"
+            optional
+            hint="Up to 5 files, 25 MB each. JPG, PNG, WebP, PDF or Word."
+            wide
+          >
+            <label
+              htmlFor="files"
+              className="relative flex min-h-20 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border bg-surface-1 px-4 text-sm font-medium transition-colors hover:border-text-muted has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            >
+              <Upload className="h-4 w-4 text-muted-foreground" aria-hidden />
+              Choose files or drop them here
               <input
+                id="files"
                 type="file"
                 multiple
                 onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
-                accept="image/*,video/*,.pdf,.zip"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                accept=".jpg,.jpeg,.png,.webp,.pdf,.doc,.docx"
+                className="absolute inset-0 cursor-pointer opacity-0"
               />
-              <UploadCloud className="h-8 w-8 mx-auto text-muted-foreground group-hover:text-gold transition-colors" />
-              <div className="text-xs font-medium text-foreground mt-2">
-                Click to browse or drop files here
-              </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                Supports photos, videos, PDFs, and ZIP archives
-              </p>
-              {files.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5 justify-center">
-                  {files.map((f, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] bg-gold/15 text-gold border border-gold/30 font-medium"
+            </label>
+            {files.length > 0 && (
+              <ul className="space-y-1">
+                {files.map((file, i) => (
+                  <li key={`${file.name}-${i}`} className="flex items-center gap-2 text-sm">
+                    <span className="min-w-0 truncate">{file.name}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      aria-label={`Remove ${file.name}`}
+                      onClick={() => setFiles(files.filter((_, other) => other !== i))}
                     >
-                      <Paperclip className="h-2.5 w-2.5" />
-                      {f.name}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+                      <X />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Field>
+        </FormSection>
 
-          {/* Submit Button */}
-          <div className="pt-2">
-            <Button
-              type="submit"
-              disabled={busy}
-              className="w-full h-12 bg-gold hover:bg-gold/90 text-navy font-bold text-sm rounded-xl shadow-md shadow-gold/20 active:scale-[0.985] transition-all cursor-pointer flex items-center justify-center gap-2"
-            >
-              {busy ? (
-                "Submitting Request..."
-              ) : (
-                <>
-                  Submit Marketing Request <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </Button>
-            <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground mt-3">
-              <ShieldCheck className="h-3.5 w-3.5 text-gold" />
-              Direct pipeline to the MSREG Marketing Department.
-            </div>
-          </div>
-        </form>
-      </div>
-    </main>
-  );
-}
+        <FormSection title="When do you need it?">
+          <Field id="deadline" label="Date" optional>
+            <Input
+              id="deadline"
+              type="date"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className="h-11"
+            />
+          </Field>
+          <Choices
+            legend="How urgent is it?"
+            type="radio"
+            options={[
+              { value: "low", label: "No hurry" },
+              { value: "normal", label: "Normal" },
+              { value: "high", label: "Rush" },
+            ]}
+            selected={[priority]}
+            onToggle={setPriority}
+          />
+        </FormSection>
 
-function AgentHubBackLink() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    try {
-      setShow(localStorage.getItem("msreg-agent-hub-unlocked") === "1");
-    } catch {}
-  }, []);
-  if (!show) return null;
-  return (
-    <div className="mb-4">
-      <Link
-        to="/agents"
-        className="inline-flex items-center gap-1 text-xs text-gold hover:underline"
-      >
-        ← MSREG Agent Hub
-      </Link>
-    </div>
+        <FormSection title="Where should we send updates?">
+          <Field id="agent-name" label="Your name">
+            <Input
+              id="agent-name"
+              value={agentName}
+              onChange={(e) => setAgentName(e.target.value)}
+              maxLength={120}
+              required
+              autoComplete="name"
+              className="h-11"
+            />
+          </Field>
+          <Field id="agent-email" label="Your email">
+            <Input
+              id="agent-email"
+              type="email"
+              value={agentEmail}
+              onChange={(e) => setAgentEmail(e.target.value)}
+              maxLength={255}
+              required
+              autoComplete="email"
+              className="h-11"
+            />
+          </Field>
+        </FormSection>
+
+        <Button type="submit" size="lg" disabled={busy} className="w-full sm:w-auto">
+          {busy ? "Sending…" : "Send request"}
+        </Button>
+      </form>
+    </AgentFormPage>
   );
 }

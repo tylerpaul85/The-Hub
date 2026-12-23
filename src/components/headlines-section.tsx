@@ -264,15 +264,15 @@ export function HeadlinesSection({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div className="text-xs text-muted-foreground">
-          Review each headline: <span className="text-gold">announcements</span> and{" "}
-          <span className="text-gold">cascades</span> are noted; confirm{" "}
-          <span className="text-destructive">issues</span> drop into IDS below.
+          Review each headline: <span className="text-accent">announcements</span> and{" "}
+          <span className="text-accent">cascades</span> are noted; confirm{" "}
+          <span className="text-danger">issues</span> drop into IDS below.
         </div>
         {canEdit && <QuickHeadlineButton labelClassName="inline" />}
       </div>
 
       {active.length === 0 && (
-        <div className="text-sm text-muted-foreground italic border border-dashed border-border rounded p-4 text-center">
+        <div className="text-sm text-muted-foreground border border-dashed border-border rounded p-4 text-center">
           No headlines to review.
         </div>
       )}
@@ -286,21 +286,21 @@ export function HeadlinesSection({
               key={h.id}
               className="border border-border rounded-lg p-3 bg-card flex items-start gap-3"
             >
-              <Megaphone className="h-4 w-4 text-gold mt-1 shrink-0" />
+              <Megaphone className="h-4 w-4 text-muted-foreground mt-1 shrink-0" />
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="text-sm font-medium">{h.title}</div>
                   <span
                     className={cn(
-                      "text-[10px] uppercase px-1.5 py-0.5 rounded border",
+                      "text-xs px-1.5 py-0.5 rounded border",
                       HEADLINE_KIND_CLASS[h.kind],
                     )}
                   >
                     {HEADLINE_KIND_LABEL[h.kind]}
                   </span>
                   {alreadyIssue && (
-                    <span className="text-[10px] uppercase px-1.5 py-0.5 rounded border bg-destructive/15 text-destructive border-destructive/30">
-                      In Issues
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-danger-subtle text-danger">
+                      In issues
                     </span>
                   )}
                 </div>
@@ -309,7 +309,7 @@ export function HeadlinesSection({
                     {h.description}
                   </div>
                 )}
-                <div className="text-[11px] text-muted-foreground mt-1">
+                <div className="text-xs text-muted-foreground mt-1">
                   from {displayName(submitter)} · {format(new Date(h.created_at), "MMM d, yyyy")}
                 </div>
               </div>
@@ -338,7 +338,7 @@ export function HeadlinesSection({
                     disabled={convertToIssue.isPending}
                     title="Move into the Issues list for IDS"
                   >
-                    <ArrowDown className="h-3.5 w-3.5 mr-1" /> To Issues
+                    <ArrowDown className="h-3.5 w-3.5 mr-1" /> To issues
                   </Button>
                 )}
                 {canEdit && (
@@ -349,14 +349,14 @@ export function HeadlinesSection({
                     onClick={() => markReviewed.mutate(h)}
                     disabled={markReviewed.isPending}
                   >
-                    <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-emerald-400" /> Reviewed
+                    <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-success" /> Reviewed
                   </Button>
                 )}
                 {isAdmin && (
                   <Button
                     size="icon"
                     variant="ghost"
-                    className="h-8 w-8 text-destructive"
+                    className="h-8 w-8 text-danger"
                     onClick={() => del.mutate(h)}
                     title="Delete"
                   >
@@ -378,18 +378,18 @@ export function HeadlinesSection({
             {reviewed.slice(0, 25).map((h) => (
               <div
                 key={h.id}
-                className="border border-border/60 rounded p-2 bg-muted/20 flex items-center gap-2"
+                className="border border-border rounded p-2 bg-muted flex items-center gap-2"
               >
                 <span
                   className={cn(
-                    "text-[10px] uppercase px-1.5 py-0.5 rounded border",
+                    "text-xs px-1.5 py-0.5 rounded border",
                     HEADLINE_KIND_CLASS[h.kind],
                   )}
                 >
                   {HEADLINE_KIND_LABEL[h.kind]}
                 </span>
                 <span className="text-xs flex-1 truncate">{h.title}</span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {format(new Date(h.reviewed_at!), "MMM d")}
                 </span>
                 {canEdit && (

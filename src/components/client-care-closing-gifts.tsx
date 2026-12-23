@@ -1,9 +1,10 @@
+import { formatDay } from "@/lib/dates";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { Gift, ExternalLink, AlertCircle, Check, History } from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
@@ -88,24 +89,24 @@ export function ClientCareClosingGifts() {
   const pending = active.filter((r) => r.status === "pending");
 
   return (
-    <section className="bg-card border border-gold/40 rounded-xl shadow-lg">
-      <div className="flex items-center gap-2 p-5 border-b border-border bg-gradient-to-r from-gold/10 to-transparent rounded-t-xl">
-        <Gift className="h-5 w-5 text-gold" />
-        <h2 className="font-semibold text-foreground">Closing Gift Package Requests</h2>
+    <section className="bg-card border border-border rounded-lg">
+      <div className="flex items-center gap-2 p-5 border-b border-border bg-surface-1 rounded-t-lg">
+        <Gift className="h-5 w-5 text-muted-foreground" />
+        <h2 className="font-semibold text-foreground">Closing gift package requests</h2>
         {pending.length > 0 && (
-          <span className="ml-2 inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide bg-gold text-navy px-2 py-0.5 rounded-full">
+          <span className="ml-2 inline-flex items-center gap-1 text-xs font-semibold bg-primary text-primary-foreground px-2 py-0.5 rounded-md">
             <AlertCircle className="h-3 w-3" />
             {pending.length} new
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <div className="inline-flex rounded-md border border-gold/30 overflow-hidden">
+          <div className="inline-flex rounded-md border border-border overflow-hidden">
             <button
               type="button"
               onClick={() => setView("active")}
               className={cn(
                 "px-3 py-1 text-xs font-medium transition-colors",
-                view === "active" ? "bg-gold text-navy" : "text-gold hover:bg-gold/10",
+                view === "active" ? "bg-primary text-primary-foreground" : "text-accent hover:bg-surface-2",
               )}
             >
               Active ({active.length})
@@ -114,8 +115,8 @@ export function ClientCareClosingGifts() {
               type="button"
               onClick={() => setView("completed")}
               className={cn(
-                "px-3 py-1 text-xs font-medium transition-colors border-l border-gold/30 inline-flex items-center gap-1",
-                view === "completed" ? "bg-gold text-navy" : "text-gold hover:bg-gold/10",
+                "px-3 py-1 text-xs font-medium transition-colors border-l border-border inline-flex items-center gap-1",
+                view === "completed" ? "bg-primary text-primary-foreground" : "text-accent hover:bg-surface-2",
               )}
             >
               <History className="h-3 w-3" />
@@ -126,7 +127,7 @@ export function ClientCareClosingGifts() {
             <Button
               size="sm"
               variant="outline"
-              className="border-gold/40 text-gold hover:bg-gold/10"
+              className="border-border hover:bg-surface-2"
             >
               View all <ExternalLink className="h-3 w-3 ml-1.5" />
             </Button>
@@ -152,8 +153,8 @@ export function ClientCareClosingGifts() {
             <div
               key={r.id}
               className={cn(
-                "p-4 hover:bg-accent/30 transition-colors",
-                isPending && !isCompleted && "bg-gold/5",
+                "p-4 hover:bg-surface-2 transition-colors",
+                isPending && !isCompleted && "bg-accent-subtle",
                 isCompleted && "opacity-75",
               )}
             >
@@ -163,20 +164,20 @@ export function ClientCareClosingGifts() {
                     <div className="font-semibold text-foreground">{r.agent_name}</div>
                     <span
                       className={cn(
-                        "text-[10px] px-2 py-0.5 rounded border uppercase tracking-wide font-medium",
-                        isCompleted && "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-                        !isCompleted && isPending && "bg-gold/20 text-gold border-gold/40",
+                        "text-xs px-2 py-0.5 rounded border font-medium",
+                        isCompleted && "bg-success-subtle text-success border-success-line",
+                        !isCompleted && isPending && "bg-surface-2 text-text-secondary border-border",
                         !isCompleted &&
                           r.status === "approved" &&
-                          "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+                          "bg-success-subtle text-success border-success-line",
                       )}
                     >
-                      {isCompleted ? "Completed" : isPending ? "New / Pending" : r.status}
+                      {isCompleted ? "Completed" : isPending ? "New / pending" : r.status}
                     </span>
                   </div>
                   <div className="text-xs text-muted-foreground mt-0.5">{r.agent_email}</div>
                 </div>
-                <div className="text-[11px] text-muted-foreground whitespace-nowrap">
+                <div className="text-xs text-muted-foreground whitespace-nowrap">
                   {isCompleted && r.closing_gift_completed_at
                     ? `Completed ${formatDistanceToNow(new Date(r.closing_gift_completed_at), { addSuffix: true })}`
                     : formatDistanceToNow(new Date(r.created_at), { addSuffix: true })}
@@ -184,7 +185,7 @@ export function ClientCareClosingGifts() {
               </div>
               <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                 <Detail label="Closing">
-                  {cg.closing_date ? format(new Date(cg.closing_date), "MMM d, yyyy") : "—"}
+                  {cg.closing_date ? formatDay(cg.closing_date, "MMM d, yyyy") : "No date"}
                 </Detail>
                 <Detail label="Office">{cg.office_location ?? "—"}</Detail>
                 <Detail label="Shirts">{cg.shirt_count ?? 0}</Detail>
@@ -195,7 +196,7 @@ export function ClientCareClosingGifts() {
                   <Button
                     size="sm"
                     variant="outline"
-                    className="border-gold/40 text-gold hover:bg-gold/10"
+                    className="border-border hover:bg-surface-2"
                     disabled={reopenMutation.isPending}
                     onClick={() => reopenMutation.mutate(r.id)}
                   >
@@ -204,12 +205,12 @@ export function ClientCareClosingGifts() {
                 ) : (
                   <Button
                     size="sm"
-                    className="bg-gold text-navy hover:bg-gold/90"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover"
                     disabled={completeMutation.isPending}
                     onClick={() => completeMutation.mutate(r.id)}
                   >
                     <Check className="h-3 w-3 mr-1" />
-                    Mark Completed
+                    Mark completed
                   </Button>
                 )}
               </div>
@@ -224,7 +225,7 @@ export function ClientCareClosingGifts() {
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-xs text-muted-foreground">{label}</div>
       <div className="text-sm text-foreground truncate">{children}</div>
     </div>
   );

@@ -74,9 +74,9 @@ export const SEED_MARKET_STATS: MarketStatsReport[] = [
       listToSaleRatio: "95.79%",
       monthsSupply: "Lake Area",
       customHighlights: [
-        { label: "Residential Median", value: "$357,000", change: "Avg: $576,113", isPositive: true },
-        { label: "Condo/Timeshare Median", value: "$304,000", change: "70 Sold · $24.3M", isPositive: true },
-        { label: "Total YTD Sold Volume", value: "$1.11 Billion", change: "+14.9% YoY", isPositive: true },
+        { label: "Residential median", value: "$357,000", change: "Avg: $576,113", isPositive: true },
+        { label: "Condo/timeshare median", value: "$304,000", change: "70 Sold · $24.3M", isPositive: true },
+        { label: "Total YTD sold volume", value: "$1.11 Billion", change: "+14.9% YoY", isPositive: true },
       ],
     },
     graphics: [
@@ -120,9 +120,9 @@ export const SEED_MARKET_STATS: MarketStatsReport[] = [
       listToSaleRatio: "96.7%",
       monthsSupply: "5.0 Mos",
       customHighlights: [
-        { label: "Closed Sales Surge", value: "41 Closed", change: "+28.1% YoY", isPositive: true },
-        { label: "Average Sales Price", value: "$240,187", change: "YTD $274,108", isPositive: true },
-        { label: "YTD Closed Units", value: "391 Homes", change: "+11.4% YoY", isPositive: true },
+        { label: "Closed sales surge", value: "41 Closed", change: "+28.1% YoY", isPositive: true },
+        { label: "Average sales price", value: "$240,187", change: "YTD $274,108", isPositive: true },
+        { label: "YTD closed units", value: "391 Homes", change: "+11.4% YoY", isPositive: true },
       ],
     },
     graphics: [
@@ -166,9 +166,9 @@ export const SEED_MARKET_STATS: MarketStatsReport[] = [
       listToSaleRatio: "98.2%",
       monthsSupply: "4.0 Mos",
       customHighlights: [
-        { label: "Median Price Gain", value: "$263,500", change: "+11.7% YoY", isPositive: true },
-        { label: "New Listings Added", value: "80 Listings", change: "+5.3% YoY", isPositive: true },
-        { label: "List-to-Sale Ratio", value: "98.2%", change: "Near Full Asking", isPositive: true },
+        { label: "Median price gain", value: "$263,500", change: "+11.7% YoY", isPositive: true },
+        { label: "New listings added", value: "80 Listings", change: "+5.3% YoY", isPositive: true },
+        { label: "List-to-sale ratio", value: "98.2%", change: "Near Full Asking", isPositive: true },
       ],
     },
     graphics: [

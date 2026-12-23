@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { todayKey } from "@/lib/dates";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { ListChecks } from "lucide-react";
@@ -32,13 +33,13 @@ export function MyTodosWidget() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["my-todos"] }),
   });
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   return (
-    <section className="bg-card border border-border rounded-xl">
+    <section className="bg-card border border-border rounded-lg">
       <div className="flex items-center gap-2 p-5 border-b border-border">
-        <ListChecks className="h-5 w-5 text-gold" />
-        <h2 className="font-semibold">{isAdmin ? "Open To-Dos (Team)" : "My Open To-Dos"}</h2>
+        <ListChecks className="h-5 w-5 text-muted-foreground" />
+        <h2 className="font-semibold">{isAdmin ? "Open to-dos (team)" : "My open to-dos"}</h2>
         <span className="ml-auto text-xs text-muted-foreground">{todos.length} open</span>
       </div>
       <div className="divide-y divide-border">
@@ -60,7 +61,7 @@ export function MyTodosWidget() {
                 <div
                   className={cn(
                     "text-xs mt-0.5",
-                    overdue ? "text-destructive" : "text-muted-foreground",
+                    overdue ? "text-danger" : "text-muted-foreground",
                   )}
                 >
                   Due {t.due_date}

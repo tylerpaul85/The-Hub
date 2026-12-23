@@ -1,4 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { PageHeader } from "@/components/page-header";
+import { SegmentedControl } from "@/components/segmented-control";
+import { formatDay, todayKey } from "@/lib/dates";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -74,6 +77,7 @@ import {
 import { NewEventDialog, EventDetailSheet } from "@/components/event-dialogs";
 import type { EventRow, EventType } from "@/lib/events";
 import { EVENT_TYPE_CLASS } from "@/lib/events";
+import { confirmAction } from "@/components/confirm-action";
 
 const sb = supabase as any;
 
@@ -191,23 +195,23 @@ type Deliverable = {
 };
 
 const STATUS_LABEL: Record<TaskStatus, string> = {
-  todo: "To Do",
-  in_progress: "In Progress",
-  needs_review: "Needs Review",
-  revision_needed: "Revision Needed",
+  todo: "To do",
+  in_progress: "In progress",
+  needs_review: "Needs review",
+  revision_needed: "Revision needed",
   complete: "Complete",
 };
 const STATUS_CLASS: Record<TaskStatus, string> = {
   todo: "bg-muted text-foreground border-border",
-  in_progress: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-  needs_review: "bg-amber-500/15 text-amber-400 border-amber-500/30",
-  revision_needed: "bg-orange-500/15 text-orange-400 border-orange-500/30",
-  complete: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
+  in_progress: "bg-info-subtle text-info border-info-line",
+  needs_review: "bg-warning-subtle text-warning border-warning-line",
+  revision_needed: "bg-danger-subtle text-danger border-danger-line",
+  complete: "bg-success-subtle text-success border-success-line",
 };
 const PRIORITY_CLASS: Record<TaskPriority, string> = {
-  high: "bg-destructive/20 text-destructive border-destructive/30",
+  high: "bg-danger-subtle text-danger border-danger-line",
   normal: "bg-muted text-foreground border-border",
-  low: "bg-muted/50 text-muted-foreground border-border",
+  low: "bg-muted text-muted-foreground border-border",
 };
 
 type Search = { open?: string };
@@ -392,7 +396,7 @@ function TasksPage() {
     id ? (profiles as any[]).find((p) => p.id === id) : null;
   const projectById = (id: string | null) => (id ? projects.find((p) => p.id === id) : null);
   const eventById = (id: string | null) => (id ? events.find((e) => e.id === id) : null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
 
   const filtered = useMemo(() => {
     const list = tasks.filter((t) => {
@@ -484,7 +488,7 @@ function TasksPage() {
       <div
         key={t.id}
         onClick={() => openTask(t.id)}
-        className="w-full text-left bg-card border border-border rounded-lg p-4 hover:border-gold/50 transition-colors cursor-pointer flex items-start gap-3"
+        className="w-full text-left bg-card border border-border rounded-lg p-4 hover:border-text-muted transition-colors cursor-pointer flex items-start gap-3"
       >
         <input
           type="checkbox"
@@ -505,7 +509,7 @@ function TasksPage() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 {t.recurring_template_id && (
-                  <span title="Recurring task" className="inline-flex items-center text-gold">
+                  <span title="Recurring task" className="inline-flex items-center text-accent">
                     <Repeat className="h-3.5 w-3.5" />
                   </span>
                 )}
@@ -517,58 +521,33 @@ function TasksPage() {
                 >
                   {t.title}
                 </span>
-                <Badge variant="outline" className={STATUS_CLASS[t.status]}>
-                  {STATUS_LABEL[t.status]}
-                </Badge>
-                <Badge variant="outline" className={PRIORITY_CLASS[t.priority]}>
-                  {t.priority}
-                </Badge>
-                {t.recurring_template_id && (
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] bg-gold/10 text-gold border-gold/30"
-                  >
-                    Recurring
+                {t.status !== "todo" && !isComplete && (
+                  <Badge variant="outline" className={STATUS_CLASS[t.status]}>
+                    {STATUS_LABEL[t.status]}
                   </Badge>
                 )}
-                {proj && (
-                  <Badge
-                    variant="outline"
-                    className="text-[10px] bg-navy-700/40 text-gold border-gold/30 flex items-center gap-1"
-                  >
-                    <FolderKanban className="h-3 w-3" />
-                    {proj.name}
-                  </Badge>
-                )}
-                {evt && (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "text-[10px] flex items-center gap-1",
-                      EVENT_TYPE_CLASS[evt.type as EventType] ?? "",
-                    )}
-                  >
-                    <Ticket className="h-3 w-3" />
-                    {evt.name}
-                  </Badge>
-                )}
-                {requesterLabel && (
-                  <Badge variant="secondary" className="text-[10px]">
-                    From: {requesterLabel}
+                {t.priority === "high" && !isComplete && (
+                  <Badge variant="outline" className={PRIORITY_CLASS[t.priority]}>
+                    High priority
                   </Badge>
                 )}
               </div>
               <div className="text-xs text-muted-foreground mt-1">
-                {owner ? `Owner: ${nameOf(owner)}` : "Unassigned"}
                 {t.due_date && (
-                  <>
-                    {" · "}
-                    <span className={overdue ? "text-destructive font-medium" : ""}>
-                      Due {t.due_date}
-                      {overdue ? " (overdue)" : ""}
-                    </span>
-                  </>
+                  <span className={overdue ? "font-medium text-danger" : ""}>
+                    {overdue ? "Overdue, was due " : "Due "}
+                    {formatDay(t.due_date)}
+                    {", "}
+                  </span>
                 )}
+                {[
+                  owner ? nameOf(owner) : "no owner",
+                  requesterLabel && `asked by ${requesterLabel}`,
+                  proj?.name,
+                  evt?.name,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </div>
             </div>
             <button
@@ -580,7 +559,7 @@ function TasksPage() {
               }}
               className={cn(
                 "shrink-0 p-1 rounded hover:bg-muted transition-colors",
-                t.starred ? "text-gold" : "text-muted-foreground hover:text-gold",
+                t.starred ? "text-accent" : "text-muted-foreground hover:text-accent",
               )}
             >
               <Star className={cn("h-4 w-4", t.starred && "fill-current")} />
@@ -619,9 +598,9 @@ function TasksPage() {
               variant="outline"
               className={t.completed ? STATUS_CLASS.complete : STATUS_CLASS.todo}
             >
-              {t.completed ? "Complete" : "To Do"}
+              {t.completed ? "Complete" : "To do"}
             </Badge>
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="secondary" className="text-xs">
               L10 to-do
             </Badge>
           </div>
@@ -630,7 +609,7 @@ function TasksPage() {
             {t.due_date && (
               <>
                 {" · "}
-                <span className={overdue ? "text-destructive font-medium" : ""}>
+                <span className={overdue ? "text-danger font-medium" : ""}>
                   Due {t.due_date}
                   {overdue ? " (overdue)" : ""}
                 </span>
@@ -682,32 +661,25 @@ function TasksPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-5 flex-wrap gap-3">
-        <div className="flex items-center gap-2">
-          <ClipboardCheck className="h-5 w-5 text-gold" />
-          <h1 className="text-xl font-semibold">Tasks, Projects &amp; Events</h1>
-        </div>
+      <PageHeader
+        title="Tasks"
+        actions={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button className="bg-gold text-gold-foreground hover:bg-gold/90">
-              <Plus className="h-4 w-4 mr-1" /> New <ChevronDownIcon className="h-3.5 w-3.5 ml-1" />
+            <Button>
+              <Plus className="mr-1 h-4 w-4" /> New <ChevronDownIcon className="ml-1 h-3.5 w-3.5" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem onClick={() => setCreateOpen(true)}>
-              <ClipboardCheck className="h-4 w-4 mr-2 text-gold" /> New Task
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setNewProjectOpen(true)}>
-              <FolderKanban className="h-4 w-4 mr-2 text-gold" /> New Project
-            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setCreateOpen(true)}>Task</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setNewProjectOpen(true)}>Project</DropdownMenuItem>
             {isAdmin && (
-              <DropdownMenuItem onClick={() => setNewEventOpen(true)}>
-                <Ticket className="h-4 w-4 mr-2 text-gold" /> New Event
-              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setNewEventOpen(true)}>Event</DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+        }
+      />
 
       {/* Quick capture */}
       {view === "active" && (
@@ -721,250 +693,55 @@ function TasksPage() {
           <Input
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder="Quick add a task… (press Enter)"
+            placeholder="Add a task and press Enter"
             className="flex-1"
           />
           <Button
             type="submit"
             disabled={!quickTitle.trim() || quickAdd.isPending}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            variant="outline"
           >
-            <Plus className="h-4 w-4 mr-1" /> Add
+            Add
           </Button>
         </form>
       )}
 
-      {/* Projects panel */}
-      {view !== "recurring" && (
-        <div className="bg-card border border-border rounded-lg mb-4">
-          <button
-            onClick={() => setProjectsPanelOpen((o) => !o)}
-            className="w-full flex items-center justify-between p-3 hover:bg-muted/30 transition-colors rounded-t-lg"
-          >
-            <div className="flex items-center gap-2">
-              {projectsPanelOpen ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronRight className="h-4 w-4" />
-              )}
-              <FolderKanban className="h-4 w-4 text-gold" />
-              <span className="font-medium text-sm">Projects</span>
-              <span className="text-xs text-muted-foreground">
-                ({projects.filter((p) => !p.archived).length})
-              </span>
-            </div>
-            <span
-              role="button"
-              tabIndex={0}
-              onClick={(e) => {
-                e.stopPropagation();
-                setNewProjectOpen(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.stopPropagation();
-                  setNewProjectOpen(true);
-                }
-              }}
-              className="text-xs text-gold hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="h-3 w-3" /> New project
-            </span>
-          </button>
-          {projectsPanelOpen && (
-            <div className="p-3 pt-0 border-t border-border">
-              {projects.filter((p) => !p.archived).length === 0 ? (
-                <p className="text-xs text-muted-foreground py-2">
-                  No projects yet. Create one to group related tasks.
-                </p>
-              ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
-                  {projects
-                    .filter((p) => !p.archived)
-                    .map((p) => {
-                      const prog = projectProgress.get(p.id) ?? { total: 0, done: 0 };
-                      return (
-                        <button
-                          key={p.id}
-                          onClick={() => setOpenProjectId(p.id)}
-                          className="text-left bg-muted/30 hover:bg-muted/50 border border-border hover:border-gold/40 rounded-md p-3 transition-colors"
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-medium text-sm truncate">{p.name}</span>
-                            <span className="text-[10px] text-gold whitespace-nowrap">
-                              {prog.done} of {prog.total}
-                            </span>
-                          </div>
-                          {p.description && (
-                            <p className="text-xs text-muted-foreground line-clamp-2">
-                              {p.description}
-                            </p>
-                          )}
-                        </button>
-                      );
-                    })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Events panel */}
-      {view !== "recurring" && (
-        <div className="bg-card border border-border rounded-lg mb-4">
-          <button
-            onClick={() => setEventsPanelOpen((o) => !o)}
-            className="w-full flex items-center justify-between p-3 hover:bg-muted/30 transition-colors rounded-t-lg"
-          >
-            <div className="flex items-center gap-2">
-              {eventsPanelOpen ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronRight className="h-4 w-4" />
-              )}
-              <Ticket className="h-4 w-4 text-gold" />
-              <span className="font-medium text-sm">Events</span>
-              <span className="text-xs text-muted-foreground">
-                ({events.filter((e) => e.event_date >= today).length} upcoming)
-              </span>
-            </div>
-            {isAdmin && (
-              <span
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setNewEventOpen(true);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.stopPropagation();
-                    setNewEventOpen(true);
-                  }
-                }}
-                className="text-xs text-gold hover:underline inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Plus className="h-3 w-3" /> New event
-              </span>
-            )}
-          </button>
-          {eventsPanelOpen && (
-            <div className="p-3 pt-0 border-t border-border">
-              {events.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-2">
-                  No events yet. Create one to plan and track its tasks.
-                </p>
-              ) : (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
-                  {events
-                    .slice()
-                    .sort((a, b) => {
-                      const aUpcoming = a.event_date >= today;
-                      const bUpcoming = b.event_date >= today;
-                      if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
-                      return aUpcoming
-                        ? a.event_date.localeCompare(b.event_date)
-                        : b.event_date.localeCompare(a.event_date);
-                    })
-                    .slice(0, 9)
-                    .map((e) => {
-                      const evTasks = tasks.filter((t) => t.event_id === e.id);
-                      const evDone = evTasks.filter((t) => t.status === "complete").length;
-                      const past = e.event_date < today;
-                      return (
-                        <button
-                          key={e.id}
-                          onClick={() => setOpenEventId(e.id)}
-                          className={cn(
-                            "text-left bg-muted/30 hover:bg-muted/50 border border-border hover:border-gold/40 rounded-md p-3 transition-colors",
-                            past && "opacity-70",
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2 mb-1">
-                            <span className="font-medium text-sm truncate">{e.name}</span>
-                            <Badge
-                              variant="outline"
-                              className={cn(
-                                "text-[10px] shrink-0",
-                                EVENT_TYPE_CLASS[e.type as EventType] ?? "",
-                              )}
-                            >
-                              {e.type}
-                            </Badge>
-                          </div>
-                          <div className="text-[11px] text-muted-foreground">
-                            {e.event_date}
-                            {e.event_time ? ` · ${e.event_time.slice(0, 5)}` : ""}
-                            {e.location ? ` · ${e.location}` : ""}
-                          </div>
-                          {evTasks.length > 0 && (
-                            <div className="text-[10px] text-gold mt-1">
-                              {evDone} of {evTasks.length} tasks done
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="inline-flex rounded-lg border border-border bg-card p-1 mb-4">
-        {(["active", "archive", "recurring"] as const).map((v) => (
-          <button
-            key={v}
-            onClick={() => setView(v)}
-            className={cn(
-              "px-4 py-1.5 text-sm rounded-md transition-colors flex items-center gap-1.5",
-              view === v
-                ? "bg-gold text-gold-foreground font-medium"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {v === "recurring" && <Repeat className="h-3.5 w-3.5" />}
-            {v === "active" ? "Active" : v === "archive" ? "Archive" : "Recurring"}
-            <span className="ml-1 text-xs opacity-75">
-              {v === "active"
-                ? tasks.filter((t) => t.status !== "complete").length +
-                  (todos as any[]).filter((t) => !t.completed).length
-                : v === "archive"
-                  ? tasks.filter((t) => t.status === "complete").length +
-                    (todos as any[]).filter((t) => t.completed).length
-                  : templates.length}
-            </span>
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <SegmentedControl
+          label="Which tasks"
+          value={view}
+          onChange={setView}
+          options={[
+            {
+              value: "active",
+              label: "To do",
+              count:
+                tasks.filter((t) => t.status !== "complete").length +
+                (todos as any[]).filter((t) => !t.completed).length,
+            },
+            {
+              value: "archive",
+              label: "Done",
+              count:
+                tasks.filter((t) => t.status === "complete").length +
+                (todos as any[]).filter((t) => t.completed).length,
+            },
+            { value: "recurring", label: "Repeating", count: templates.length },
+          ]}
+        />
+        {view !== "recurring" && (
+          <Select value={grouping} onValueChange={(v) => setGrouping(v as typeof grouping)}>
+            <SelectTrigger className="w-44" aria-label="Group tasks">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="list">No grouping</SelectItem>
+              <SelectItem value="project">Group by project</SelectItem>
+              <SelectItem value="source">Group by who asked</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
       </div>
-
-      {/* View / grouping switcher */}
-      {view !== "recurring" && (
-        <div className="inline-flex rounded-lg border border-border bg-card p-1 mb-4 ml-2">
-          {(
-            [
-              { k: "list", label: "List" },
-              { k: "project", label: "By Project" },
-              { k: "source", label: "By Source" },
-            ] as const
-          ).map(({ k, label }) => (
-            <button
-              key={k}
-              onClick={() => setGrouping(k)}
-              className={cn(
-                "px-3 py-1.5 text-sm rounded-md transition-colors",
-                grouping === k
-                  ? "bg-navy-700 text-gold font-medium"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {view !== "recurring" && (
         <div className="flex flex-wrap gap-2 mb-4">
@@ -1030,7 +807,7 @@ function TasksPage() {
             type="button"
             variant={topFiveOnly ? "default" : "outline"}
             onClick={() => setTopFiveOnly((v) => !v)}
-            className={cn(topFiveOnly && "bg-gold text-gold-foreground hover:bg-gold/90")}
+            className={cn(topFiveOnly && "bg-primary text-gold-foreground hover:bg-primary-hover")}
             title="Show only your starred Top 5"
           >
             <Star className={cn("h-4 w-4 mr-1", topFiveOnly && "fill-current")} />
@@ -1055,7 +832,7 @@ function TasksPage() {
           {view === "archive" ? "No completed tasks yet." : "No tasks in this view."}
         </div>
       ) : grouping === "list" ? (
-        <div className="space-y-2">
+        <div className="stagger-rows space-y-2">
           {filtered.map(renderTaskRow)}
           {filteredTodos.map(renderTodoRow)}
         </div>
@@ -1070,9 +847,9 @@ function TasksPage() {
               return (
                 <section key={p.id}>
                   <div className="flex items-center gap-2 mb-2">
-                    <FolderKanban className="h-4 w-4 text-gold" />
+                    <FolderKanban className="h-4 w-4 text-muted-foreground" />
                     <h2 className="font-semibold text-sm">{p.name}</h2>
-                    <span className="text-xs text-gold">
+                    <span className="text-xs text-accent">
                       {done} of {ts.length} done
                     </span>
                   </div>
@@ -1113,7 +890,7 @@ function TasksPage() {
             .map(([key, ts]) => (
               <section key={key}>
                 <div className="flex items-center gap-2 mb-2">
-                  <UserIcon className="h-4 w-4 text-gold" />
+                  <UserIcon className="h-4 w-4 text-muted-foreground" />
                   <h2 className="font-semibold text-sm">{sourceLabel(key)}</h2>
                   <span className="text-xs text-muted-foreground">
                     {ts.length} task{ts.length === 1 ? "" : "s"}
@@ -1133,6 +910,187 @@ function TasksPage() {
           )}
         </div>
       )}
+
+      <div className="mt-10">
+      {/* Projects panel */}
+      {view !== "recurring" && (
+        <div className="bg-card border border-border rounded-lg mb-4">
+          <button
+            onClick={() => setProjectsPanelOpen((o) => !o)}
+            className="w-full flex items-center justify-between p-3 hover:bg-muted transition-colors rounded-t-lg"
+          >
+            <div className="flex items-center gap-2">
+              {projectsPanelOpen ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
+              <FolderKanban className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium text-sm">Projects</span>
+              <span className="text-xs text-muted-foreground">
+                ({projects.filter((p) => !p.archived).length})
+              </span>
+            </div>
+            <span
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                e.stopPropagation();
+                setNewProjectOpen(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.stopPropagation();
+                  setNewProjectOpen(true);
+                }
+              }}
+              className="text-xs text-accent hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="h-3 w-3" /> New project
+            </span>
+          </button>
+          {projectsPanelOpen && (
+            <div className="p-3 pt-0 border-t border-border">
+              {projects.filter((p) => !p.archived).length === 0 ? (
+                <p className="text-xs text-muted-foreground py-2">
+                  No projects yet. Create one to group related tasks.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
+                  {projects
+                    .filter((p) => !p.archived)
+                    .map((p) => {
+                      const prog = projectProgress.get(p.id) ?? { total: 0, done: 0 };
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={() => setOpenProjectId(p.id)}
+                          className="text-left bg-muted hover:bg-surface-3 border border-border hover:border-text-muted rounded-md p-3 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="font-medium text-sm truncate">{p.name}</span>
+                            <span className="text-xs text-accent whitespace-nowrap">
+                              {prog.done} of {prog.total}
+                            </span>
+                          </div>
+                          {p.description && (
+                            <p className="text-xs text-muted-foreground line-clamp-2">
+                              {p.description}
+                            </p>
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Events panel */}
+      {view !== "recurring" && (
+        <div className="bg-card border border-border rounded-lg mb-4">
+          <button
+            onClick={() => setEventsPanelOpen((o) => !o)}
+            className="w-full flex items-center justify-between p-3 hover:bg-muted transition-colors rounded-t-lg"
+          >
+            <div className="flex items-center gap-2">
+              {eventsPanelOpen ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
+              <Ticket className="h-4 w-4 text-muted-foreground" />
+              <span className="font-medium text-sm">Events</span>
+              <span className="text-xs text-muted-foreground">
+                ({events.filter((e) => e.event_date >= today).length} upcoming)
+              </span>
+            </div>
+            {isAdmin && (
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setNewEventOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.stopPropagation();
+                    setNewEventOpen(true);
+                  }
+                }}
+                className="text-xs text-accent hover:underline inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="h-3 w-3" /> New event
+              </span>
+            )}
+          </button>
+          {eventsPanelOpen && (
+            <div className="p-3 pt-0 border-t border-border">
+              {events.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-2">
+                  No events yet. Create one to plan and track its tasks.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
+                  {events
+                    .slice()
+                    .sort((a, b) => {
+                      const aUpcoming = a.event_date >= today;
+                      const bUpcoming = b.event_date >= today;
+                      if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+                      return aUpcoming
+                        ? a.event_date.localeCompare(b.event_date)
+                        : b.event_date.localeCompare(a.event_date);
+                    })
+                    .slice(0, 9)
+                    .map((e) => {
+                      const evTasks = tasks.filter((t) => t.event_id === e.id);
+                      const evDone = evTasks.filter((t) => t.status === "complete").length;
+                      const past = e.event_date < today;
+                      return (
+                        <button
+                          key={e.id}
+                          onClick={() => setOpenEventId(e.id)}
+                          className={cn(
+                            "text-left bg-muted hover:bg-surface-3 border border-border hover:border-text-muted rounded-md p-3 transition-colors",
+                            past && "text-text-secondary",
+                          )}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <span className="font-medium text-sm truncate">{e.name}</span>
+                            <Badge
+                              variant="outline"
+                              className={cn(
+                                "text-xs shrink-0",
+                                EVENT_TYPE_CLASS[e.type as EventType] ?? "",
+                              )}
+                            >
+                              {e.type}
+                            </Badge>
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {[formatDay(e.event_date), e.event_time?.slice(0, 5), e.location]
+                              .filter(Boolean)
+                              .join(", ")}
+                          </div>
+                          {evTasks.length > 0 && (
+                            <div className="text-xs text-accent mt-1">
+                              {evDone} of {evTasks.length} tasks done
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      </div>
 
       <ProjectDetailDialog
         projectId={openProjectId}
@@ -1409,7 +1367,7 @@ function TaskDetailDialog({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid sm:grid-cols-3 gap-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           <div>
             <Label>Status</Label>
             <Select
@@ -1540,7 +1498,7 @@ function TaskDetailDialog({
               <div className="text-sm py-2">
                 {task.agent_name}{" "}
                 {task.agent_email && (
-                  <a href={`mailto:${task.agent_email}`} className="text-gold underline ml-1">
+                  <a href={`mailto:${task.agent_email}`} className="text-accent underline ml-1">
                     {task.agent_email}
                   </a>
                 )}
@@ -1571,7 +1529,7 @@ function TaskDetailDialog({
                   <button
                     key={k}
                     onClick={() => openRequestFile(k)}
-                    className="flex items-center gap-2 text-gold hover:underline text-sm"
+                    className="flex items-center gap-2 text-accent hover:underline text-sm"
                   >
                     <Paperclip className="h-4 w-4" /> {name} <ExternalLink className="h-3 w-3" />
                   </button>
@@ -1581,7 +1539,7 @@ function TaskDetailDialog({
           </div>
         )}
 
-        <section className="pt-4 border-t border-border mb-4">
+        <section className="pt-4 mb-4">
           <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
             <Upload className="h-4 w-4" /> Deliverables for the agent
           </h3>
@@ -1590,11 +1548,11 @@ function TaskDetailDialog({
               <p className="text-xs text-muted-foreground">No deliverables yet.</p>
             )}
             {deliverables.map((d) => (
-              <div key={d.id} className="flex items-center gap-2 bg-muted/30 rounded px-3 py-2">
+              <div key={d.id} className="flex items-center gap-2 bg-muted rounded px-3 py-2">
                 {d.file_url ? (
                   <button
                     onClick={() => openFile(d.file_url!)}
-                    className="flex items-center gap-2 text-gold hover:underline text-sm flex-1 min-w-0 truncate"
+                    className="flex items-center gap-2 text-accent hover:underline text-sm flex-1 min-w-0 truncate"
                   >
                     <FileText className="h-4 w-4 shrink-0" /> {d.label || d.file_url}{" "}
                     <ExternalLink className="h-3 w-3" />
@@ -1604,7 +1562,7 @@ function TaskDetailDialog({
                     href={d.link_url!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 text-gold hover:underline text-sm flex-1 min-w-0 truncate"
+                    className="flex items-center gap-2 text-accent hover:underline text-sm flex-1 min-w-0 truncate"
                   >
                     <LinkIcon className="h-4 w-4 shrink-0" /> {d.label || d.link_url}{" "}
                     <ExternalLink className="h-3 w-3" />
@@ -1612,14 +1570,14 @@ function TaskDetailDialog({
                 )}
                 <button
                   onClick={() => removeDeliv.mutate(d.id)}
-                  className="text-muted-foreground hover:text-destructive"
+                  className="text-muted-foreground hover:text-danger"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             ))}
           </div>
-          <div className="grid sm:grid-cols-[1fr_1fr_auto] gap-2 mb-2">
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 mb-2">
             <Input
               placeholder="Paste a link (Drive, Dropbox, etc.)"
               value={linkUrl}
@@ -1638,7 +1596,7 @@ function TaskDetailDialog({
               Add link
             </Button>
           </div>
-          <label className="inline-flex items-center gap-2 text-sm cursor-pointer text-gold hover:underline">
+          <label className="inline-flex items-center gap-2 text-sm cursor-pointer text-accent hover:underline">
             <Upload className="h-4 w-4" />
             {uploading ? "Uploading…" : "Upload files"}
             <input type="file" multiple className="hidden" onChange={onFile} disabled={uploading} />
@@ -1648,7 +1606,7 @@ function TaskDetailDialog({
             <div className="mt-4 flex items-center gap-2 flex-wrap">
               <Button
                 onClick={sendToAgent}
-                className="bg-gold text-gold-foreground hover:bg-gold/90"
+                className="bg-primary text-gold-foreground hover:bg-primary-hover"
               >
                 <Send className="h-4 w-4 mr-1" /> Send to agent
               </Button>
@@ -1664,12 +1622,12 @@ function TaskDetailDialog({
         <ChatThread parentId={task.id} kind="task" />
 
         {isAdmin && (
-          <DialogFooter className="pt-4 border-t border-border mt-4">
+          <DialogFooter className="pt-4 mt-4">
             <Button
               variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={() => {
-                if (confirm("Delete this task?")) del.mutate();
+              className="text-danger hover:text-danger"
+              onClick={async () => {
+                if (await confirmAction("Delete this task?")) del.mutate();
               }}
             >
               <Trash2 className="h-4 w-4 mr-1" /> Delete task
@@ -1781,7 +1739,7 @@ function CreateTaskDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{recurring ? "New Recurring Task" : "New Task"}</DialogTitle>
+          <DialogTitle>{recurring ? "New recurring task" : "New task"}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div>
@@ -1838,12 +1796,12 @@ function CreateTaskDialog({
               className="h-4 w-4 accent-gold"
             />
             <span className="text-sm font-medium flex items-center gap-1.5">
-              <Repeat className="h-4 w-4 text-gold" /> Make this a recurring task
+              <Repeat className="h-4 w-4 text-muted-foreground" /> Make this a recurring task
             </span>
           </label>
 
           {recurring ? (
-            <div className="space-y-3 p-3 border border-gold/30 bg-gold/5 rounded-md">
+            <div className="space-y-3 p-3 bg-accent-subtle rounded-md">
               <div>
                 <Label>Repeat</Label>
                 <Select value={frequency} onValueChange={(v) => setFrequency(v as Frequency)}>
@@ -1996,7 +1954,7 @@ function CreateTaskDialog({
           <Button
             disabled={!title.trim() || create.isPending}
             onClick={() => create.mutate()}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
           >
             {recurring ? "Create recurring task" : "Create"}
           </Button>
@@ -2071,7 +2029,7 @@ function RecurringTemplatesList({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Repeat className="h-3.5 w-3.5 text-gold" />
+                    <Repeat className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="font-medium truncate">{t.title}</span>
                     <Badge variant="outline" className={PRIORITY_CLASS[t.priority]}>
                       {t.priority}
@@ -2080,7 +2038,7 @@ function RecurringTemplatesList({
                       variant="outline"
                       className={
                         t.active
-                          ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                          ? "bg-success-subtle text-success border-success-line"
                           : "bg-muted text-muted-foreground border-border"
                       }
                     >
@@ -2107,9 +2065,9 @@ function RecurringTemplatesList({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => {
-                      if (confirm("Stop this recurring task? Past instances will remain."))
+                    className="text-danger hover:text-danger"
+                    onClick={async () => {
+                      if (await confirmAction("Stop this recurring task? Past instances will remain."))
                         del.mutate(t.id);
                     }}
                     title="Stop"
@@ -2246,7 +2204,7 @@ function EditTemplateDialog({
               </Select>
             </div>
           </div>
-          <div className="p-3 border border-gold/30 bg-gold/5 rounded-md space-y-3">
+          <div className="p-3 bg-accent-subtle rounded-md space-y-3">
             <div>
               <Label>Repeat</Label>
               <Select value={frequency} onValueChange={(v) => setFrequency(v as Frequency)}>
@@ -2330,7 +2288,7 @@ function EditTemplateDialog({
           <Button
             disabled={!title.trim() || save.isPending}
             onClick={() => save.mutate()}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
           >
             Save
           </Button>
@@ -2378,7 +2336,7 @@ function NewProjectDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>New Project</DialogTitle>
+          <DialogTitle>New project</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div>
@@ -2405,7 +2363,7 @@ function NewProjectDialog({
           <Button
             disabled={!name.trim() || create.isPending}
             onClick={() => create.mutate()}
-            className="bg-gold text-gold-foreground hover:bg-gold/90"
+            className="bg-primary text-gold-foreground hover:bg-primary-hover"
           >
             Create project
           </Button>
@@ -2638,7 +2596,7 @@ function ProjectDetailDialog({
   if (!project) return null;
 
   const done = projectTasks.filter((t) => t.status === "complete").length;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayKey();
   const profileById = (id: string | null) => (id ? profiles.find((p) => p.id === id) : null);
 
   const canEdit =
@@ -2649,7 +2607,7 @@ function ProjectDetailDialog({
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FolderKanban className="h-5 w-5 text-gold" />
+            <FolderKanban className="h-5 w-5 text-muted-foreground" />
             {editing ? (
               <Input
                 value={name}
@@ -2659,7 +2617,7 @@ function ProjectDetailDialog({
             ) : (
               <span>{project.name}</span>
             )}
-            <span className="text-xs text-gold ml-2">
+            <span className="text-xs text-accent ml-2">
               {done} of {projectTasks.length} done
             </span>
           </DialogTitle>
@@ -2687,7 +2645,7 @@ function ProjectDetailDialog({
             </p>
           ) : (
             <>
-              <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">
+              <div className="text-xs text-muted-foreground mb-1">
                 Drag <GripVertical className="h-3 w-3 inline" /> to reorder
               </div>
               <DndContext
@@ -2718,8 +2676,8 @@ function ProjectDetailDialog({
         </div>
 
         {/* Quick add task to this project */}
-        <div className="mb-4 rounded-md border border-border bg-muted/20 p-3 space-y-2">
-          <div className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+        <div className="mb-4 rounded-md border border-border bg-muted p-3 space-y-2">
+          <div className="text-xs text-muted-foreground flex items-center gap-1">
             <Plus className="h-3 w-3" /> Add task to this project
           </div>
           <Input
@@ -2746,7 +2704,7 @@ function ProjectDetailDialog({
             <Button
               disabled={!qTitle.trim() || quickAdd.isPending}
               onClick={() => quickAdd.mutate()}
-              className="bg-gold text-gold-foreground hover:bg-gold/90"
+              className="bg-primary text-gold-foreground hover:bg-primary-hover"
             >
               <Plus className="h-4 w-4 mr-1" /> Add
             </Button>
@@ -2764,12 +2722,12 @@ function ProjectDetailDialog({
         </div>
 
         {/* Private notes (only this user can see) */}
-        <div className="mb-4 rounded-md border border-gold/30 bg-gold/5 p-3 space-y-2">
-          <div className="text-xs uppercase tracking-wider text-gold flex items-center justify-between">
+        <div className="mb-4 rounded-md bg-accent-subtle p-3 space-y-2">
+          <div className="text-xs text-accent flex items-center justify-between">
             <span className="flex items-center gap-1">
               <FileText className="h-3 w-3" /> My private notes
             </span>
-            <span className="text-[10px] normal-case tracking-normal text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               Only you can see this
             </span>
           </div>
@@ -2798,7 +2756,7 @@ function ProjectDetailDialog({
         </div>
 
         {canEdit && (
-          <DialogFooter className="pt-4 border-t border-border gap-2 flex-wrap">
+          <DialogFooter className="pt-4 gap-2 flex-wrap">
             {editing ? (
               <>
                 <Button
@@ -2814,7 +2772,7 @@ function ProjectDetailDialog({
                 <Button
                   disabled={!name.trim() || update.isPending}
                   onClick={() => update.mutate()}
-                  className="bg-gold text-gold-foreground hover:bg-gold/90"
+                  className="bg-primary text-gold-foreground hover:bg-primary-hover"
                 >
                   Save
                 </Button>
@@ -2831,9 +2789,9 @@ function ProjectDetailDialog({
                 {isAdmin && (
                   <Button
                     variant="ghost"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => {
-                      if (confirm("Delete this project? Tasks will be uncategorized."))
+                    className="text-danger hover:text-danger"
+                    onClick={async () => {
+                      if (await confirmAction("Delete this project? Tasks will be uncategorized."))
                         del.mutate();
                     }}
                   >
@@ -2867,8 +2825,10 @@ function SortableProjectTaskRow({
   });
   const style = {
     transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.6 : 1,
+    // The held row tracks the pointer exactly. Only its neighbours animate.
+    transition: isDragging ? "none" : transition,
+    zIndex: isDragging ? 1 : undefined,
+    boxShadow: isDragging ? "var(--shadow-overlay)" : undefined,
   };
   const isComplete = task.status === "complete";
   const overdue = task.due_date && task.due_date < today && !isComplete;
@@ -2876,13 +2836,13 @@ function SortableProjectTaskRow({
     <div
       ref={setNodeRef}
       style={style}
-      className="flex items-center gap-2 bg-muted/30 hover:bg-muted/50 border border-border hover:border-gold/40 rounded-md transition-colors px-2 py-1"
+      className="flex items-center gap-2 bg-muted hover:bg-surface-3 border border-border hover:border-text-muted rounded-md transition-colors px-2 py-1"
     >
       <button
         type="button"
         {...attributes}
         {...listeners}
-        className="px-1 flex items-center text-muted-foreground hover:text-gold cursor-grab active:cursor-grabbing"
+        className="px-1 flex items-center text-muted-foreground hover:text-accent cursor-grab active:cursor-grabbing"
         title="Drag to reorder"
         aria-label="Drag to reorder"
       >
@@ -2917,7 +2877,7 @@ function SortableProjectTaskRow({
           <Badge variant="outline" className={PRIORITY_CLASS[task.priority]}>
             {task.priority}
           </Badge>
-          {task.starred && <Star className="h-3.5 w-3.5 text-gold fill-current" />}
+          {task.starred && <Star className="h-3.5 w-3.5 text-muted-foreground fill-current" />}
         </div>
         <div className="text-xs text-muted-foreground mt-1">
           {owner ? `Owner: ${nameOf(owner)}` : "Unassigned"}
@@ -2925,7 +2885,7 @@ function SortableProjectTaskRow({
             <>
               {" "}
               ·{" "}
-              <span className={overdue ? "text-destructive font-medium" : ""}>
+              <span className={overdue ? "text-danger font-medium" : ""}>
                 Due {task.due_date}
                 {overdue ? " (overdue)" : ""}
               </span>
@@ -2939,6 +2899,6 @@ function SortableProjectTaskRow({
 
 function Label({ children }: { children: React.ReactNode }) {
   return (
-    <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{children}</div>
+    <div className="text-xs text-muted-foreground mb-1">{children}</div>
   );
 }

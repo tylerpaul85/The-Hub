@@ -22,12 +22,12 @@ export function ToolCanvas({
   const displayBadge = actions ?? badge;
 
   return (
-    <div className="rounded-xl border border-border bg-surface-1 overflow-hidden shadow-sm">
+    <div className="rounded-lg border border-border bg-surface-1 overflow-hidden">
       {displayLabel && (
-        <div className="flex items-center justify-between px-4 py-2.5 bg-surface-2 border-b border-border/80 text-[11px] font-medium text-text-secondary">
+        <div className="flex items-center justify-between px-4 py-2.5 bg-surface-2 border-b border-border text-xs font-medium text-text-secondary">
           <div className="flex items-center gap-2">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
-            <span className="uppercase tracking-wider font-semibold">{displayLabel}</span>
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-primary" />
+            <span className="font-semibold">{displayLabel}</span>
           </div>
           {displayBadge}
         </div>

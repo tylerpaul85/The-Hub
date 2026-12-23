@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { PageHeader } from "@/components/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -24,7 +25,6 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import {
-  CalendarDays,
   ChevronLeft,
   ChevronRight,
   Sparkles,
@@ -46,10 +46,11 @@ import {
   submitAvailability,
   deleteAvailability,
 } from "@/lib/duty-calendar.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/duty-calendar")({
   component: DutyCalendarPage,
-  head: () => ({ meta: [{ title: "Duty Calendar — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Duty calendar — MSREG Hub" }] }),
 });
 
 const OFFICES = [
@@ -363,56 +364,44 @@ function DutyCalendarPage() {
 
   return (
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
-      {/* Top Header */}
-      <div className="flex items-center justify-between gap-3 flex-wrap pb-4 border-b border-border/40">
-        <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-              <CalendarDays className="h-6 w-6 text-gold" />
-              Duty Calendar
-            </h1>
-            <Badge variant="outline" className="border-gold/30 text-gold bg-gold/10 font-medium">
-              Internal Only
-            </Badge>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1">
-            Manage office duty rotations, record agent no-go days, and generate balanced schedules with Claude.
-          </p>
-        </div>
-
+      <PageHeader
+        title="Duty calendar"
+        description="Who covers each office, day by day."
+        actions={
         <div className="flex items-center gap-2 flex-wrap">
-          <Button variant="outline" asChild className="border-gold/30 hover:bg-gold/10">
+          <Button variant="outline" asChild >
             <Link to="/duty-agents">
-              <Users className="h-4 w-4 mr-1.5 text-gold" /> Duty Agents Roster
+              <Users className="h-4 w-4 mr-1.5 text-muted-foreground" /> Duty agents
             </Link>
           </Button>
           <Button
             size="sm"
             onClick={() => setClaudeOpen(true)}
             disabled={analyzeMut.isPending}
-            className="bg-gold text-navy hover:bg-gold/90 font-medium"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover font-medium"
           >
             <Sparkles className="h-4 w-4 mr-1.5" />
-            {analyzeMut.isPending ? "Analyzing…" : "Analyze with Claude"}
+            {analyzeMut.isPending ? "Working…" : "Fill with Claude"}
           </Button>
           <Button size="sm" variant="outline" onClick={createNextMonth}>
-            <Plus className="h-4 w-4 mr-1" /> Next Month
+            <Plus className="h-4 w-4 mr-1" /> Next month
           </Button>
           <Button size="sm" variant="outline" onClick={exportPdf}>
-            <Download className="h-4 w-4 mr-1 text-gold" /> Export Calendar
+            <Download className="h-4 w-4 mr-1 text-muted-foreground" /> Print
           </Button>
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => {
-              if (confirm("Clear all duty assignments for this month and office?"))
+            onClick={async () => {
+              if (await confirmAction("Clear all duty assignments for this month and office?"))
                 deleteMonthMut.mutate();
             }}
           >
-            <Trash2 className="h-4 w-4 mr-1 text-destructive" /> Clear Month
+            <Trash2 className="h-4 w-4 mr-1 text-danger" /> Clear month
           </Button>
         </div>
-      </div>
+        }
+      />
 
       {/* Date navigation & office tabs */}
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -421,7 +410,7 @@ function DutyCalendarPage() {
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
-            <SelectTrigger className="w-36 h-9 font-medium bg-card">
+            <SelectTrigger className="w-36 h-9 font-medium">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -433,7 +422,7 @@ function DutyCalendarPage() {
             </SelectContent>
           </Select>
           <Select value={String(year)} onValueChange={(v) => setYear(Number(v))}>
-            <SelectTrigger className="w-24 h-9 font-medium bg-card">
+            <SelectTrigger className="w-24 h-9 font-medium">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -450,12 +439,12 @@ function DutyCalendarPage() {
         </div>
 
         <Tabs value={office} onValueChange={(v) => setOffice(v as any)}>
-          <TabsList className="bg-navy border border-gold/20">
+          <TabsList className="">
             {OFFICES.map((o) => (
               <TabsTrigger
                 key={o.value}
                 value={o.value}
-                className="data-[state=active]:bg-gold data-[state=active]:text-navy font-medium text-xs px-4"
+                className="font-medium text-xs px-4"
               >
                 {o.label}
               </TabsTrigger>
@@ -465,14 +454,14 @@ function DutyCalendarPage() {
       </div>
 
       {/* Calendar Grid + Right Sidebar */}
-      <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_300px]">
         {/* Main Calendar View */}
         <div className="space-y-1">
           <div className="grid grid-cols-7 gap-1.5 mb-1.5">
             {WEEKDAYS.map((w) => (
               <div
                 key={w}
-                className="text-center text-xs font-semibold text-gold uppercase tracking-wider py-2 bg-navy/70 rounded border border-gold/20"
+                className="text-center text-xs font-semibold text-text-secondary py-1"
               >
                 {w}
               </div>
@@ -483,7 +472,7 @@ function DutyCalendarPage() {
             {Array.from({ length: leadingBlanks }).map((_, i) => (
               <div
                 key={`b${i}`}
-                className="min-h-[100px] rounded border border-border/30 bg-card/20"
+                className="min-h-[100px] rounded border border-border bg-card"
               />
             ))}
             {grid.map((cell: any) => {
@@ -498,35 +487,35 @@ function DutyCalendarPage() {
                   }}
                   className={`rounded-lg border ${
                     isOoo
-                      ? "border-destructive/80 bg-destructive/5 hover:bg-destructive/10"
-                      : "border-border/60 bg-card hover:border-gold/50 hover:bg-gold/5"
-                  } p-2.5 text-left transition-all min-h-[100px] flex flex-col relative group`}
+                      ? "border-danger-line bg-danger-subtle hover:bg-danger-subtle"
+                      : "border-border bg-card hover:border-text-muted hover:bg-surface-2"
+                  } p-2.5 text-left transition-colors min-h-[100px] flex flex-col relative group`}
                 >
                   <div className="flex items-center justify-between w-full">
-                    <span className="text-xs font-semibold text-muted-foreground group-hover:text-gold">
+                    <span className="text-xs font-semibold text-muted-foreground group-hover:text-accent">
                       {cell.day}
                     </span>
                     {oooCountForDay > 0 && (
                       <span
-                        className="text-[10px] text-amber-400 font-medium flex items-center gap-0.5 bg-amber-400/10 px-1 rounded"
-                        title={`${oooCountForDay} agent(s) marked No-Go on this day`}
+                        className="text-xs text-warning font-medium flex items-center gap-0.5 bg-warning-subtle px-1 rounded"
+                        title={`${oooCountForDay} unavailable this day`}
                       >
-                        <CalendarClock className="h-3 w-3" /> {oooCountForDay} OOO
+                        <CalendarClock className="h-3 w-3" /> {oooCountForDay} off
                       </span>
                     )}
                   </div>
 
                   <div
                     className={`mt-auto text-center text-xs font-semibold leading-snug ${
-                      cell.agent_name ? "text-gold" : "text-muted-foreground/40 font-normal"
+                      cell.agent_name ? "text-foreground" : "text-muted-foreground font-normal"
                     } ${isOoo ? "line-through opacity-70" : ""}`}
                   >
-                    {cell.agent_name ?? "Unassigned"}
+                    {cell.agent_name ?? "Open"}
                   </div>
 
                   {isOoo && (
-                    <div className="flex items-center justify-center gap-1 text-[10px] text-destructive font-semibold mt-1">
-                      <AlertTriangle className="h-3 w-3" /> No-Go Conflict
+                    <div className="flex items-center justify-center gap-1 text-xs text-danger font-semibold mt-1">
+                      <AlertTriangle className="h-3 w-3" /> No-go conflict
                     </div>
                   )}
                 </button>
@@ -538,21 +527,21 @@ function DutyCalendarPage() {
         {/* Right Sidebar: Shift Distribution & No-Go Days Management */}
         <aside className="space-y-4">
           {/* Shift Distribution Card */}
-          <div className="rounded-lg border border-gold/30 bg-card overflow-hidden shadow-sm">
-            <div className="bg-navy/80 border-b border-gold/30 px-4 py-2.5 flex items-center justify-between">
+          <div className="rounded-lg border border-border bg-card overflow-hidden">
+            <div className="bg-surface-1 border-b border-border px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="text-xs uppercase tracking-wider text-gold font-semibold">
-                  Shift Distribution
+                <div className="text-xs text-accent font-semibold">
+                  Shift distribution
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {officeName} · {monthLabel(year, month)}
                 </div>
               </div>
-              <Badge variant="outline" className="border-gold/30 text-gold text-xs">
+              <Badge variant="outline" className="border-border text-accent text-xs">
                 {distribution.reduce((acc, d) => acc + d.days, 0)} shifts
               </Badge>
             </div>
-            <div className="max-h-[220px] overflow-y-auto divide-y divide-border/40">
+            <div className="max-h-[220px] overflow-y-auto divide-y divide-border">
               {distribution.length === 0 ? (
                 <div className="px-4 py-6 text-xs text-muted-foreground text-center">
                   No active agents in {officeName}.
@@ -561,17 +550,17 @@ function DutyCalendarPage() {
                 distribution.map((d) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between px-3.5 py-2 text-xs hover:bg-gold/5"
+                    className="flex items-center justify-between px-3.5 py-2 text-xs hover:bg-surface-2"
                   >
                     <div className="truncate pr-2">
                       <span className="font-medium text-foreground">{d.name}</span>
                       {d.notes && (
-                        <span className="text-[10px] text-gold block truncate" title={d.notes}>
+                        <span className="text-xs text-accent block truncate" title={d.notes}>
                           {d.notes}
                         </span>
                       )}
                     </div>
-                    <span className="text-gold font-bold tabular-nums text-sm">{d.days}</span>
+                    <span className="text-accent font-semibold tabular-nums text-sm">{d.days}</span>
                   </div>
                 ))
               )}
@@ -579,14 +568,14 @@ function DutyCalendarPage() {
           </div>
 
           {/* No-Go Days (OOO) Management Card */}
-          <div className="rounded-lg border border-gold/30 bg-card overflow-hidden shadow-sm">
-            <div className="bg-navy/80 border-b border-gold/30 px-4 py-2.5 flex items-center justify-between">
+          <div className="rounded-lg border border-border bg-card overflow-hidden">
+            <div className="bg-surface-1 border-b border-border px-4 py-2.5 flex items-center justify-between">
               <div>
-                <div className="text-xs uppercase tracking-wider text-gold font-semibold flex items-center gap-1.5">
-                  <CalendarClock className="h-3.5 w-3.5 text-amber-400" />
-                  No-Go Days / Time Off
+                <div className="text-xs text-accent font-semibold flex items-center gap-1.5">
+                  <CalendarClock className="h-3.5 w-3.5 text-warning" />
+                  No-go days / time off
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {officeName} · {monthLabel(year, month)}
                 </div>
               </div>
@@ -594,13 +583,13 @@ function DutyCalendarPage() {
                 size="sm"
                 variant="outline"
                 onClick={() => openAddOooDialog()}
-                className="h-7 px-2 text-[11px] border-gold/40 text-gold hover:bg-gold/10"
+                className="h-7 px-2 text-xs border-border hover:bg-surface-2"
               >
-                <Plus className="h-3 w-3 mr-1" /> Add No-Go
+                <Plus className="h-3 w-3 mr-1" /> Add no-go
               </Button>
             </div>
 
-            <div className="max-h-[300px] overflow-y-auto divide-y divide-border/40">
+            <div className="max-h-[300px] overflow-y-auto divide-y divide-border">
               {oooRanges.length === 0 ? (
                 <div className="px-4 py-6 text-center text-xs text-muted-foreground">
                   No time off scheduled for this office in {monthLabel(year, month)}.
@@ -614,21 +603,21 @@ function DutyCalendarPage() {
                   return (
                     <div
                       key={o.id || idx}
-                      className="px-3.5 py-2 hover:bg-gold/5 text-xs flex items-center justify-between gap-2"
+                      className="px-3.5 py-2 hover:bg-surface-2 text-xs flex items-center justify-between gap-2"
                     >
                       <div className="space-y-0.5 truncate">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-foreground truncate">
                             {o.agent_name}
                           </span>
-                          <span className="text-amber-400 font-medium tabular-nums whitespace-nowrap text-[11px]">
+                          <span className="text-warning font-medium tabular-nums whitespace-nowrap text-xs">
                             {range}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           {o.reason && <span className="capitalize">{o.reason}</span>}
                           {o.note && (
-                            <span className="italic truncate" title={o.note}>
+                            <span className="truncate" title={o.note}>
                               · "{o.note}"
                             </span>
                           )}
@@ -639,13 +628,13 @@ function DutyCalendarPage() {
                         <Button
                           size="icon"
                           variant="ghost"
-                          onClick={() => {
-                            if (confirm(`Remove no-go day for ${o.agent_name} (${range})?`)) {
+                          onClick={async () => {
+                            if (await confirmAction(`Remove no-go day for ${o.agent_name} (${range})?`)) {
                               deleteOooMut.mutate(o.id);
                             }
                           }}
-                          className="h-6 w-6 text-destructive hover:bg-destructive/10 shrink-0"
-                          title="Delete No-Go Day"
+                          className="h-6 w-6 text-danger hover:bg-danger-subtle shrink-0"
+                          title="Delete no-go day"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -656,7 +645,7 @@ function DutyCalendarPage() {
               )}
             </div>
 
-            <div className="bg-navy/30 p-2 text-[10px] text-muted-foreground text-center border-t border-border/30">
+            <div className="bg-surface-1 p-2 text-xs text-muted-foreground text-center border-t border-border">
               Agents submitting via /availability autofill here.
             </div>
           </div>
@@ -668,8 +657,8 @@ function DutyCalendarPage() {
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-xl flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-gold" />
-              Claude Duty Scheduling Assistant
+              <Sparkles className="h-5 w-5 text-muted-foreground" />
+              Claude duty scheduling assistant
             </DialogTitle>
             <p className="text-xs text-muted-foreground mt-1">
               Generate optimal, balanced duty day assignments for {officeName} in {monthLabel(year, month)}.
@@ -677,38 +666,38 @@ function DutyCalendarPage() {
           </DialogHeader>
 
           <div className="space-y-4 pt-1">
-            <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-navy/60 border border-gold/20 text-center">
+            <div className="grid grid-cols-3 gap-2 p-3 rounded-lg bg-surface-1 border border-border text-center">
               <div>
                 <div className="text-xs text-muted-foreground">Office</div>
-                <div className="text-sm font-semibold text-gold">{officeName}</div>
+                <div className="text-sm font-semibold text-accent">{officeName}</div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">Active Agents</div>
+                <div className="text-xs text-muted-foreground">Active agents</div>
                 <div className="text-sm font-semibold text-foreground">
                   {agents.filter((a) => a.status === "active").length}
                 </div>
               </div>
               <div>
-                <div className="text-xs text-muted-foreground">No-Go Days</div>
-                <div className="text-sm font-semibold text-amber-400">{oooRanges.length}</div>
+                <div className="text-xs text-muted-foreground">No-go days</div>
+                <div className="text-sm font-semibold text-warning">{oooRanges.length}</div>
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between">
                 <Label className="text-xs font-semibold flex items-center gap-1.5">
-                  <FileText className="h-3.5 w-3.5 text-gold" />
-                  Custom Prompt Notes & Instructions for Claude
+                  <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+                  Custom prompt notes & instructions for Claude
                 </Label>
-                <span className="text-[10px] text-muted-foreground">Optional</span>
+                <span className="text-xs text-muted-foreground">Optional</span>
               </div>
               <Textarea
                 value={promptNotes}
                 onChange={(e) => setPromptNotes(e.target.value)}
                 placeholder="Give Claude special instructions for this specific month (e.g. 'Holiday weekend on the 15th, assign senior agents', 'Limit Joe to 2 shifts', 'Ensure Shawn works early in the month', 'Balance Saturdays evenly')..."
-                className="min-h-[100px] mt-1.5 text-xs bg-card"
+                className="min-h-[100px] mt-1.5 text-xs"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Claude strictly respects individual agent profile notes, avoids No-Go dates, skips Sundays, and balances workloads with the previous month.
               </p>
             </div>
@@ -719,11 +708,11 @@ function DutyCalendarPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               disabled={analyzeMut.isPending}
               onClick={() => analyzeMut.mutate(promptNotes)}
             >
-              {analyzeMut.isPending ? "Generating with Claude…" : "Run Claude Scheduler"}
+              {analyzeMut.isPending ? "Generating with Claude…" : "Run Claude scheduler"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -734,8 +723,8 @@ function DutyCalendarPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CalendarClock className="h-5 w-5 text-amber-400" />
-              Add No-Go Day for {officeName}
+              <CalendarClock className="h-5 w-5 text-warning" />
+              Add no-go day for {officeName}
             </DialogTitle>
           </DialogHeader>
 
@@ -744,7 +733,7 @@ function DutyCalendarPage() {
               <Label className="text-xs">Agent</Label>
               <Select value={oooAgentId} onValueChange={setOooAgentId}>
                 <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Select Agent" />
+                  <SelectValue placeholder="Select agent" />
                 </SelectTrigger>
                 <SelectContent>
                   {agents.map((a) => (
@@ -765,24 +754,24 @@ function DutyCalendarPage() {
                   setOooMode("single");
                   setOooEndDate(oooStartDate);
                 }}
-                className={`h-7 px-2.5 text-xs ${oooMode === "single" ? "bg-gold text-navy" : ""}`}
+                className={`h-7 px-2.5 text-xs ${oooMode === "single" ? "bg-primary text-primary-foreground" : ""}`}
               >
-                Single Day
+                Single day
               </Button>
               <Button
                 size="sm"
                 type="button"
                 variant={oooMode === "range" ? "default" : "outline"}
                 onClick={() => setOooMode("range")}
-                className={`h-7 px-2.5 text-xs ${oooMode === "range" ? "bg-gold text-navy" : ""}`}
+                className={`h-7 px-2.5 text-xs ${oooMode === "range" ? "bg-primary text-primary-foreground" : ""}`}
               >
-                Date Range
+                Date range
               </Button>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label className="text-xs">{oooMode === "single" ? "Date" : "Start Date"}</Label>
+                <Label className="text-xs">{oooMode === "single" ? "Date" : "Start date"}</Label>
                 <Input
                   type="date"
                   value={oooStartDate}
@@ -796,7 +785,7 @@ function DutyCalendarPage() {
 
               {oooMode === "range" && (
                 <div>
-                  <Label className="text-xs">End Date</Label>
+                  <Label className="text-xs">End date</Label>
                   <Input
                     type="date"
                     value={oooEndDate}
@@ -815,16 +804,16 @@ function DutyCalendarPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="vacation">Vacation / Travel</SelectItem>
-                  <SelectItem value="personal">Personal / Family</SelectItem>
-                  <SelectItem value="sick">Medical / Sick</SelectItem>
-                  <SelectItem value="other">Duty Conflict / Other</SelectItem>
+                  <SelectItem value="vacation">Vacation / travel</SelectItem>
+                  <SelectItem value="personal">Personal / family</SelectItem>
+                  <SelectItem value="sick">Medical / sick</SelectItem>
+                  <SelectItem value="other">Duty conflict / other</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div>
-              <Label className="text-xs">Optional Note</Label>
+              <Label className="text-xs">Optional note</Label>
               <Input
                 value={oooNote}
                 onChange={(e) => setOooNote(e.target.value)}
@@ -839,11 +828,11 @@ function DutyCalendarPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-medium"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-medium"
               disabled={!oooAgentId || !oooStartDate || addOooMut.isPending}
               onClick={() => addOooMut.mutate()}
             >
-              {addOooMut.isPending ? "Saving…" : "Save No-Go Day"}
+              {addOooMut.isPending ? "Saving…" : "Save no-go day"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -854,7 +843,7 @@ function DutyCalendarPage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              Assign Duty — {monthLabel(year, month)} {editDay}
+              Assign duty — {monthLabel(year, month)} {editDay}
             </DialogTitle>
           </DialogHeader>
 
@@ -868,7 +857,7 @@ function DutyCalendarPage() {
                 .filter((a) => oooAgentIds.includes(a.id))
                 .map((a) => a.name);
               return (
-                <div className="p-3 rounded-md bg-amber-400/10 border border-amber-400/30 text-xs text-amber-300 space-y-1">
+                <div className="p-3 rounded-md bg-warning-subtle text-xs text-warning space-y-1">
                   <div className="font-semibold flex items-center gap-1.5">
                     <CalendarClock className="h-3.5 w-3.5" /> Unavailable on this day:
                   </div>
@@ -878,7 +867,7 @@ function DutyCalendarPage() {
             })()}
 
             <div>
-              <Label className="text-xs">Assigned Agent</Label>
+              <Label className="text-xs">Assigned agent</Label>
               <Select value={editAgent} onValueChange={setEditAgent}>
                 <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Select agent" />
@@ -892,7 +881,7 @@ function DutyCalendarPage() {
                     return (
                       <SelectItem key={a.id} value={a.id} disabled={isOoo || inactive}>
                         {a.name}
-                        {isOoo ? " — No-Go (OOO)" : inactive ? " — inactive" : ""}
+                        {isOoo ? " — No-go (OOO)" : inactive ? " — inactive" : ""}
                       </SelectItem>
                     );
                   })}
@@ -900,18 +889,18 @@ function DutyCalendarPage() {
               </Select>
             </div>
 
-            <div className="flex justify-between items-center pt-1 border-t border-border/30">
+            <div className="flex justify-between items-center pt-1">
               <span className="text-xs text-muted-foreground">Need to mark someone out?</span>
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-xs text-gold hover:bg-gold/10 h-7 px-2"
+                className="text-xs text-accent hover:bg-surface-2 h-7 px-2"
                 onClick={() => {
                   setEditDay(null);
                   openAddOooDialog(editDay ?? undefined);
                 }}
               >
-                + Mark No-Go on Day {editDay}
+                + Mark no-go on day {editDay}
               </Button>
             </div>
           </div>
@@ -921,7 +910,7 @@ function DutyCalendarPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-medium"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-medium"
               onClick={() =>
                 assignMut.mutate({
                   day: editDay!,
@@ -930,7 +919,7 @@ function DutyCalendarPage() {
               }
               disabled={assignMut.isPending}
             >
-              {assignMut.isPending ? "Saving…" : "Save Assignment"}
+              {assignMut.isPending ? "Saving…" : "Save assignment"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -941,8 +930,8 @@ function DutyCalendarPage() {
         <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col p-6">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-gold" />
-              Claude's Suggested Duty Assignments
+              <Sparkles className="h-5 w-5 text-muted-foreground" />
+              Claude's suggested duty assignments
             </DialogTitle>
             <p className="text-xs text-muted-foreground mt-1">
               Review Claude's generated schedule for {officeName} — {monthLabel(year, month)}.
@@ -950,13 +939,13 @@ function DutyCalendarPage() {
             </p>
           </DialogHeader>
 
-          <div className="flex-1 overflow-y-auto border border-gold/20 rounded-md divide-y divide-border/40 max-h-[420px] mt-2">
+          <div className="flex-1 overflow-y-auto border border-border rounded-md divide-y divide-border max-h-[420px] mt-2">
             {(suggestions ?? []).map((s) => (
-              <div key={s.day} className="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-gold/5">
+              <div key={s.day} className="px-3.5 py-2 flex items-center justify-between text-xs hover:bg-surface-2">
                 <span className="font-semibold text-muted-foreground">
                   Day {s.day} ({WEEKDAYS[new Date(Date.UTC(year, month - 1, s.day)).getUTCDay()]})
                 </span>
-                <span className={s.agent_id ? "text-gold font-bold text-sm" : "text-destructive font-medium"}>
+                <span className={s.agent_id ? "text-accent font-semibold text-sm" : "text-danger font-medium"}>
                   {s.agent_id ? s.agent_name : `${s.agent_name} (unmatched)`}
                 </span>
               </div>
@@ -968,12 +957,12 @@ function DutyCalendarPage() {
             )}
           </div>
 
-          <DialogFooter className="mt-3 pt-3 border-t border-border/40 flex justify-between">
+          <DialogFooter className="mt-3 pt-3 flex justify-between">
             <Button variant="outline" onClick={() => setSuggestions(null)}>
               Reject
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               onClick={() =>
                 applyMut.mutate(
                   (suggestions ?? [])
@@ -983,7 +972,7 @@ function DutyCalendarPage() {
               }
               disabled={applyMut.isPending}
             >
-              {applyMut.isPending ? "Saving…" : "Accept & Apply to Calendar"}
+              {applyMut.isPending ? "Saving…" : "Accept & apply to calendar"}
             </Button>
           </DialogFooter>
         </DialogContent>

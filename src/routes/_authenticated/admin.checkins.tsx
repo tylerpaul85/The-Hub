@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { todayKey } from "@/lib/dates";
 import React, { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -76,10 +77,11 @@ import {
   type RosterRowLite,
   type ToolboxAgentLite,
 } from "@/lib/checkins-csv";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/admin/checkins")({
   component: AdminCheckinsPage,
-  head: () => ({ meta: [{ title: "Appt Check-ins — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Appointment check-ins — MSREG Hub" }] }),
 });
 
 interface CheckinSettingsRow {
@@ -348,14 +350,14 @@ function AdminCheckinsPage() {
   const [simClientName, setSimClientName] = useState("David Harker");
   const [simClientType, setSimClientType] = useState<"b" | "s">("b");
   const [simApptDate, setSimApptDate] = useState("unknown");
-  const [simApptSet, setSimApptSet] = useState(() => new Date().toISOString().slice(0, 10));
+  const [simApptSet, setSimApptSet] = useState(() => todayKey());
   const [simStage, setSimStage] = useState<string>("outcome");
   const [simReplyText, setSimReplyText] = useState("Yes");
   const [simDryRun, setSimDryRun] = useState(true);
   const [simResult, setSimResult] = useState<any>(null);
 
   const [startClientId, setStartClientId] = useState("6873942");
-  const [startApptDate, setStartApptDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [startApptDate, setStartApptDate] = useState(() => todayKey());
   const [startSendSms, setStartSendSms] = useState(false);
   const [startQueueOnly, setStartQueueOnly] = useState(false);
 
@@ -672,7 +674,7 @@ function AdminCheckinsPage() {
         toolbox_agent_id: createdAgent.id,
         personal_cell: normCell,
         sms_consent: missingConsent,
-        consent_date: missingConsent ? new Date().toISOString().slice(0, 10) : null,
+        consent_date: missingConsent ? todayKey() : null,
         consent_collected_by: missingCollectedBy.trim() || null,
         consent_method: "verbal",
       });
@@ -1114,7 +1116,7 @@ function AdminCheckinsPage() {
     setEditingAgent({ agent, roster });
     setEditCell(roster?.personal_cell ? formatPhoneDisplay(roster.personal_cell) : "");
     setEditConsent(Boolean(roster?.sms_consent));
-    setEditConsentDate(roster?.consent_date || new Date().toISOString().slice(0, 10));
+    setEditConsentDate(roster?.consent_date || todayKey());
     setEditCollectedBy(roster?.consent_collected_by || "");
     setEditNotes(roster?.notes || "");
   };
@@ -1166,34 +1168,34 @@ function AdminCheckinsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <PageHeader
         category="Administration"
-        title="Appt Check-ins"
-        description="Automated SISU appointment check-in system, agent texting roster, conversation log, and AI reply reader. Admin only."
+        title="Appointment check-ins"
+        description="Texts agents after an appointment to ask how it went, then updates SISU."
         badge={
           <div className="flex items-center gap-1.5 flex-wrap">
             <Badge
               variant="outline"
               className={
                 activeDraft?.watcher_mode === "live"
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+                  ? "border-success-line bg-success-subtle text-success"
                   : activeDraft?.watcher_mode === "dry"
-                    ? "border-amber-500/40 bg-amber-500/10 text-amber-400"
-                    : "border-zinc-500/40 bg-zinc-500/10 text-zinc-400"
+                    ? "border-warning-line bg-warning-subtle text-warning"
+                    : "border-border bg-surface-2 text-muted-foreground"
               }
             >
-              Mode: {(activeDraft?.watcher_mode || "dry").toUpperCase()}
+              {activeDraft?.watcher_mode === "live" ? "Live" : activeDraft?.watcher_mode === "off" ? "Off" : "Practice mode"}
             </Badge>
             <Badge
               variant="outline"
               className={
                 isTestModeActive
-                  ? "border-sky-500/40 bg-sky-500/10 text-sky-300"
-                  : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                  ? "border-info-line bg-info-subtle text-info"
+                  : "border-success-line bg-success-subtle text-success"
               }
             >
-              {isTestModeActive ? `Test Mode (${activeDraft?.allowed_client_ids})` : "All Clients (*)"}
+              {isTestModeActive ? `Test clients only${activeDraft?.allowed_client_ids ? `: ${activeDraft.allowed_client_ids}` : ""}` : "All clients"}
             </Badge>
           </div>
         }
@@ -1206,10 +1208,10 @@ function AdminCheckinsPage() {
               disabled={
                 activeDraft?.watcher_mode === "off" || emergencyStopMutation.isPending
               }
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    "EMERGENCY STOP: Set watcher_mode = OFF immediately? Automated scans and evening sends will halt.",
+                  await confirmAction(
+                    "Stop all check-in texts now? Scans and evening texts stay off until you turn them back on.",
                   )
                 ) {
                   emergencyStopMutation.mutate();
@@ -1217,7 +1219,7 @@ function AdminCheckinsPage() {
               }}
             >
               <OctagonAlert className="h-4 w-4 mr-1.5" />
-              Emergency Stop
+              Stop all texts
             </Button>
             <Button
               variant="outline"
@@ -1226,32 +1228,32 @@ function AdminCheckinsPage() {
               disabled={healthMutation.isPending}
             >
               <HeartPulse
-                className={`h-4 w-4 mr-1.5 ${healthMutation.isPending ? "animate-pulse" : ""}`}
+                className={`h-4 w-4 mr-1.5 ${healthMutation.isPending ? "" : ""}`}
               />
-              Health Check
+              Check connections
             </Button>
             <Button
               size="sm"
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               onClick={() => dryScanMutation.mutate()}
               disabled={dryScanMutation.isPending}
             >
               <Play
                 className={`h-4 w-4 mr-1.5 ${dryScanMutation.isPending ? "animate-spin" : ""}`}
               />
-              {dryScanMutation.isPending ? "Scanning..." : "Run Dry Scan"}
+              {dryScanMutation.isPending ? "Scanning..." : "Run a practice scan"}
             </Button>
           </div>
         }
       />
 
       {activeDraft?.watcher_mode === "dry" && (
-        <Alert className="border-amber-500/40 bg-amber-500/10">
-          <ShieldAlert className="h-4 w-4 text-amber-400" />
-          <AlertTitle className="text-amber-200 text-sm font-semibold">
-            Dry-Run Mode Active — No Texts Sent From Hub
+        <Alert className="border-warning-line bg-warning-subtle">
+          <ShieldAlert className="h-4 w-4 text-warning" />
+          <AlertTitle className="text-warning text-sm font-semibold">
+            Practice mode is on, so the Hub sends no texts
           </AlertTitle>
-          <AlertDescription className="text-xs text-amber-200/80">
+          <AlertDescription className="text-xs text-warning">
             Keep <code className="font-mono">watcher_mode = dry</code> while the existing Cloudflare
             Worker is live. Turn the old Worker off and repoint Twilio&apos;s inbound webhook to{" "}
             <code className="font-mono">
@@ -1271,20 +1273,20 @@ function AdminCheckinsPage() {
             <MessageSquare className="h-3.5 w-3.5" /> Check-ins ({overviewStats.openCheckins})
           </TabsTrigger>
           <TabsTrigger value="roster" className="gap-1.5">
-            <Users className="h-3.5 w-3.5" /> Agents &amp; Consent ({rosterStats.consented}/
+            <Users className="h-3.5 w-3.5" /> Agents &amp; consent ({rosterStats.consented}/
             {rosterStats.total})
           </TabsTrigger>
           <TabsTrigger value="scan" className="gap-1.5">
-            <Search className="h-3.5 w-3.5" /> Scan Report
+            <Search className="h-3.5 w-3.5" /> Scan report
           </TabsTrigger>
           <TabsTrigger value="flags" className="gap-1.5">
             <Flag className="h-3.5 w-3.5" /> Flags ({overviewStats.openFlags})
           </TabsTrigger>
           <TabsTrigger value="logs" className="gap-1.5">
-            <ClipboardCheck className="h-3.5 w-3.5" /> Activity Log
+            <ClipboardCheck className="h-3.5 w-3.5" /> Activity log
           </TabsTrigger>
           <TabsTrigger value="test" className="gap-1.5">
-            <FlaskConical className="h-3.5 w-3.5" /> Test Console
+            <FlaskConical className="h-3.5 w-3.5" /> Test console
           </TabsTrigger>
           <TabsTrigger value="settings" className="gap-1.5">
             <Settings className="h-3.5 w-3.5" /> Settings
@@ -1294,17 +1296,17 @@ function AdminCheckinsPage() {
         {/* ==================== 1. OVERVIEW ==================== */}
         <TabsContent value="overview" className="space-y-5">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <StatTile label="Open Check-ins" value={overviewStats.openCheckins} />
-            <StatTile label="Sent Today" value={overviewStats.sentToday} />
-            <StatTile label="Replies Today" value={overviewStats.repliesToday} />
-            <StatTile label="SISU Updates Today" value={overviewStats.sisuUpdatesToday} highlight />
+            <StatTile label="Open check-ins" value={overviewStats.openCheckins} />
+            <StatTile label="Sent today" value={overviewStats.sentToday} />
+            <StatTile label="Replies today" value={overviewStats.repliesToday} />
+            <StatTile label="SISU updates today" value={overviewStats.sisuUpdatesToday} highlight />
             <StatTile
-              label="Open Flags"
+              label="Open flags"
               value={overviewStats.openFlags}
               warn={overviewStats.openFlags > 0}
             />
             <StatTile
-              label="Consented Agents"
+              label="Consented agents"
               value={`${rosterStats.consented}/${rosterStats.total}`}
             />
           </div>
@@ -1312,7 +1314,7 @@ function AdminCheckinsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <HealthCard
               title="SISU API"
-              icon={<Activity className="h-4 w-4 text-gold" />}
+              icon={<Activity className="h-4 w-4 text-muted-foreground" />}
               ok={healthResult?.sisu?.ok}
               status={healthResult?.sisu?.status}
               detail={
@@ -1322,8 +1324,8 @@ function AdminCheckinsPage() {
               }
             />
             <HealthCard
-              title="AI Reply Reader (Claude)"
-              icon={<Bot className="h-4 w-4 text-gold" />}
+              title="AI reply reader (Claude)"
+              icon={<Bot className="h-4 w-4 text-muted-foreground" />}
               ok={healthResult?.anthropic?.ok}
               status={healthResult?.anthropic?.status}
               detail={
@@ -1333,14 +1335,14 @@ function AdminCheckinsPage() {
             />
             <HealthCard
               title="Follow Up Boss"
-              icon={<RefreshCw className="h-4 w-4 text-gold" />}
+              icon={<RefreshCw className="h-4 w-4 text-muted-foreground" />}
               ok={healthResult?.fub?.ok}
               status={healthResult?.fub?.status}
               detail={healthResult?.fub?.detail || "Enriches scheduled appt date & type"}
             />
             <HealthCard
               title="Twilio SMS"
-              icon={<Phone className="h-4 w-4 text-gold" />}
+              icon={<Phone className="h-4 w-4 text-muted-foreground" />}
               ok={healthResult?.twilio?.ok}
               status={healthResult?.twilio?.account_status}
               detail={
@@ -1354,13 +1356,13 @@ function AdminCheckinsPage() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Inbound Webhook Endpoint (For Cutover)</CardTitle>
+              <CardTitle className="text-sm">Inbound webhook endpoint (for cutover)</CardTitle>
               <CardDescription className="text-xs">
                 Point Twilio number (573) 524-8715 / Messaging Service inbound webhook here when
                 cutting over from Cloudflare:
               </CardDescription>
             </CardHeader>
-            <CardContent className="text-xs font-mono bg-muted/40 rounded-md p-3 mx-6 mb-4 break-all">
+            <CardContent className="text-xs tabular-nums bg-muted rounded-md p-3 mx-6 mb-4 break-all">
               https://jxymjhmbaqstmrttjdib.supabase.co/functions/v1/checkin-twilio-inbound
             </CardContent>
           </Card>
@@ -1384,11 +1386,11 @@ function AdminCheckinsPage() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Stages</SelectItem>
+                  <SelectItem value="all">All stages</SelectItem>
                   <SelectItem value="outcome">Outcome</SelectItem>
-                  <SelectItem value="ask_signed">Ask Signed</SelectItem>
-                  <SelectItem value="sign_followup">Sign Follow-up</SelectItem>
-                  <SelectItem value="resched_followup">Resched Follow-up</SelectItem>
+                  <SelectItem value="ask_signed">Ask signed</SelectItem>
+                  <SelectItem value="sign_followup">Sign follow-up</SelectItem>
+                  <SelectItem value="resched_followup">Resched follow-up</SelectItem>
                 </SelectContent>
               </Select>
               <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
@@ -1408,11 +1410,11 @@ function AdminCheckinsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead className="text-xs">Client</TableHead>
-                      <TableHead className="text-xs">Agent / Phone</TableHead>
+                      <TableHead className="text-xs">Agent / phone</TableHead>
                       <TableHead className="text-xs">Appointment</TableHead>
                       <TableHead className="text-xs">Stage</TableHead>
                       <TableHead className="text-xs">Sent</TableHead>
-                      <TableHead className="text-xs">Next Send</TableHead>
+                      <TableHead className="text-xs">Next send</TableHead>
                       <TableHead className="text-xs text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -1435,61 +1437,61 @@ function AdminCheckinsPage() {
                               <button
                                 type="button"
                                 onClick={() => setViewingCheckin(c)}
-                                className="text-left hover:text-gold transition-colors"
+                                className="text-left hover:text-accent transition-colors"
                               >
                                 <div className="font-semibold underline-offset-2 hover:underline">
                                   {c.client_name}
                                 </div>
-                                <div className="text-[10px] text-muted-foreground font-mono">
+                                <div className="text-xs text-muted-foreground tabular-nums">
                                   #{c.client_id}
                                 </div>
                               </button>
                             </TableCell>
                             <TableCell className="text-xs">
                               <div>{c.agent_first_name || `Agent #${c.agent_id}`}</div>
-                              <div className="text-[10px] text-muted-foreground font-mono">
+                              <div className="text-xs text-muted-foreground tabular-nums">
                                 ••••{c.phone.slice(-4)}
                               </div>
                             </TableCell>
                             <TableCell className="text-xs">
                               <div>{c.appt_label || c.appt_date}</div>
                               {c.appt_type && (
-                                <div className="text-[10px] text-muted-foreground">
+                                <div className="text-xs text-muted-foreground">
                                   {c.appt_type}
                                 </div>
                               )}
                             </TableCell>
                             <TableCell className="text-xs space-y-1">
                               <div className="flex items-center gap-1 flex-wrap">
-                                <Badge variant="secondary" className="text-[10px]">
+                                <Badge variant="secondary" className="text-xs">
                                   {c.stage || "outcome"}
                                 </Badge>
                                 {c.active && !c.closed_at && (
-                                  <Badge className="bg-emerald-500/15 text-emerald-300 text-[10px]">
+                                  <Badge className="bg-success-subtle text-success text-xs">
                                     Active
                                   </Badge>
                                 )}
                                 {c.paused && (
                                   <Badge
                                     variant="outline"
-                                    className="border-amber-500/40 text-amber-400 text-[10px]"
+                                    className="border-warning-line text-warning text-xs"
                                   >
                                     Paused
                                   </Badge>
                                 )}
                                 {c.closed_at && (
-                                  <Badge variant="outline" className="text-[10px]">
+                                  <Badge variant="outline" className="text-xs">
                                     Closed: {c.close_reason || "done"}
                                   </Badge>
                                 )}
                               </div>
                               {c.send_error && (
-                                <div className="text-[10px] text-red-400 max-w-[200px] truncate" title={c.send_error}>
+                                <div className="text-xs text-danger max-w-[200px] truncate" title={c.send_error}>
                                   {hint || c.send_error}
                                 </div>
                               )}
                             </TableCell>
-                            <TableCell className="text-xs font-mono">{c.sent_count}</TableCell>
+                            <TableCell className="text-xs tabular-nums">{c.sent_count}</TableCell>
                             <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                               {c.closed_at
                                 ? "—"
@@ -1502,7 +1504,7 @@ function AdminCheckinsPage() {
                                   variant="ghost"
                                   className="h-7 px-2 text-xs"
                                   onClick={() => setViewingCheckin(c)}
-                                  title="View Conversation"
+                                  title="View conversation"
                                 >
                                   <MessageSquare className="h-3.5 w-3.5" />
                                 </Button>
@@ -1516,9 +1518,9 @@ function AdminCheckinsPage() {
                                       title={c.paused ? "Resume" : "Pause"}
                                     >
                                       {c.paused ? (
-                                        <Play className="h-3.5 w-3.5 text-emerald-400" />
+                                        <Play className="h-3.5 w-3.5 text-success" />
                                       ) : (
-                                        <Pause className="h-3.5 w-3.5 text-amber-400" />
+                                        <Pause className="h-3.5 w-3.5 text-warning" />
                                       )}
                                     </Button>
                                     <Button
@@ -1531,7 +1533,7 @@ function AdminCheckinsPage() {
                                           new Date(c.send_after).toISOString().slice(0, 16),
                                         );
                                       }}
-                                      title="Change Next Send Time"
+                                      title="Change next send time"
                                     >
                                       <CalendarClock className="h-3.5 w-3.5" />
                                     </Button>
@@ -1543,8 +1545,8 @@ function AdminCheckinsPage() {
                                         activeDraft?.watcher_mode !== "live" ||
                                         resendNowMutation.isPending
                                       }
-                                      onClick={() => {
-                                        if (confirm(`Resend check-in SMS for ${c.client_name} now?`)) {
+                                      onClick={async () => {
+                                        if (await confirmAction(`Resend check-in SMS for ${c.client_name} now?`)) {
                                           resendNowMutation.mutate(c.id);
                                         }
                                       }}
@@ -1555,12 +1557,12 @@ function AdminCheckinsPage() {
                                     <Button
                                       size="sm"
                                       variant="ghost"
-                                      className="h-7 px-2 text-xs text-red-400 hover:text-red-300"
+                                      className="h-7 px-2 text-xs text-danger hover:text-danger"
                                       onClick={() => {
                                         setClosingCheckin(c);
                                         setCloseReasonInput("admin_closed");
                                       }}
-                                      title="Close Check-in"
+                                      title="Close check-in"
                                     >
                                       <XCircle className="h-3.5 w-3.5" />
                                     </Button>
@@ -1583,15 +1585,15 @@ function AdminCheckinsPage() {
         <TabsContent value="roster" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Badge variant="secondary">Hub Agents: {rosterStats.total}</Badge>
-              <Badge variant="outline" className="border-emerald-500/40 text-emerald-400">
-                Consented &amp; Ready: {rosterStats.consented}
+              <Badge variant="secondary">Hub agents: {rosterStats.total}</Badge>
+              <Badge variant="outline" className="border-success-line text-success">
+                Consented &amp; ready: {rosterStats.consented}
               </Badge>
-              <Badge variant="outline" className="border-amber-500/40 text-amber-400">
-                Needs Consent: {rosterStats.withCell - rosterStats.consented}
+              <Badge variant="outline" className="border-warning-line text-warning">
+                Needs consent: {rosterStats.withCell - rosterStats.consented}
               </Badge>
               {rosterStats.optedOut > 0 && (
-                <Badge variant="outline" className="border-red-500/40 text-red-400">
+                <Badge variant="outline" className="border-danger-line text-danger">
                   Twilio STOP: {rosterStats.optedOut}
                 </Badge>
               )}
@@ -1612,21 +1614,21 @@ function AdminCheckinsPage() {
               </Button>
               <Button
                 size="sm"
-                className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
                 onClick={() => setImportOpen(true)}
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" />
-                Import CSV / Paste Sheet
+                Import CSV / paste sheet
               </Button>
             </div>
           </div>
 
           {/* SISU agents missing from Hub with one-click Add */}
           {rosterSyncReport && rosterSyncReport.sisu_agents_not_in_hub.length > 0 && (
-            <Card className="border-amber-500/30 bg-amber-500/5">
+            <Card className="border-warning-line bg-warning-subtle">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm text-amber-300">
-                  SISU Agents Not on Hub Roster ({rosterSyncReport.sisu_agents_not_in_hub.length})
+                <CardTitle className="text-sm text-warning">
+                  SISU agents not on hub roster ({rosterSyncReport.sisu_agents_not_in_hub.length})
                 </CardTitle>
                 <CardDescription className="text-xs">
                   These active SISU agents did not match any Hub agent by{" "}
@@ -1639,7 +1641,7 @@ function AdminCheckinsPage() {
                     key={name}
                     size="sm"
                     variant="outline"
-                    className="h-7 text-xs border-amber-500/40 hover:border-gold"
+                    className="h-7 text-xs border-warning-line hover:border-text-muted"
                     onClick={() => {
                       setAddingMissingName(name);
                       setMissingEmail("");
@@ -1672,12 +1674,12 @@ function AdminCheckinsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Active Agents</SelectItem>
-                    <SelectItem value="consented">Consented &amp; Ready</SelectItem>
-                    <SelectItem value="needs_consent">Has Cell, Needs Consent</SelectItem>
-                    <SelectItem value="no_cell">No Personal Cell</SelectItem>
-                    <SelectItem value="opted_out">Twilio STOP Opted Out</SelectItem>
-                    <SelectItem value="missing_email">Missing @msreg Email</SelectItem>
+                    <SelectItem value="all">All active agents</SelectItem>
+                    <SelectItem value="consented">Consented &amp; ready</SelectItem>
+                    <SelectItem value="needs_consent">Has cell, needs consent</SelectItem>
+                    <SelectItem value="no_cell">No personal cell</SelectItem>
+                    <SelectItem value="opted_out">Twilio STOP opted out</SelectItem>
+                    <SelectItem value="missing_email">Missing @msreg email</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1686,9 +1688,9 @@ function AdminCheckinsPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-xs">Agent (Hub Toolbox)</TableHead>
+                      <TableHead className="text-xs">Agent (hub toolbox)</TableHead>
                       <TableHead className="text-xs">Email</TableHead>
-                      <TableHead className="text-xs">Personal Cell</TableHead>
+                      <TableHead className="text-xs">Personal cell</TableHead>
                       <TableHead className="text-xs">Consent / STOP</TableHead>
                       <TableHead className="text-xs">Collected</TableHead>
                       <TableHead className="text-xs">SISU ID</TableHead>
@@ -1701,14 +1703,14 @@ function AdminCheckinsPage() {
                         <TableCell className="text-xs font-medium">{agent.name}</TableCell>
                         <TableCell className="text-xs">
                           {agent.email ? (
-                            <span className={hasValidEmail ? "" : "text-amber-400"}>
+                            <span className={hasValidEmail ? "" : "text-warning"}>
                               {agent.email}
                             </span>
                           ) : (
-                            <span className="text-red-400">No email</span>
+                            <span className="text-danger">No email</span>
                           )}
                         </TableCell>
-                        <TableCell className="text-xs font-mono">
+                        <TableCell className="text-xs tabular-nums">
                           {roster?.personal_cell ? (
                             formatPhoneDisplay(roster.personal_cell)
                           ) : (
@@ -1718,18 +1720,18 @@ function AdminCheckinsPage() {
                         <TableCell className="text-xs">
                           <div className="flex items-center gap-1 flex-wrap">
                             {consented ? (
-                              <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
+                              <Badge className="bg-success-subtle text-success border-success-line">
                                 Consented
                               </Badge>
                             ) : roster?.personal_cell ? (
-                              <Badge variant="outline" className="border-amber-500/40 text-amber-400">
-                                Needs Consent
+                              <Badge variant="outline" className="border-warning-line text-warning">
+                                Needs consent
                               </Badge>
                             ) : (
                               <span className="text-muted-foreground">—</span>
                             )}
                             {roster?.opted_out_twilio && (
-                              <Badge variant="destructive" className="text-[10px]">
+                              <Badge variant="destructive" className="text-xs">
                                 STOP
                               </Badge>
                             )}
@@ -1740,14 +1742,14 @@ function AdminCheckinsPage() {
                             <div>
                               <div>{roster.consent_date || "—"}</div>
                               {roster.consent_collected_by && (
-                                <div className="text-[10px]">by {roster.consent_collected_by}</div>
+                                <div className="text-xs">by {roster.consent_collected_by}</div>
                               )}
                             </div>
                           ) : (
                             "—"
                           )}
                         </TableCell>
-                        <TableCell className="text-xs font-mono text-muted-foreground">
+                        <TableCell className="text-xs tabular-nums text-muted-foreground">
                           {roster?.sisu_agent_id || "—"}
                         </TableCell>
                         <TableCell className="text-right">
@@ -1774,7 +1776,7 @@ function AdminCheckinsPage() {
           <Card>
             <CardHeader className="pb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
-                <CardTitle className="text-base">Latest SISU Scan Report</CardTitle>
+                <CardTitle className="text-base">Latest SISU scan report</CardTitle>
                 <CardDescription className="text-xs">
                   {lastScan
                     ? `Scanned ${format(new Date(lastScan.at), "MMM d, yyyy h:mm a")} · Window: ${lastScan.window.appt_set_from
@@ -1786,8 +1788,8 @@ function AdminCheckinsPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 {lastScan && (
                   <>
-                    <Badge variant="secondary">SISU Rows: {lastScan.sisu_rows}</Badge>
-                    <Badge variant="secondary">Open Unmet: {lastScan.open_count}</Badge>
+                    <Badge variant="secondary">SISU rows: {lastScan.sisu_rows}</Badge>
+                    <Badge variant="secondary">Open unmet: {lastScan.open_count}</Badge>
                     <Badge variant="secondary">Created: {lastScan.created}</Badge>
                     <Badge variant="secondary">Closed: {lastScan.closed}</Badge>
                   </>
@@ -1802,7 +1804,7 @@ function AdminCheckinsPage() {
                     className={`h-3.5 w-3.5 mr-1.5 ${dryScanMutation.isPending ? "animate-spin" : ""
                       }`}
                   />
-                  Run Scan Now (Dry)
+                  Run scan now (dry)
                 </Button>
               </div>
             </CardHeader>
@@ -1842,11 +1844,11 @@ function AdminCheckinsPage() {
                         <TableRow>
                           <TableHead className="text-xs">Client</TableHead>
                           <TableHead className="text-xs">Agent</TableHead>
-                          <TableHead className="text-xs">Appt Set</TableHead>
-                          <TableHead className="text-xs">FUB Appt</TableHead>
-                          <TableHead className="text-xs">First Text</TableHead>
+                          <TableHead className="text-xs">Appt set</TableHead>
+                          <TableHead className="text-xs">FUB appt</TableHead>
+                          <TableHead className="text-xs">First text</TableHead>
                           <TableHead className="text-xs">Roster</TableHead>
-                          <TableHead className="text-xs">Scan Status</TableHead>
+                          <TableHead className="text-xs">Scan status</TableHead>
                           <TableHead className="text-xs text-right">Action</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -1855,14 +1857,14 @@ function AdminCheckinsPage() {
                           <TableRow key={c.client_id}>
                             <TableCell className="text-xs font-medium">
                               <div>{c.client_name}</div>
-                              <div className="text-[10px] text-muted-foreground font-mono">
+                              <div className="text-xs text-muted-foreground tabular-nums">
                                 #{c.client_id}
                               </div>
                             </TableCell>
                             <TableCell className="text-xs">{c.agent}</TableCell>
                             <TableCell className="text-xs">
                               <div>{c.appt_set}</div>
-                              <div className="text-[10px] text-muted-foreground">
+                              <div className="text-xs text-muted-foreground">
                                 {c.days_since_set}d ago
                               </div>
                             </TableCell>
@@ -1870,7 +1872,7 @@ function AdminCheckinsPage() {
                               {c.fub_appt_date ? (
                                 <div>
                                   <div>{c.fub_appt_date}</div>
-                                  <div className="text-[10px] text-muted-foreground">
+                                  <div className="text-xs text-muted-foreground">
                                     {c.fub_appt_type || "Matched"} ({c.fub_match})
                                   </div>
                                 </div>
@@ -1884,10 +1886,10 @@ function AdminCheckinsPage() {
                                 variant="outline"
                                 className={
                                   c.roster === "consented"
-                                    ? "border-emerald-500/40 text-emerald-400"
+                                    ? "border-success-line text-success"
                                     : c.roster === "needs consent"
-                                      ? "border-amber-500/40 text-amber-400"
-                                      : "border-zinc-500/40 text-muted-foreground"
+                                      ? "border-warning-line text-warning"
+                                      : "border-border text-muted-foreground"
                                 }
                               >
                                 {c.roster}
@@ -1898,7 +1900,7 @@ function AdminCheckinsPage() {
                                 variant="secondary"
                                 className={
                                   c.status === "would text" || c.status === "check-in created"
-                                    ? "bg-emerald-500/15 text-emerald-300"
+                                    ? "bg-success-subtle text-success"
                                     : ""
                                 }
                               >
@@ -1935,7 +1937,7 @@ function AdminCheckinsPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm flex items-center gap-1.5">
-                <Flag className="h-4 w-4 text-amber-400" /> &quot;Not My Client&quot; Flags
+                <Flag className="h-4 w-4 text-warning" /> &quot;Not my client&quot; flags
               </CardTitle>
               <CardDescription className="text-xs">
                 Appointments flagged by agents as belonging to someone else. Reassign in SISU and
@@ -1949,8 +1951,8 @@ function AdminCheckinsPage() {
                     <TableRow>
                       <TableHead className="text-xs">Date</TableHead>
                       <TableHead className="text-xs">Client</TableHead>
-                      <TableHead className="text-xs">SISU Agent</TableHead>
-                      <TableHead className="text-xs">Agent Reply</TableHead>
+                      <TableHead className="text-xs">SISU agent</TableHead>
+                      <TableHead className="text-xs">Agent reply</TableHead>
                       <TableHead className="text-xs">Status</TableHead>
                       <TableHead className="text-xs text-right">Action</TableHead>
                     </TableRow>
@@ -1972,7 +1974,7 @@ function AdminCheckinsPage() {
                             {format(new Date(f.created_at), "MMM d, h:mm a")}
                           </TableCell>
                           <TableCell className="text-xs font-medium">
-                            {f.client_name} <span className="font-mono text-muted-foreground">#{f.client_id}</span>
+                            {f.client_name} <span className="tabular-nums text-muted-foreground">#{f.client_id}</span>
                           </TableCell>
                           <TableCell className="text-xs">
                             {f.agent_first_name || f.sisu_agent_id}
@@ -1983,7 +1985,7 @@ function AdminCheckinsPage() {
                           <TableCell className="text-xs">
                             <Badge
                               variant={f.status === "open" ? "destructive" : "outline"}
-                              className="text-[10px]"
+                              className="text-xs"
                             >
                               {f.status}
                             </Badge>
@@ -1997,11 +1999,11 @@ function AdminCheckinsPage() {
                                 onClick={() => resolveFlagMutation.mutate(f.id)}
                                 disabled={resolveFlagMutation.isPending}
                               >
-                                <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-emerald-400" />
+                                <CheckCircle2 className="h-3.5 w-3.5 mr-1 text-success" />
                                 Resolve
                               </Button>
                             ) : (
-                              <span className="text-[11px] text-muted-foreground">Resolved</span>
+                              <span className="text-xs text-muted-foreground">Resolved</span>
                             )}
                           </TableCell>
                         </TableRow>
@@ -2036,7 +2038,7 @@ function AdminCheckinsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="all">All Actions</SelectItem>
+                    <SelectItem value="all">All actions</SelectItem>
                     {distinctLogActions.map((act) => (
                       <SelectItem key={act} value={act}>
                         {act}
@@ -2073,12 +2075,12 @@ function AdminCheckinsPage() {
                           <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
                             {format(new Date(l.created_at), "MMM d, h:mm a")}
                           </TableCell>
-                          <TableCell className="text-xs font-mono">{l.action}</TableCell>
-                          <TableCell className="text-xs font-mono">{l.client_id || "—"}</TableCell>
-                          <TableCell className="text-xs font-mono">
+                          <TableCell className="text-xs tabular-nums">{l.action}</TableCell>
+                          <TableCell className="text-xs tabular-nums">{l.client_id || "—"}</TableCell>
+                          <TableCell className="text-xs tabular-nums">
                             {l.phone_last4 ? `••••${l.phone_last4}` : "—"}
                           </TableCell>
-                          <TableCell className="text-[11px] font-mono text-muted-foreground max-w-md truncate">
+                          <TableCell className="text-xs tabular-nums text-muted-foreground max-w-md truncate">
                             {JSON.stringify(l.payload)}
                           </TableCell>
                         </TableRow>
@@ -2098,7 +2100,7 @@ function AdminCheckinsPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-1.5">
-                  <Bot className="h-4 w-4 text-gold" /> Simulate Agent Reply (AI Reply Reader)
+                  <Bot className="h-4 w-4 text-muted-foreground" /> Simulate agent reply (AI reply reader)
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Tests the exact Claude prompt + all code-side safeguards in{" "}
@@ -2109,7 +2111,7 @@ function AdminCheckinsPage() {
               <CardContent className="space-y-3">
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <Label className="text-xs">Target Context</Label>
+                    <Label className="text-xs">Target context</Label>
                     <Select
                       value={simMode}
                       onValueChange={(v) => setSimMode(v as "synthetic" | "test_phone")}
@@ -2118,8 +2120,8 @@ function AdminCheckinsPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="synthetic">Synthetic Appointment (No DB)</SelectItem>
-                        <SelectItem value="test_phone">Active Queue on TEST_PHONE</SelectItem>
+                        <SelectItem value="synthetic">Synthetic appointment (no DB)</SelectItem>
+                        <SelectItem value="test_phone">Active queue on TEST_PHONE</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -2137,7 +2139,7 @@ function AdminCheckinsPage() {
                 {simMode === "synthetic" && (
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
-                      <Label className="text-[11px]">Client Name</Label>
+                      <Label className="text-xs">Client name</Label>
                       <Input
                         className="h-8 text-xs"
                         value={simClientName}
@@ -2145,7 +2147,7 @@ function AdminCheckinsPage() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px]">Client Type</Label>
+                      <Label className="text-xs">Client type</Label>
                       <Select
                         value={simClientType}
                         onValueChange={(v) => setSimClientType(v as "b" | "s")}
@@ -2160,15 +2162,15 @@ function AdminCheckinsPage() {
                       </Select>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px]">Scheduled Appt Date (YYYY-MM-DD or unknown)</Label>
+                      <Label className="text-xs">Scheduled Appt Date (YYYY-MM-DD or unknown)</Label>
                       <Input
-                        className="h-8 text-xs font-mono"
+                        className="h-8 text-xs tabular-nums"
                         value={simApptDate}
                         onChange={(e) => setSimApptDate(e.target.value)}
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px]">Stage</Label>
+                      <Label className="text-xs">Stage</Label>
                       <Select value={simStage} onValueChange={setSimStage}>
                         <SelectTrigger className="h-8 text-xs">
                           <SelectValue />
@@ -2185,7 +2187,7 @@ function AdminCheckinsPage() {
                 )}
 
                 <div className="space-y-1">
-                  <Label className="text-xs">Simulated Agent Text Reply</Label>
+                  <Label className="text-xs">Simulated agent text reply</Label>
                   <Textarea
                     rows={2}
                     className="text-xs"
@@ -2196,26 +2198,26 @@ function AdminCheckinsPage() {
 
                 <Button
                   size="sm"
-                  className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
                   onClick={() => simulateMutation.mutate()}
                   disabled={simulateMutation.isPending}
                 >
                   <Play className="h-3.5 w-3.5 mr-1.5" />
-                  {simulateMutation.isPending ? "Running AI Reply Reader..." : "Simulate Reply"}
+                  {simulateMutation.isPending ? "Running AI reply reader..." : "Simulate reply"}
                 </Button>
 
                 {simResult && (
-                  <div className="rounded-lg border bg-muted/30 p-3 space-y-2 text-xs">
+                  <div className="rounded-lg border bg-muted p-3 space-y-2 text-xs">
                     <div className="flex items-center justify-between">
                       <Badge variant="secondary">Action: {simResult.action}</Badge>
-                      {simResult.dry_run && <Badge variant="outline">Dry Run</Badge>}
+                      {simResult.dry_run && <Badge variant="outline">Dry run</Badge>}
                     </div>
                     <div>
-                      <span className="font-semibold">Outgoing Reply:</span>
+                      <span className="font-semibold">Outgoing reply:</span>
                       <p className="mt-0.5 text-foreground">{simResult.reply}</p>
                     </div>
                     {simResult.parsed && (
-                      <pre className="text-[10px] font-mono bg-background/70 p-2 rounded overflow-x-auto">
+                      <pre className="text-xs font-mono bg-background p-2 rounded overflow-x-auto">
                         {JSON.stringify(simResult.parsed, null, 2)}
                       </pre>
                     )}
@@ -2227,7 +2229,7 @@ function AdminCheckinsPage() {
             {/* Start Test Check-in & Schedule Controls */}
             <Card>
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Start Test Check-in (TEST_PHONE Only)</CardTitle>
+                <CardTitle className="text-sm">Start test check-in (TEST_PHONE only)</CardTitle>
                 <CardDescription className="text-xs">
                   Queues or sends a check-in for a SISU client ID strictly to{" "}
                   <code className="font-mono">TEST_PHONE</code>. Never texts an agent directly from
@@ -2237,15 +2239,15 @@ function AdminCheckinsPage() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label className="text-xs">SISU Client ID</Label>
+                    <Label className="text-xs">SISU client ID</Label>
                     <Input
-                      className="h-8 text-xs font-mono"
+                      className="h-8 text-xs tabular-nums"
                       value={startClientId}
                       onChange={(e) => setStartClientId(e.target.value)}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Appt Date</Label>
+                    <Label className="text-xs">Appt date</Label>
                     <Input
                       type="date"
                       className="h-8 text-xs"
@@ -2279,7 +2281,7 @@ function AdminCheckinsPage() {
                     disabled={startTestMutation.isPending}
                   >
                     <Send className="h-3.5 w-3.5 mr-1.5" />
-                    {startTestMutation.isPending ? "Starting..." : "Start Test Check-in"}
+                    {startTestMutation.isPending ? "Starting..." : "Start test check-in"}
                   </Button>
                   <Button
                     size="sm"
@@ -2288,12 +2290,12 @@ function AdminCheckinsPage() {
                     disabled={clearTestPhoneMutation.isPending}
                   >
                     <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                    Clear TEST_PHONE Queue
+                    Clear TEST_PHONE queue
                   </Button>
                 </div>
 
-                <div className="pt-3 border-t space-y-2">
-                  <div className="text-xs font-semibold">Manual Scheduler Trigger</div>
+                <div className="pt-3 space-y-2">
+                  <div className="text-xs font-semibold">Manual scheduler trigger</div>
                   <div className="flex flex-wrap gap-2">
                     <Button
                       size="sm"
@@ -2303,7 +2305,7 @@ function AdminCheckinsPage() {
                       }
                       disabled={runScheduleMutation.isPending}
                     >
-                      Run Schedule (Respect Hours)
+                      Run schedule (respect hours)
                     </Button>
                     <Button
                       size="sm"
@@ -2313,7 +2315,7 @@ function AdminCheckinsPage() {
                       }
                       disabled={runScheduleMutation.isPending}
                     >
-                      Run Schedule (Ignore Hours)
+                      Run schedule (ignore hours)
                     </Button>
                   </div>
                 </div>
@@ -2326,7 +2328,7 @@ function AdminCheckinsPage() {
             <CardHeader className="pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
                 <CardTitle className="text-sm flex items-center gap-1.5">
-                  <FlaskConical className="h-4 w-4 text-gold" /> AI Reply Reader Test Suite
+                  <FlaskConical className="h-4 w-4 text-muted-foreground" /> AI reply reader test suite
                 </CardTitle>
                 <CardDescription className="text-xs">
                   Runs {customTestsJson ? `${customTestsJson.length} custom` : "28 built-in"} reply
@@ -2336,7 +2338,7 @@ function AdminCheckinsPage() {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border border-border hover:border-gold cursor-pointer transition-colors">
+                <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border border-border hover:border-text-muted cursor-pointer transition-colors">
                   <Upload className="h-3.5 w-3.5" />
                   Load reply-tests.json
                   <input
@@ -2348,7 +2350,7 @@ function AdminCheckinsPage() {
                 </label>
                 <Button
                   size="sm"
-                  className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
                   onClick={() => runTestsMutation.mutate()}
                   disabled={runTestsMutation.isPending}
                 >
@@ -2356,7 +2358,7 @@ function AdminCheckinsPage() {
                     className={`h-3.5 w-3.5 mr-1.5 ${runTestsMutation.isPending ? "animate-spin" : ""
                       }`}
                   />
-                  {runTestsMutation.isPending ? "Running Tests (~15s)..." : "Run Reply-Reader Tests"}
+                  {runTestsMutation.isPending ? "Running tests (~15s)..." : "Run reply-reader tests"}
                 </Button>
               </div>
             </CardHeader>
@@ -2367,13 +2369,13 @@ function AdminCheckinsPage() {
                     <Badge
                       className={
                         testSuiteResult.all_passed
-                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
-                          : "bg-red-500/20 text-red-300 border-red-500/40"
+                          ? "bg-success-subtle text-success border-success-line"
+                          : "bg-danger-subtle text-danger border-danger-line"
                       }
                     >
                       {testSuiteResult.passed} / {testSuiteResult.total} Passed
                     </Badge>
-                    <span className="text-muted-foreground font-mono">
+                    <span className="text-muted-foreground tabular-nums">
                       Model: {testSuiteResult.model}
                     </span>
                   </div>
@@ -2385,7 +2387,7 @@ function AdminCheckinsPage() {
                           <TableHead className="text-xs w-14">Status</TableHead>
                           <TableHead className="text-xs">Case</TableHead>
                           <TableHead className="text-xs">Reply</TableHead>
-                          <TableHead className="text-xs">Outcome / Failures</TableHead>
+                          <TableHead className="text-xs">Outcome / failures</TableHead>
                           <TableHead className="text-xs text-right">Time</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -2394,9 +2396,9 @@ function AdminCheckinsPage() {
                           <TableRow key={r.id}>
                             <TableCell className="text-xs">
                               {r.passed ? (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                                <CheckCircle2 className="h-4 w-4 text-success" />
                               ) : (
-                                <XCircle className="h-4 w-4 text-red-400" />
+                                <XCircle className="h-4 w-4 text-danger" />
                               )}
                             </TableCell>
                             <TableCell className="text-xs font-medium">
@@ -2407,19 +2409,19 @@ function AdminCheckinsPage() {
                             </TableCell>
                             <TableCell className="text-xs">
                               {r.passed ? (
-                                <span className="font-mono text-emerald-300">
+                                <span className="tabular-nums text-success">
                                   {r.parsed?.outcome}
                                   {r.parsed?.appt_met_date ? ` (${r.parsed.appt_met_date})` : ""}
                                 </span>
                               ) : (
-                                <div className="text-red-400 space-y-0.5">
+                                <div className="text-danger space-y-0.5">
                                   {r.failures.map((f, idx) => (
                                     <div key={idx}>{f}</div>
                                   ))}
                                 </div>
                               )}
                             </TableCell>
-                            <TableCell className="text-xs font-mono text-right text-muted-foreground">
+                            <TableCell className="text-xs tabular-nums text-right text-muted-foreground">
                               {r.duration_ms}ms
                             </TableCell>
                           </TableRow>
@@ -2439,7 +2441,7 @@ function AdminCheckinsPage() {
             <Card>
               <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div>
-                  <CardTitle className="text-base">Check-in Configuration</CardTitle>
+                  <CardTitle className="text-base">Check-in configuration</CardTitle>
                   <CardDescription className="text-xs">
                     All edits are logged to the Settings Audit Trail automatically.
                   </CardDescription>
@@ -2448,28 +2450,28 @@ function AdminCheckinsPage() {
                   variant="destructive"
                   size="sm"
                   disabled={activeDraft.watcher_mode === "off" || emergencyStopMutation.isPending}
-                  onClick={() => {
-                    if (confirm("EMERGENCY STOP: Set mode = OFF immediately?")) {
+                  onClick={async () => {
+                    if (await confirmAction("EMERGENCY STOP: Set mode = OFF immediately?")) {
                       emergencyStopMutation.mutate();
                     }
                   }}
                 >
                   <OctagonAlert className="h-4 w-4 mr-1.5" />
-                  Emergency Stop (Mode = Off)
+                  Emergency stop (mode = off)
                 </Button>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Watcher Mode</Label>
+                    <Label className="text-xs">Watcher mode</Label>
                     <Select
                       value={activeDraft.watcher_mode}
-                      onValueChange={(v) => {
+                      onValueChange={async (v) => {
                         if (
                           v === "live" &&
-                          !confirm(
+                          !(await confirmAction(
                             "Switching to LIVE mode enables real check-ins & evening SMS sends. Confirm Cloudflare Worker is OFF before proceeding.",
-                          )
+                          ))
                         ) {
                           return;
                         }
@@ -2493,7 +2495,7 @@ function AdminCheckinsPage() {
                   <div className="space-y-1.5">
                     <Label className="text-xs">Allowed Client IDs (* = everyone)</Label>
                     <Input
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.allowed_client_ids}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, allowed_client_ids: e.target.value })
@@ -2502,9 +2504,9 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">AI Reply Reader Model (Claude)</Label>
+                    <Label className="text-xs">AI reply reader model (Claude)</Label>
                     <Input
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.claude_model}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, claude_model: e.target.value })
@@ -2518,7 +2520,7 @@ function AdminCheckinsPage() {
                           onClick={() =>
                             setSettingsDraft({ ...activeDraft, claude_model: preset })
                           }
-                          className="text-[10px] px-2 py-0.5 rounded border border-border hover:border-gold text-muted-foreground hover:text-foreground transition-colors"
+                          className="text-xs px-2 py-0.5 rounded border border-border hover:border-text-muted text-muted-foreground hover:text-foreground transition-colors"
                         >
                           {preset}
                         </button>
@@ -2527,10 +2529,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">SISU Team ID</Label>
+                    <Label className="text-xs">SISU team ID</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.sisu_team_id}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, sisu_team_id: Number(e.target.value) })
@@ -2539,10 +2541,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">SISU Admin Agent ID</Label>
+                    <Label className="text-xs">SISU admin agent ID</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.sisu_admin_agent_id}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2556,7 +2558,7 @@ function AdminCheckinsPage() {
                   <div className="space-y-1.5">
                     <Label className="text-xs">Agent Aliases (alias:target,...)</Label>
                     <Input
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.agent_aliases}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, agent_aliases: e.target.value })
@@ -2568,7 +2570,7 @@ function AdminCheckinsPage() {
                     <Label className="text-xs">Check-in After Days (0 = same day)</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.checkin_after_days}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2580,10 +2582,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Max Age Days</Label>
+                    <Label className="text-xs">Max age days</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.checkin_max_age_days}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2597,7 +2599,7 @@ function AdminCheckinsPage() {
                   <div className="space-y-1.5">
                     <Label className="text-xs">Timezone</Label>
                     <Input
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.tz_name}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, tz_name: e.target.value })
@@ -2606,10 +2608,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Scan Start Hour (0-23)</Label>
+                    <Label className="text-xs">Scan start hour (0-23)</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.scan_start_hour}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2621,10 +2623,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Evening Send Hour (0-23)</Label>
+                    <Label className="text-xs">Evening send hour (0-23)</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.evening_hour}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, evening_hour: Number(e.target.value) })
@@ -2633,10 +2635,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Send End Hour (1-24)</Label>
+                    <Label className="text-xs">Send end hour (1-24)</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.send_end_hour}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, send_end_hour: Number(e.target.value) })
@@ -2645,10 +2647,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Max Sends Per Run</Label>
+                    <Label className="text-xs">Max sends per run</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.max_sends_per_run}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2660,11 +2662,11 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Min AI Confidence (0-1)</Label>
+                    <Label className="text-xs">Min AI confidence (0-1)</Label>
                     <Input
                       type="number"
                       step="0.05"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.min_confidence}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2676,10 +2678,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Max Clarifying Follow-ups</Label>
+                    <Label className="text-xs">Max clarifying follow-ups</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.max_followups}
                       onChange={(e) =>
                         setSettingsDraft({ ...activeDraft, max_followups: Number(e.target.value) })
@@ -2688,10 +2690,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Sign Follow-up Days</Label>
+                    <Label className="text-xs">Sign follow-up days</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.sign_followup_days}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2703,10 +2705,10 @@ function AdminCheckinsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <Label className="text-xs">Reschedule Follow-up Days</Label>
+                    <Label className="text-xs">Reschedule follow-up days</Label>
                     <Input
                       type="number"
-                      className="h-9 text-xs font-mono"
+                      className="h-9 text-xs tabular-nums"
                       value={activeDraft.resched_followup_days}
                       onChange={(e) =>
                         setSettingsDraft({
@@ -2720,12 +2722,12 @@ function AdminCheckinsPage() {
 
                 <div className="flex justify-end">
                   <Button
-                    className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
                     onClick={() => saveSettingsMutation.mutate(activeDraft)}
                     disabled={saveSettingsMutation.isPending}
                   >
                     <Save className="h-4 w-4 mr-1.5" />
-                    {saveSettingsMutation.isPending ? "Saving..." : "Save Settings"}
+                    {saveSettingsMutation.isPending ? "Saving..." : "Save settings"}
                   </Button>
                 </div>
               </CardContent>
@@ -2735,7 +2737,7 @@ function AdminCheckinsPage() {
           {/* Settings Change Audit Trail */}
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm">Settings Change Audit Trail</CardTitle>
+              <CardTitle className="text-sm">Settings change audit trail</CardTitle>
             </CardHeader>
             <CardContent>
               {settingsAudit.length === 0 ? (
@@ -2755,13 +2757,13 @@ function AdminCheckinsPage() {
                     }
                     return (
                       <div key={row.id} className="rounded border p-2.5 flex flex-col gap-1">
-                        <div className="flex justify-between text-[11px] text-muted-foreground">
+                        <div className="flex justify-between text-xs text-muted-foreground">
                           <span className="font-medium text-foreground">
                             {row.changed_by_email || "System"}
                           </span>
                           <span>{format(new Date(row.created_at), "MMM d, yyyy h:mm a")}</span>
                         </div>
-                        <div className="font-mono text-[11px] text-muted-foreground">
+                        <div className="tabular-nums text-xs text-muted-foreground">
                           {diffs.join(" · ") || "Updated"}
                         </div>
                       </div>
@@ -2782,8 +2784,8 @@ function AdminCheckinsPage() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              Send Check-in — {pickingCandidate?.client_name}{" "}
-              <span className="text-xs font-mono text-muted-foreground">
+              Send check-in — {pickingCandidate?.client_name}{" "}
+              <span className="text-xs tabular-nums text-muted-foreground">
                 #{pickingCandidate?.client_id}
               </span>
             </DialogTitle>
@@ -2797,19 +2799,19 @@ function AdminCheckinsPage() {
 
           <div className="space-y-4 py-2 text-xs">
             <div className="space-y-2">
-              <Label className="text-xs">Send To</Label>
+              <Label className="text-xs">Send to</Label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={pickingCandidate?.roster !== "consented"}
                   onClick={() => setPickSendToAgent(true)}
                   className={`rounded-lg border p-3 text-left transition-colors ${pickSendToAgent && pickingCandidate?.roster === "consented"
-                      ? "border-gold bg-gold/10 text-foreground"
+                      ? "border-accent bg-accent-subtle text-foreground"
                       : "border-border text-muted-foreground"
                     } disabled:opacity-40 disabled:cursor-not-allowed`}
                 >
-                  <div className="font-semibold">Agent&apos;s Consented Cell</div>
-                  <div className="text-[11px] mt-0.5">
+                  <div className="font-semibold">Agent&apos;s consented cell</div>
+                  <div className="text-xs mt-0.5">
                     {pickingCandidate?.roster === "consented"
                       ? `Text ${pickingCandidate.agent} directly`
                       : `Blocked (${pickingCandidate?.roster})`}
@@ -2819,12 +2821,12 @@ function AdminCheckinsPage() {
                   type="button"
                   onClick={() => setPickSendToAgent(false)}
                   className={`rounded-lg border p-3 text-left transition-colors ${!pickSendToAgent
-                      ? "border-gold bg-gold/10 text-foreground"
+                      ? "border-accent bg-accent-subtle text-foreground"
                       : "border-border text-muted-foreground"
                     }`}
                 >
-                  <div className="font-semibold">TEST_PHONE Only</div>
-                  <div className="text-[11px] mt-0.5">Route to your test cell</div>
+                  <div className="font-semibold">TEST_PHONE only</div>
+                  <div className="text-xs mt-0.5">Route to your test cell</div>
                 </button>
               </div>
             </div>
@@ -2838,7 +2840,7 @@ function AdminCheckinsPage() {
                 <span className="font-semibold text-foreground block">
                   Allow live SISU write when they reply
                 </span>
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   Adds <code className="font-mono">#{pickingCandidate?.client_id}</code> to{" "}
                   <code className="font-mono">allowed_client_ids</code> so their reply updates SISU
                   (while keeping the rest of the team untouched).
@@ -2846,10 +2848,10 @@ function AdminCheckinsPage() {
               </span>
             </label>
 
-            <Alert className="border-amber-500/40 bg-amber-500/10">
-              <AlertTriangle className="h-4 w-4 text-amber-400" />
-              <AlertTitle className="text-xs text-amber-200">Inbound Webhook Check</AlertTitle>
-              <AlertDescription className="text-[11px] text-amber-200/80">
+            <Alert className="border-warning-line bg-warning-subtle">
+              <AlertTriangle className="h-4 w-4 text-warning" />
+              <AlertTitle className="text-xs text-warning">Inbound webhook check</AlertTitle>
+              <AlertDescription className="text-xs text-warning">
                 Make sure Twilio&apos;s inbound webhook for (573) 524-8715 is pointed to{" "}
                 <code className="font-mono">.../functions/v1/checkin-twilio-inbound</code> so their
                 reply comes back to the Hub instead of Cloudflare.
@@ -2862,7 +2864,7 @@ function AdminCheckinsPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               disabled={sendCandidateMutation.isPending}
               onClick={() => pickingCandidate && sendCandidateMutation.mutate(pickingCandidate)}
             >
@@ -2883,7 +2885,7 @@ function AdminCheckinsPage() {
           <DialogHeader>
             <DialogTitle>
               Conversation — {viewingCheckin?.client_name}{" "}
-              <span className="text-xs font-mono text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 #{viewingCheckin?.client_id}
               </span>
             </DialogTitle>
@@ -2903,37 +2905,37 @@ function AdminCheckinsPage() {
               conversationMessages.map((m) => (
                 <div
                   key={m.id}
-                  className={`rounded-xl border p-3 text-xs space-y-1.5 ${m.direction === "outbound"
-                      ? "bg-card/80 border-gold/30 ml-6"
-                      : "bg-muted/40 border-border mr-6"
+                  className={`rounded-lg border p-3 text-xs space-y-1.5 ${m.direction === "outbound"
+                      ? "bg-card border-border ml-6"
+                      : "bg-muted border-border mr-6"
                     }`}
                 >
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                    <span className="font-semibold uppercase tracking-wider">
-                      {m.direction === "outbound" ? "US (Hub)" : "AGENT"}
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="font-semibold">
+                      {m.direction === "outbound" ? "US (hub)" : "AGENT"}
                       {m.dry_run ? " · DRY RUN" : ""}
                     </span>
                     <span>{format(new Date(m.created_at), "MMM d, h:mm a")}</span>
                   </div>
                   <p className="text-foreground leading-relaxed whitespace-pre-wrap">{m.body}</p>
-                  {m.error && <p className="text-[11px] text-red-400">Error: {m.error}</p>}
+                  {m.error && <p className="text-xs text-danger">Error: {m.error}</p>}
                   {m.parsed_json && (
                     <details className="pt-1">
-                      <summary className="cursor-pointer text-[11px] text-gold font-medium">
-                        AI Reply Reader JSON ({m.parsed_json.outcome}, conf{" "}
+                      <summary className="cursor-pointer text-xs text-accent font-medium">
+                        AI reply reader JSON ({m.parsed_json.outcome}, conf{" "}
                         {m.parsed_json.confidence})
                       </summary>
-                      <pre className="mt-1 p-2 rounded bg-background/80 text-[10px] font-mono overflow-x-auto">
+                      <pre className="mt-1 p-2 rounded bg-background text-xs font-mono overflow-x-auto">
                         {JSON.stringify(m.parsed_json, null, 2)}
                       </pre>
                     </details>
                   )}
                   {m.sisu_result && (
                     <details>
-                      <summary className="cursor-pointer text-[11px] text-emerald-400 font-medium">
-                        SISU Write Result
+                      <summary className="cursor-pointer text-xs text-success font-medium">
+                        SISU write result
                       </summary>
-                      <pre className="mt-1 p-2 rounded bg-background/80 text-[10px] font-mono overflow-x-auto">
+                      <pre className="mt-1 p-2 rounded bg-background text-xs font-mono overflow-x-auto">
                         {JSON.stringify(m.sisu_result, null, 2)}
                       </pre>
                     </details>
@@ -2949,13 +2951,13 @@ function AdminCheckinsPage() {
       <Dialog open={Boolean(closingCheckin)} onOpenChange={(o) => !o && setClosingCheckin(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Close Check-in — {closingCheckin?.client_name}</DialogTitle>
+            <DialogTitle>Close check-in — {closingCheckin?.client_name}</DialogTitle>
             <DialogDescription className="text-xs">
               Stops future reminders while keeping the conversation thread archived.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 py-2">
-            <Label className="text-xs">Close Reason</Label>
+            <Label className="text-xs">Close reason</Label>
             <Input
               value={closeReasonInput}
               onChange={(e) => setCloseReasonInput(e.target.value)}
@@ -2971,7 +2973,7 @@ function AdminCheckinsPage() {
               onClick={() => closeCheckinMutation.mutate()}
               disabled={closeCheckinMutation.isPending}
             >
-              Close Check-in
+              Close check-in
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2981,10 +2983,10 @@ function AdminCheckinsPage() {
       <Dialog open={Boolean(reschedCheckin)} onOpenChange={(o) => !o && setReschedCheckin(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Change Next Send Time — {reschedCheckin?.client_name}</DialogTitle>
+            <DialogTitle>Change next send time — {reschedCheckin?.client_name}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2 py-2">
-            <Label className="text-xs">Send After (Local Time)</Label>
+            <Label className="text-xs">Send after (local time)</Label>
             <Input
               type="datetime-local"
               value={nextSendInput}
@@ -2996,11 +2998,11 @@ function AdminCheckinsPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               onClick={() => rescheduleSendMutation.mutate()}
               disabled={rescheduleSendMutation.isPending}
             >
-              Save Time
+              Save time
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3010,15 +3012,15 @@ function AdminCheckinsPage() {
       <Dialog open={Boolean(editingAgent)} onOpenChange={(o) => !o && setEditingAgent(null)}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Edit Texting Roster — {editingAgent?.agent.name}</DialogTitle>
+            <DialogTitle>Edit texting roster — {editingAgent?.agent.name}</DialogTitle>
             <DialogDescription className="text-xs">
               {editingAgent?.agent.email || "No @mattsmithrealestategroup.com email on file"}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2">
-            <div className="rounded-lg border border-gold/30 bg-gold/5 p-3 text-xs space-y-1">
-              <div className="font-semibold text-gold">Verbal Consent Script</div>
-              <p className="italic text-foreground/90 leading-relaxed">{VERBAL_CONSENT_SCRIPT}</p>
+            <div className="rounded-lg bg-accent-subtle p-3 text-xs space-y-1">
+              <div className="font-semibold text-accent">Verbal consent script</div>
+              <p className="text-foreground leading-relaxed">{VERBAL_CONSENT_SCRIPT}</p>
             </div>
 
             <div className="space-y-1.5">
@@ -3027,14 +3029,14 @@ function AdminCheckinsPage() {
                 placeholder="(573) 555-1234"
                 value={editCell}
                 onChange={(e) => setEditCell(e.target.value)}
-                className="font-mono"
+                className="tabular-nums"
               />
             </div>
 
             <div className="flex items-center justify-between rounded-lg border p-3">
               <div>
-                <div className="text-xs font-medium">Verbal SMS Consent Confirmed</div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="text-xs font-medium">Verbal SMS consent confirmed</div>
+                <div className="text-xs text-muted-foreground">
                   Agent verbally agreed to the script above
                 </div>
               </div>
@@ -3043,7 +3045,7 @@ function AdminCheckinsPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Consent Date</Label>
+                <Label className="text-xs">Consent date</Label>
                 <Input
                   type="date"
                   value={editConsentDate}
@@ -3052,7 +3054,7 @@ function AdminCheckinsPage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Collected By</Label>
+                <Label className="text-xs">Collected by</Label>
                 <Input
                   placeholder="e.g. Susan"
                   value={editCollectedBy}
@@ -3077,7 +3079,7 @@ function AdminCheckinsPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               onClick={handleSaveEdit}
               disabled={saveRosterEntryMutation.isPending}
             >
@@ -3094,16 +3096,16 @@ function AdminCheckinsPage() {
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Add Agent to Hub &amp; Texting Roster — {addingMissingName}</DialogTitle>
+            <DialogTitle>Add agent to hub &amp; texting roster — {addingMissingName}</DialogTitle>
             <DialogDescription className="text-xs">
               Creates the agent in <code className="font-mono">toolbox_agents</code> and adds their
               texting consent record.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <div className="rounded-lg border border-gold/30 bg-gold/5 p-3 text-xs space-y-1">
-              <div className="font-semibold text-gold">Verbal Consent Script</div>
-              <p className="italic text-foreground/90 leading-relaxed">{VERBAL_CONSENT_SCRIPT}</p>
+            <div className="rounded-lg bg-accent-subtle p-3 text-xs space-y-1">
+              <div className="font-semibold text-accent">Verbal consent script</div>
+              <p className="text-foreground leading-relaxed">{VERBAL_CONSENT_SCRIPT}</p>
             </div>
             <div className="space-y-1">
               <Label className="text-xs">@mattsmithrealestategroup.com Email (matching SISU)</Label>
@@ -3119,15 +3121,15 @@ function AdminCheckinsPage() {
                 value={missingCell}
                 onChange={(e) => setMissingCell(e.target.value)}
                 placeholder="(573) 555-1234"
-                className="font-mono"
+                className="tabular-nums"
               />
             </div>
             <div className="flex items-center justify-between rounded-lg border p-3">
-              <span className="text-xs font-medium">Verbal Consent Confirmed</span>
+              <span className="text-xs font-medium">Verbal consent confirmed</span>
               <Switch checked={missingConsent} onCheckedChange={setMissingConsent} />
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Collected By</Label>
+              <Label className="text-xs">Collected by</Label>
               <Input
                 value={missingCollectedBy}
                 onChange={(e) => setMissingCollectedBy(e.target.value)}
@@ -3140,11 +3142,11 @@ function AdminCheckinsPage() {
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               onClick={() => addMissingAgentMutation.mutate()}
               disabled={addMissingAgentMutation.isPending}
             >
-              Add Agent
+              Add agent
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3154,7 +3156,7 @@ function AdminCheckinsPage() {
       <Dialog open={importOpen} onOpenChange={setImportOpen}>
         <DialogContent className="max-w-4xl max-h-[88vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle>Import Texting Roster (CSV or Paste from Google Sheets)</DialogTitle>
+            <DialogTitle>Import texting roster (CSV or paste from Google sheets)</DialogTitle>
             <DialogDescription className="text-xs">
               Matches rows to existing Hub agents (<code className="font-mono">toolbox_agents</code>
               ) by <code className="font-mono">@mattsmithrealestategroup.com</code> email. Existing
@@ -3169,7 +3171,7 @@ function AdminCheckinsPage() {
                 Paste sheet rows (header: Name, Email, Personal Cell, Consent, Consent Date,
                 Collected By)
               </Label>
-              <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border border-border hover:border-gold cursor-pointer transition-colors">
+              <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md border border-border hover:border-text-muted cursor-pointer transition-colors">
                 <Upload className="h-3.5 w-3.5" />
                 Upload .CSV
                 <input
@@ -3190,7 +3192,7 @@ function AdminCheckinsPage() {
                 setSelectedConflictIds(new Set());
               }}
               placeholder={`Name\tEmail\tPersonal Cell\tConsent\tConsent Date\tCollected By\nJane Doe\tjane@mattsmithrealestategroup.com\t573-555-0199\tY\t2026-11-24\tSusan`}
-              className="font-mono text-xs"
+              className="tabular-nums text-xs"
             />
 
             {importPreview?.error && (
@@ -3214,35 +3216,35 @@ function AdminCheckinsPage() {
                   return (
                     <>
                       <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
-                          New Matches: {newRows.length}
+                        <Badge className="bg-success-subtle text-success border-success-line">
+                          New matches: {newRows.length}
                         </Badge>
-                        <Badge variant="outline" className="border-amber-500/40 text-amber-400">
-                          Existing Conflicts: {conflicts.length}
+                        <Badge variant="outline" className="border-warning-line text-warning">
+                          Existing conflicts: {conflicts.length}
                         </Badge>
-                        <Badge variant="outline" className="border-red-500/40 text-red-400">
+                        <Badge variant="outline" className="border-danger-line text-danger">
                           Unmatched: {unmatched.length}
                         </Badge>
                         {invalidPhones.length > 0 && (
-                          <Badge variant="outline" className="border-red-500/40 text-red-400">
-                            Invalid Phones: {invalidPhones.length}
+                          <Badge variant="outline" className="border-danger-line text-danger">
+                            Invalid phones: {invalidPhones.length}
                           </Badge>
                         )}
                       </div>
 
                       {conflicts.length > 0 && (
-                        <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+                        <div className="flex items-start gap-2.5 rounded-lg bg-warning-subtle p-3 text-xs">
                           <Checkbox
                             id="overwrite-existing"
                             checked={allowOverwriteExisting}
                             onCheckedChange={(v) => setAllowOverwriteExisting(Boolean(v))}
                           />
                           <label htmlFor="overwrite-existing" className="cursor-pointer leading-snug">
-                            <span className="font-semibold text-amber-200">
+                            <span className="font-semibold text-warning">
                               Overwrite all {conflicts.length} existing roster row
                               {conflicts.length === 1 ? "" : "s"}
                             </span>
-                            <span className="block text-amber-200/80 text-[11px] mt-0.5">
+                            <span className="block text-warning text-xs mt-0.5">
                               Unchecked by default so existing personal cells and consent records
                               are never overwritten automatically.
                             </span>
@@ -3256,10 +3258,10 @@ function AdminCheckinsPage() {
                             <TableRow>
                               <TableHead className="text-xs w-10">Save</TableHead>
                               <TableHead className="text-xs">Status</TableHead>
-                              <TableHead className="text-xs">Agent / Email</TableHead>
-                              <TableHead className="text-xs">Incoming Cell</TableHead>
+                              <TableHead className="text-xs">Agent / email</TableHead>
+                              <TableHead className="text-xs">Incoming cell</TableHead>
                               <TableHead className="text-xs">Consent</TableHead>
-                              <TableHead className="text-xs">Notes / Existing</TableHead>
+                              <TableHead className="text-xs">Notes / existing</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -3276,10 +3278,10 @@ function AdminCheckinsPage() {
                                 <TableRow key={r.rowIndex}>
                                   <TableCell className="text-xs">
                                     {r.status === "new" && (
-                                      <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                                      <CheckCircle2 className="h-4 w-4 text-success" />
                                     )}
                                     {r.status === "unmatched" && (
-                                      <XCircle className="h-4 w-4 text-red-400" />
+                                      <XCircle className="h-4 w-4 text-danger" />
                                     )}
                                     {r.status === "existing_conflict" && r.matchedAgent && (
                                       <Checkbox
@@ -3296,22 +3298,22 @@ function AdminCheckinsPage() {
                                   </TableCell>
                                   <TableCell className="text-xs">
                                     {r.status === "new" && (
-                                      <Badge className="bg-emerald-500/15 text-emerald-300 text-[10px]">
-                                        New Match
+                                      <Badge className="bg-success-subtle text-success text-xs">
+                                        New match
                                       </Badge>
                                     )}
                                     {r.status === "existing_conflict" && (
                                       <Badge
                                         variant="outline"
-                                        className="border-amber-500/40 text-amber-400 text-[10px]"
+                                        className="border-warning-line text-warning text-xs"
                                       >
-                                        {willImport ? "Will Overwrite" : "Skip Existing"}
+                                        {willImport ? "Will overwrite" : "Skip existing"}
                                       </Badge>
                                     )}
                                     {r.status === "unmatched" && (
                                       <Badge
                                         variant="outline"
-                                        className="border-red-500/40 text-red-400 text-[10px]"
+                                        className="border-danger-line text-danger text-xs"
                                       >
                                         Unmatched
                                       </Badge>
@@ -3321,15 +3323,15 @@ function AdminCheckinsPage() {
                                     <div className="font-medium">
                                       {r.matchedAgent?.name || r.rawName || "—"}
                                     </div>
-                                    <div className="text-[10px] text-muted-foreground">
+                                    <div className="text-xs text-muted-foreground">
                                       {r.rawEmail || "no email"}
                                     </div>
                                   </TableCell>
-                                  <TableCell className="text-xs font-mono">
+                                  <TableCell className="text-xs tabular-nums">
                                     {r.normalizedCell ? (
                                       formatPhoneDisplay(r.normalizedCell)
                                     ) : r.phoneInvalid ? (
-                                      <span className="text-red-400">Invalid: {r.rawCell}</span>
+                                      <span className="text-danger">Invalid: {r.rawCell}</span>
                                     ) : (
                                       <span className="text-muted-foreground">—</span>
                                     )}
@@ -3338,9 +3340,9 @@ function AdminCheckinsPage() {
                                     {r.consent ? "Yes" : "No"}
                                     {r.consentDate ? ` (${r.consentDate})` : ""}
                                   </TableCell>
-                                  <TableCell className="text-[11px] text-muted-foreground">
+                                  <TableCell className="text-xs text-muted-foreground">
                                     {r.status === "unmatched" && (
-                                      <span className="text-red-400">{r.unmatchedReason}</span>
+                                      <span className="text-danger">{r.unmatchedReason}</span>
                                     )}
                                     {r.status === "existing_conflict" && r.existingRoster && (
                                       <span>
@@ -3368,16 +3370,16 @@ function AdminCheckinsPage() {
             )}
           </div>
 
-          <DialogFooter className="pt-2 border-t">
+          <DialogFooter className="pt-2">
             <Button variant="outline" onClick={() => setImportOpen(false)}>
               Cancel
             </Button>
             <Button
-              className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
               disabled={!importPreview || Boolean(importPreview.error) || importMutation.isPending}
               onClick={() => importMutation.mutate()}
             >
-              {importMutation.isPending ? "Importing..." : "Confirm & Import Selected"}
+              {importMutation.isPending ? "Importing..." : "Confirm & import selected"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -3398,11 +3400,11 @@ function StatTile({
   warn?: boolean;
 }) {
   return (
-    <Card className="bg-card/60">
+    <Card className="bg-card">
       <CardContent className="p-3.5">
-        <div className="text-[11px] text-muted-foreground">{label}</div>
+        <div className="text-xs text-muted-foreground">{label}</div>
         <div
-          className={`text-xl font-bold mt-1 ${warn ? "text-amber-400" : highlight ? "text-emerald-400" : "text-foreground"
+          className={`text-xl font-semibold mt-1 ${warn ? "text-warning" : highlight ? "text-success" : "text-foreground"
             }`}
         >
           {value}
@@ -3426,7 +3428,7 @@ function HealthCard({
   detail: string;
 }) {
   return (
-    <Card className="bg-card/60">
+    <Card className="bg-card">
       <CardContent className="p-4 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
@@ -3438,19 +3440,19 @@ function HealthCard({
               variant="outline"
               className={
                 ok
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400 text-[10px]"
-                  : "border-red-500/40 bg-red-500/10 text-red-400 text-[10px]"
+                  ? "border-success-line bg-success-subtle text-success text-xs"
+                  : "border-danger-line bg-danger-subtle text-danger text-xs"
               }
             >
               {status}
             </Badge>
           ) : (
-            <Badge variant="outline" className="text-[10px] text-muted-foreground">
+            <Badge variant="outline" className="text-xs text-muted-foreground">
               Unchecked
             </Badge>
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground leading-snug">{detail}</p>
+        <p className="text-xs text-muted-foreground leading-snug">{detail}</p>
       </CardContent>
     </Card>
   );

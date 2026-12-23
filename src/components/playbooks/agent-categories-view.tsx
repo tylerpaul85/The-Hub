@@ -10,11 +10,8 @@ import {
   ArrowRight,
   Clock,
   CheckCircle2,
-  Calendar,
   User,
   ShieldCheck,
-  AlertCircle,
-  Tag,
 } from "lucide-react";
 import type { AgentPlaybookItem } from "@/lib/playbooks.functions";
 
@@ -55,13 +52,13 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
         <button
           type="button"
           onClick={() => setSelectedCategory("all")}
-          className={`shrink-0 h-9 px-4 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+          className={`shrink-0 h-9 px-4 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
             selectedCategory === "all"
-              ? "bg-gold text-navy shadow-md shadow-gold/20 font-bold"
-              : "bg-surface-1 border border-border/70 text-muted-foreground hover:text-foreground hover:bg-surface-2"
+              ? "bg-primary text-primary-foreground font-semibold"
+              : "bg-surface-1 border border-border text-muted-foreground hover:text-foreground hover:bg-surface-2"
           }`}
         >
-          All Modules ({totalPlaybooksCount})
+          All modules ({totalPlaybooksCount})
         </button>
 
         {categories.map((cat) => {
@@ -73,15 +70,15 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
               key={cat.name}
               type="button"
               onClick={() => setSelectedCategory(cat.name)}
-              className={`shrink-0 h-9 px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+              className={`shrink-0 h-9 px-3.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
                 isSelected
-                  ? "bg-gold text-navy shadow-md shadow-gold/20 font-bold"
-                  : "bg-surface-1 border border-border/70 text-muted-foreground hover:text-foreground hover:bg-surface-2"
+                  ? "bg-primary text-primary-foreground font-semibold"
+                  : "bg-surface-1 border border-border text-muted-foreground hover:text-foreground hover:bg-surface-2"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
               <span>{cat.name}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${isSelected ? "bg-navy/20" : "bg-surface-2"}`}>
+              <span className={`text-xs px-1.5 py-0.2 rounded-md ${isSelected ? "bg-surface-1" : "bg-surface-2"}`}>
                 {cat.count}
               </span>
             </button>
@@ -97,15 +94,15 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
           return (
             <section key={cat.name} className="space-y-4">
               {/* Category Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3">
                 <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-xl bg-accent/15 border border-accent/25 flex items-center justify-center text-accent shrink-0">
+                  <div className="h-10 w-10 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground shrink-0">
                     <Icon className="h-5 w-5" />
                   </div>
                   <div>
-                    <h2 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
+                    <h2 className="text-lg sm:text-xl font-semibold text-foreground flex items-center gap-2">
                       <span>{cat.name}</span>
-                      <span className="text-xs font-bold text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-full border border-border/60">
+                      <span className="text-xs font-semibold text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-md">
                         {cat.count} {cat.count === 1 ? "Playbook" : "Playbooks"}
                       </span>
                     </h2>
@@ -124,23 +121,23 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
                       key={pb.id}
                       to="/playbooks/$slug"
                       params={{ slug: pb.slug }}
-                      className="group relative rounded-2xl border border-border/80 bg-surface-1 p-5 shadow-xs transition-all duration-200 hover:border-gold/50 hover:bg-surface-2/40 hover:-translate-y-0.5 flex flex-col justify-between"
+                      className="group relative rounded-md border border-border bg-surface-1 p-5 transition-colors duration-200 hover:border-text-muted hover:bg-surface-2 flex flex-col justify-between"
                     >
                       <div className="space-y-3">
                         {/* Badges row */}
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-surface-2 text-muted-foreground border border-border/70">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-2 text-muted-foreground">
                             {pb.category}
                           </span>
 
                           <div className="flex items-center gap-2">
                             {pb.acknowledged && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-success bg-success-subtle px-2 py-0.5 rounded-md">
                                 <CheckCircle2 className="h-3 w-3" />
                                 <span>Acknowledged</span>
                               </span>
                             )}
-                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                               <Clock className="h-3 w-3" />
                               <span>{pb.read_time_minutes} min read</span>
                             </span>
@@ -148,7 +145,7 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-base font-bold text-foreground group-hover:text-gold transition-colors leading-snug">
+                        <h3 className="text-base font-semibold text-foreground group-hover:text-accent transition-colors leading-snug">
                           {pb.title}
                         </h3>
 
@@ -163,13 +160,13 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
                             {pb.tags.slice(0, 3).map((tag) => (
                               <span
                                 key={tag}
-                                className="text-[10px] text-muted-foreground/80 bg-surface-2/80 px-2 py-0.5 rounded-md border border-border/50"
+                                className="text-xs text-muted-foreground bg-surface-2 px-2 py-0.5 rounded-md"
                               >
                                 #{tag}
                               </span>
                             ))}
                             {pb.tags.length > 3 && (
-                              <span className="text-[10px] text-muted-foreground/60 px-1 py-0.5">
+                              <span className="text-xs text-muted-foreground px-1 py-0.5">
                                 +{pb.tags.length - 3}
                               </span>
                             )}
@@ -178,14 +175,14 @@ export function AgentCategoriesView({ categories, totalPlaybooksCount }: AgentCa
                       </div>
 
                       {/* Footer Row */}
-                      <div className="pt-4 mt-4 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
+                      <div className="pt-4 mt-4 flex items-center justify-between text-xs text-muted-foreground">
                         <div className="flex items-center gap-1.5 truncate">
                           <User className="h-3 w-3 text-muted-foreground shrink-0" />
                           <span className="truncate">{pb.owner}</span>
                         </div>
 
-                        <span className="text-gold font-bold text-xs inline-flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <span>Read Playbook</span>
+                        <span className="text-accent font-semibold text-xs inline-flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <span>Read playbook</span>
                           <ArrowRight className="h-3.5 w-3.5" />
                         </span>
                       </div>

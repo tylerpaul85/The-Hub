@@ -41,6 +41,7 @@ import {
   addDays,
   todayStr,
 } from "@/lib/events";
+import { confirmAction } from "@/components/confirm-action";
 
 const sb = supabase as any;
 
@@ -127,7 +128,7 @@ export function NewEventDialog({
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>New Event</DialogTitle>
+          <DialogTitle>New event</DialogTitle>
           <DialogDescription>
             Fill in the event details. Suggested content slots will be generated automatically.
           </DialogDescription>
@@ -214,8 +215,8 @@ export function NewEventDialog({
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={saving} className="bg-gold text-navy hover:bg-gold/90">
-            {saving ? "Creating…" : "Create Event"}
+          <Button onClick={submit} disabled={saving} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+            {saving ? "Creating…" : "Create event"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -442,9 +443,9 @@ export function EventDetailSheet({
   const deleteEvent = async () => {
     if (!event) return;
     if (
-      !confirm(
+      !(await confirmAction(
         `Delete event "${event.name}"? This removes its checklist and content suggestions. Tasks linked to it will be unlinked, not deleted.`,
-      )
+      ))
     )
       return;
     await sb.from("tasks").update({ event_id: null }).eq("event_id", event.id);
@@ -470,7 +471,7 @@ export function EventDetailSheet({
           <div className="flex items-center justify-between gap-2">
             <Badge
               variant="outline"
-              className={cn("text-[10px]", EVENT_TYPE_CLASS[event.type as EventType] ?? "")}
+              className={cn("text-xs", EVENT_TYPE_CLASS[event.type as EventType] ?? "")}
             >
               {event.type}
             </Badge>
@@ -478,7 +479,7 @@ export function EventDetailSheet({
               <Button
                 size="sm"
                 variant="ghost"
-                className="text-destructive hover:text-destructive h-7 px-2"
+                className="text-danger hover:text-danger h-7 px-2"
                 onClick={deleteEvent}
               >
                 <Trash2 className="h-3.5 w-3.5 mr-1" /> Delete event
@@ -539,10 +540,10 @@ export function EventDetailSheet({
           <div>
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
-                <ClipboardCheck className="h-4 w-4 text-gold" />
+                <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
                 <h3 className="font-semibold text-sm">Tasks</h3>
               </div>
-              <span className="text-xs text-gold">
+              <span className="text-xs text-accent">
                 {tasksDone} of {eventTasks.length} done
               </span>
             </div>
@@ -560,21 +561,21 @@ export function EventDetailSheet({
                       key={t.id}
                       type="button"
                       onClick={() => onOpenTask?.(t.id)}
-                      className="w-full text-left bg-muted/30 hover:bg-muted/50 border border-border hover:border-gold/40 rounded-md p-2.5 transition-colors"
+                      className="w-full text-left bg-muted hover:bg-surface-3 border border-border hover:border-text-muted rounded-md p-2.5 transition-colors"
                     >
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-medium truncate text-sm">{t.title}</span>
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-xs">
                           {STATUS_LABEL[t.status] ?? t.status}
                         </Badge>
                       </div>
-                      <div className="text-[11px] text-muted-foreground mt-0.5">
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         {ownerLabel ? `Owner: ${ownerLabel}` : "Unassigned"}
                         {t.due_date && (
                           <>
                             {" "}
                             ·{" "}
-                            <span className={overdue ? "text-destructive font-medium" : ""}>
+                            <span className={overdue ? "text-danger font-medium" : ""}>
                               Due {t.due_date}
                               {overdue ? " (overdue)" : ""}
                             </span>
@@ -587,8 +588,8 @@ export function EventDetailSheet({
               )}
             </div>
 
-            <div className="mt-3 rounded-md border border-border bg-muted/20 p-2.5 space-y-2">
-              <div className="text-[11px] uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+            <div className="mt-3 rounded-md border border-border bg-muted p-2.5 space-y-2">
+              <div className="text-xs text-muted-foreground flex items-center gap-1">
                 <Plus className="h-3 w-3" /> Add task to this event
               </div>
               <Input
@@ -621,7 +622,7 @@ export function EventDetailSheet({
                 <Button
                   disabled={!qTitle.trim() || quickAddTask.isPending}
                   onClick={() => quickAddTask.mutate()}
-                  className="bg-gold text-navy hover:bg-gold/90"
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover"
                 >
                   <Plus className="h-3.5 w-3.5 mr-1" /> Add
                 </Button>
@@ -642,14 +643,14 @@ export function EventDetailSheet({
           {suggestions.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <Sparkles className="h-4 w-4 text-gold" />
-                <h3 className="font-semibold text-sm">Suggested Content</h3>
+                <Sparkles className="h-4 w-4 text-muted-foreground" />
+                <h3 className="font-semibold text-sm">Suggested content</h3>
               </div>
               <div className="space-y-2">
                 {suggestions.map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between rounded-md border border-border bg-card/50 p-2.5"
+                    className="flex items-center justify-between rounded-md border border-border bg-card p-2.5"
                   >
                     <div>
                       <div className="text-sm font-medium">{s.slot_type}</div>
@@ -663,7 +664,7 @@ export function EventDetailSheet({
                       </Button>
                       <Button
                         size="sm"
-                        className="bg-gold text-navy hover:bg-gold/90"
+                        className="bg-primary text-primary-foreground hover:bg-primary-hover"
                         onClick={() => approveSuggestion(s)}
                       >
                         <Check className="h-3.5 w-3.5 mr-1" />
@@ -696,7 +697,7 @@ export function EventDetailSheet({
                     {i.label}
                   </span>
                   {i.completed && i.completed_by && (
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {displayName(members.find((m) => m.id === i.completed_by))}
                     </span>
                   )}

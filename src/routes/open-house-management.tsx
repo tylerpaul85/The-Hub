@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -7,9 +7,7 @@ import {
   Plus,
   QrCode as QrIcon,
   Download,
-  CheckCircle2,
   Calendar,
-  Clock,
   User,
   Users,
   Search,
@@ -21,16 +19,9 @@ import {
   Sparkles,
   Archive,
   ArchiveRestore,
-  Trash2,
   Image as ImageIcon,
-  AlertTriangle,
   ClipboardCheck,
-  Lock,
-  Loader2,
   Copy,
-  ArrowLeft,
-  Store,
-  Layers,
   Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,8 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -66,6 +56,8 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { QrCode } from "@/components/qr-code";
+import { AccessGate, AgentHeader, LockButton } from "@/components/agent-page";
+import { SegmentedControl } from "@/components/segmented-control";
 import logo from "@/assets/msreg-logo.png";
 import { verifyToolboxCode, listPublicListings } from "@/lib/toolbox-public.functions";
 import {
@@ -82,7 +74,7 @@ export const Route = createFileRoute("/open-house-management")({
   component: AgentOpenHouseManagementPage,
   head: () => ({
     meta: [
-      { title: "Open House Management — MSREG Agent Hub" },
+      { title: "Open houses — MSREG Hub" },
       { name: "description", content: "End-to-end Open House management for MSREG agents: QR sign-ins, FUB exports, checklists & marketing." },
       { name: "robots", content: "noindex, nofollow" },
     ],
@@ -164,85 +156,17 @@ export function AgentOpenHouseManagementPage() {
  * PASSCODE GATE
  * ------------------------------------------------------------- */
 function Gate({ onUnlock }: { onUnlock: (token: string) => void }) {
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const verifyFn = useServerFn(verifyToolboxCode);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setErr("");
-    setBusy(true);
-    try {
-      const res = await verifyFn({ data: { code: code.trim() } });
-      if (res?.token) {
-        onUnlock(res.token);
-      } else {
-        setErr("Incorrect passcode");
-      }
-    } catch (error: any) {
-      setErr(error.message || "Incorrect passcode");
-    } finally {
-      setBusy(false);
-    }
-  };
-
+  const verifyCode = useServerFn(verifyToolboxCode);
   return (
-    <div className="relative min-h-screen bg-background text-foreground flex flex-col items-center justify-center p-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] overflow-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[900px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.16),transparent)] pointer-events-none -z-10" />
-
-      {/* Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[600px] h-[420px] sm:h-[600px] pointer-events-none opacity-[0.035] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
-
-      <div className="max-w-md w-full p-7 sm:p-8 space-y-6 text-center border border-border/80 bg-surface-1/90 backdrop-blur-md rounded-3xl shadow-2xl ring-1 ring-inset ring-white/[0.05] relative z-10">
-        <img src={logo} alt="MSREG Logo" className="h-16 w-auto mx-auto drop-shadow-sm" />
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight text-foreground">Open House Management</h1>
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            Enter the agent team passcode to access open house kiosks, visitor registration, and lead exports.
-          </p>
-        </div>
-
-        <form onSubmit={submit} className="space-y-4">
-          <div className="space-y-1.5 text-left">
-            <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <Lock className="h-3 w-3 text-gold" /> Team Passcode
-            </Label>
-            <Input
-              type="password"
-              autoFocus
-              placeholder="••••••••"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              className="text-center font-mono tracking-widest text-lg h-12 rounded-xl bg-surface-2/90 border-border/80 focus-visible:ring-gold"
-            />
-          </div>
-
-          {err && <div className="text-xs text-rose-400 font-medium">{err}</div>}
-
-          <Button
-            type="submit"
-            disabled={busy || !code}
-            className="w-full bg-gold text-navy hover:bg-gold/90 font-bold h-12 rounded-xl shadow-md shadow-gold/20 active:scale-[0.985] transition-all cursor-pointer"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin mx-auto" /> : "Unlock Open House Portal"}
-          </Button>
-        </form>
-
-        <div className="pt-2 border-t border-border/60 text-xs text-muted-foreground">
-          <Link to="/agents" className="text-gold hover:underline inline-flex items-center gap-1 font-medium">
-            <ArrowLeft className="h-3 w-3" /> Back to Agent Hub
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AccessGate
+      title="Open houses"
+      description="Sign-in screens, placards and visitor lists for your open houses."
+      submitLabel="Continue"
+      onSubmit={async (code) => {
+        const { token } = await verifyCode({ data: { code } });
+        onUnlock(token);
+      }}
+    />
   );
 }
 
@@ -315,128 +239,49 @@ function OpenHouseManagerMain({ token, onLock }: { token: string; onLock: () => 
   const archivedCount = openHouses.filter((oh) => oh.archived).length;
 
   return (
-    <div className="relative min-h-screen bg-background overflow-x-hidden selection:bg-gold/30 selection:text-white">
-      {/* Ambient Top Spotlight Halo */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] sm:w-[950px] h-[350px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(196,90,44,0.14),transparent)] pointer-events-none -z-10" />
+    <div className="relative min-h-screen bg-background overflow-x-hidden">
+      
 
-      {/* Subtle Brand Emblem Watermark in Background */}
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[420px] sm:w-[650px] h-[420px] sm:h-[650px] pointer-events-none opacity-[0.03] -z-10 select-none">
-        <img
-          src={logo}
-          alt=""
-          className="w-full h-full object-contain filter grayscale contrast-200"
-        />
-      </div>
+      
 
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 bg-surface-1/90 backdrop-blur-md border-b border-border pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link to="/agents" className="shrink-0 hover:opacity-80 transition-opacity">
-              <img src={logo} alt="MSREG Logo" className="h-9 w-auto" />
-            </Link>
-            <div className="min-w-0">
-              <div className="font-semibold text-sm truncate flex items-center gap-2">
-                Open House Management
-                <Badge className="bg-gold/15 text-gold border-gold/30 text-[10px] hidden sm:inline-flex">
-                  Agent Hub
-                </Badge>
-              </div>
-              <div className="text-[10px] uppercase tracking-[0.15em] text-gold/80 truncate">
-                Matt Smith Real Estate Group
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Link
-              to="/agents"
-              className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-md border border-border text-muted-foreground hover:text-foreground hover:bg-accent/40"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Hub Home</span>
-            </Link>
-            <Button variant="ghost" size="sm" onClick={onLock} className="text-xs h-8">
-              Lock
+      <AgentHeader
+        title="Open houses"
+        actions={
+          <>
+            <Button onClick={() => setScheduleModalOpen(true)}>
+              <Plus aria-hidden />
+              <span>
+                Schedule<span className="hidden sm:inline"> an open house</span>
+              </span>
             </Button>
-          </div>
-        </div>
-      </header>
+            <LockButton onLock={onLock} />
+          </>
+        }
+      />
 
-      {/* Main Container */}
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6 pb-20 w-full min-w-0">
-        {/* Banner Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-card via-card/90 to-card border border-border/80 p-5 rounded-2xl shadow-sm min-w-0 w-full">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-2xl font-serif font-bold text-foreground break-words">
-              Open House Management
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xl">
-              Launch instant QR code sign-ins, printable table placards, track live leads for Follow Up Boss, and follow the 5-phase execution checklist.
-            </p>
-          </div>
-          <Button
-            onClick={() => setScheduleModalOpen(true)}
-            className="bg-gold text-navy hover:bg-gold/90 font-bold text-xs h-10 px-4 rounded-xl shadow-md shrink-0 w-full sm:w-auto"
-          >
-            <Plus className="h-4 w-4 mr-1.5" /> Schedule Open House
-          </Button>
-        </div>
+      <main className="mx-auto w-full min-w-0 max-w-6xl space-y-6 px-4 pb-20 pt-6 sm:px-6">
+        <h1 className="sr-only">Open houses</h1>
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <SegmentedControl
+            label="Show"
+            value={timeFilter}
+            onChange={setTimeFilter}
+            options={[
+              { value: "weekend", label: "This weekend", count: weekendCount },
+              { value: "upcoming", label: "Upcoming", count: upcomingCount },
+              { value: "all", label: "All", count: openHouses.filter((o) => !o.archived).length },
+              { value: "archived", label: "Archived", count: archivedCount },
+            ]}
+          />
 
-        {/* Filter Controls */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border min-w-0 w-full">
-          {/* Time Filter Pills */}
-          <div className="inline-flex rounded-lg border border-border p-1 bg-muted/40 overflow-x-auto max-w-full shrink-0">
-            <button
-              type="button"
-              onClick={() => setTimeFilter("weekend")}
-              className={cn(
-                "px-3 py-1.5 text-xs rounded-md font-medium transition-colors whitespace-nowrap",
-                timeFilter === "weekend" ? "bg-gold text-navy font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              This Weekend ({weekendCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTimeFilter("upcoming")}
-              className={cn(
-                "px-3 py-1.5 text-xs rounded-md font-medium transition-colors whitespace-nowrap",
-                timeFilter === "upcoming" ? "bg-gold text-navy font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Upcoming ({upcomingCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTimeFilter("all")}
-              className={cn(
-                "px-3 py-1.5 text-xs rounded-md font-medium transition-colors whitespace-nowrap",
-                timeFilter === "all" ? "bg-gold text-navy font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              All Active ({openHouses.filter((o) => !o.archived).length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTimeFilter("archived")}
-              className={cn(
-                "px-3 py-1.5 text-xs rounded-md font-medium transition-colors whitespace-nowrap",
-                timeFilter === "archived" ? "bg-gold text-navy font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Archived ({archivedCount})
-            </button>
-          </div>
-
-          {/* Search & Agent Filter */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0 max-w-xl">
             {agentNames.length > 0 && (
               <Select value={agentFilter} onValueChange={setAgentFilter}>
                 <SelectTrigger className="w-full sm:w-40 text-xs h-9 shrink-0">
-                  <SelectValue placeholder="Agent Filter" />
+                  <SelectValue placeholder="Agent filter" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All Agents</SelectItem>
+                  <SelectItem value="all">All agents</SelectItem>
                   {agentNames.map((name) => (
                     <SelectItem key={name} value={name}>
                       {name}
@@ -470,12 +315,12 @@ function OpenHouseManagerMain({ token, onLock }: { token: string; onLock: () => 
         {/* Cards Grid */}
         {isLoading ? (
           <div className="text-center py-16 text-muted-foreground text-sm">
-            <div className="animate-spin rounded-full h-8 w-8 border-2 border-gold border-t-transparent mx-auto mb-3" />
+            <div className="animate-spin rounded-full h-8 w-8 border-2 border-accent border-t-transparent mx-auto mb-3" />
             Loading open houses...
           </div>
         ) : filtered.length === 0 ? (
           <Card className="p-12 text-center text-muted-foreground border-dashed">
-            <Home className="h-10 w-10 mx-auto text-muted-foreground/50 mb-3" />
+            <Home className="h-10 w-10 mx-auto text-muted-foreground mb-3" />
             <div className="font-semibold text-foreground text-base">No open houses found</div>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               {timeFilter === "weekend"
@@ -485,9 +330,9 @@ function OpenHouseManagerMain({ token, onLock }: { token: string; onLock: () => 
             <Button
               onClick={() => setScheduleModalOpen(true)}
               variant="outline"
-              className="mt-4 text-xs border-gold/50 text-gold hover:bg-gold/10"
+              className="mt-4 text-xs border-border hover:bg-surface-2"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Schedule an Open House
+              <Plus className="h-3.5 w-3.5 mr-1" /> Schedule an open house
             </Button>
           </Card>
         ) : (
@@ -503,12 +348,11 @@ function OpenHouseManagerMain({ token, onLock }: { token: string; onLock: () => 
                 <div
                   key={oh.id}
                   className={cn(
-                    "group relative flex flex-col rounded-2xl border border-border/80 bg-surface-1/95 hover:bg-surface-1 hover:border-gold/50 shadow-sm hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.65),0_0_24px_-4px_rgba(196,90,44,0.22)] hover:-translate-y-1 active:scale-[0.985] transition-all duration-300 ring-1 ring-inset ring-white/[0.06] overflow-hidden min-w-0 w-full",
+                    "group relative flex flex-col rounded-lg border border-border bg-surface-1 hover:bg-surface-2 hover:border-text-muted active:scale-[0.97] transition-colors duration-150 overflow-hidden min-w-0 w-full",
                     isArchived && "opacity-80"
                   )}
                 >
-                  {/* Top subtle ambient glow highlight */}
-                  <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-white/20 group-hover:via-gold/50 to-transparent transition-all duration-300 z-10" />
+                  
 
                   {/* Image Hero Banner */}
                   <div className="aspect-[16/10] bg-surface-2 relative overflow-hidden">
@@ -517,89 +361,67 @@ function OpenHouseManagerMain({ token, onLock }: { token: string; onLock: () => 
                         src={oh.thumbnail}
                         alt={oh.address}
                         className={cn(
-                          "w-full h-full object-cover transition-transform duration-500 group-hover:scale-105",
+                          "w-full h-full object-cover transition-transform duration-150",
                           isArchived && "grayscale"
                         )}
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground/40 bg-gradient-to-br from-surface-2 to-surface-1">
+                      <div className="w-full h-full flex items-center justify-center text-muted-foreground bg-surface-1">
                         <Home className="h-10 w-10 stroke-[1.5]" />
                       </div>
                     )}
 
                     <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
-                      <Badge className="bg-surface-1/90 text-foreground border border-border/60 text-[10px] backdrop-blur-md shadow-2xs font-semibold px-2 py-0.5">
-                        {oh.status === "upcoming" ? "Upcoming" : "Past"}
-                      </Badge>
                       {isThisWeekend(oh.open_house_at) && !isArchived && (
-                        <Badge className="bg-gold text-navy font-bold text-[10px] shadow-2xs px-2 py-0.5">
-                          This Weekend
+                        <Badge className="border border-border bg-surface-1 text-xs font-medium text-foreground px-2 py-0.5">
+                          This weekend
                         </Badge>
                       )}
                     </div>
 
                     <div className="absolute top-2.5 right-2.5 flex items-center gap-1 z-10">
                       {signins > 0 && (
-                        <Badge className="bg-emerald-600 text-white font-semibold text-[10px] shadow-2xs flex items-center gap-1 px-2 py-0.5">
+                        <Badge className="bg-success text-on-status font-semibold text-xs flex items-center gap-1 px-2 py-0.5">
                           <Users className="h-3 w-3" /> {signins} Lead{signins === 1 ? "" : "s"}
                         </Badge>
                       )}
                       {isArchived && (
-                        <Badge className="bg-navy/90 text-gold border border-gold/40 text-[10px] px-2 py-0.5">
+                        <Badge className="bg-surface-2 text-text-secondary border-border text-xs px-2 py-0.5">
                           Archived
                         </Badge>
                       )}
                     </div>
 
-                    {oh.open_house_at && (
-                      <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-2.5 pt-6 text-white text-xs flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-gold shrink-0" />
-                        <span className="font-medium truncate">{fmtDateTime(oh.open_house_at)}</span>
-                      </div>
-                    )}
                   </div>
 
                   {/* Body Content */}
                   <div className="p-4 sm:p-4.5 flex-1 flex flex-col justify-between space-y-3">
                     <div className="space-y-1">
-                      <h3 className="font-semibold text-base sm:text-lg text-foreground line-clamp-1 group-hover:text-gold transition-colors leading-snug">
+                      <h3 className="font-semibold text-base sm:text-lg text-foreground line-clamp-1 group-hover:text-accent transition-colors leading-snug">
                         {oh.address}
                       </h3>
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <User className="h-3.5 w-3.5 text-gold shrink-0" />
-                        <span className="truncate">{oh.agent_name || "Unassigned"}</span>
-                      </div>
+                      <p className="truncate text-sm text-text-secondary">
+                        {oh.open_house_at ? fmtDateTime(oh.open_house_at) : "No date yet"},{" "}
+                        {oh.agent_name || "no agent"}
+                      </p>
                     </div>
 
                     {/* Checklist progress tracker */}
-                    <div className="space-y-1.5 bg-surface-2/60 p-2.5 rounded-xl border border-border/60">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground font-medium flex items-center gap-1.5 text-[11px]">
-                          <ClipboardCheck className="h-3.5 w-3.5 text-gold" /> Process Checklist
-                        </span>
-                        <span className="font-semibold text-foreground text-[11px]">
-                          {doneTasks}/{totalTasks} ({pct}%)
-                        </span>
-                      </div>
-                      <Progress value={pct} className="h-1.5 bg-surface-2" />
+                    <div className="space-y-1.5">
+                      <p className="text-xs text-text-secondary">
+                        {doneTasks} of {totalTasks} steps done
+                      </p>
+                      <Progress value={pct} className="h-1.5" />
                     </div>
 
                     {/* Card Actions */}
-                    <div className="pt-2.5 flex items-center gap-2 border-t border-border/50">
+                    <div className="pt-2.5 flex items-center gap-2">
                       <Button
-                        onClick={() => setSelectedOHId(oh.id)}
-                        className="flex-1 bg-gold text-navy hover:bg-gold/90 font-bold text-xs h-9 rounded-xl shadow-2xs active:scale-[0.98]"
-                      >
-                        Manage Open House
-                      </Button>
-                      <Button
-                        size="icon"
                         variant="outline"
                         onClick={() => setSelectedOHId(oh.id)}
-                        className="h-9 w-9 rounded-xl border-border bg-surface-2 text-foreground hover:text-gold hover:border-gold/40 shrink-0"
-                        title="View QR Code & Placard"
+                        className="flex-1"
                       >
-                        <QrIcon className="h-4 w-4" />
+                        Open
                       </Button>
                     </div>
                   </div>
@@ -709,23 +531,23 @@ function ScheduleModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="font-serif text-xl">Schedule Open House</DialogTitle>
+          <DialogTitle className="text-xl">Schedule open house</DialogTitle>
           <DialogDescription>
             Select an existing listing to automatically pull photos, flyers, and marketing materials.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-1.5 bg-muted/40 p-3 rounded-lg border border-border">
+          <div className="space-y-1.5 bg-muted p-3 rounded-lg border border-border">
             <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-gold" /> Select from Existing Listing (Auto-Attaches Materials)
+              <Sparkles className="h-3.5 w-3.5 text-muted-foreground" /> Select from existing listing (auto-attaches materials)
             </Label>
             <Select value={selectedListingId} onValueChange={handleListingSelect}>
-              <SelectTrigger className="text-xs bg-card">
+              <SelectTrigger className="text-xs">
                 <SelectValue placeholder="Choose a listing..." />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">-- Enter Manually --</SelectItem>
+                <SelectItem value="none">-- Enter manually --</SelectItem>
                 {listings.map((l) => (
                   <SelectItem key={l.id} value={l.id}>
                     {l.address} {l.agent_name ? `(${l.agent_name})` : ""}
@@ -736,7 +558,7 @@ function ScheduleModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Property Address *</Label>
+            <Label className="text-xs font-medium">Property address *</Label>
             <Input
               value={form.address}
               onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -747,16 +569,16 @@ function ScheduleModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Hosting Agent Name</Label>
+              <Label className="text-xs font-medium">Hosting agent name</Label>
               <Input
                 value={form.agent_name}
                 onChange={(e) => setForm({ ...form, agent_name: e.target.value })}
-                placeholder="Agent Name"
+                placeholder="Agent name"
                 className="text-xs"
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium">Date &amp; Time *</Label>
+              <Label className="text-xs font-medium">Date &amp; time *</Label>
               <Input
                 type="datetime-local"
                 value={form.open_house_at}
@@ -767,7 +589,7 @@ function ScheduleModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label className="text-xs font-medium">Special Notes / Description (Optional)</Label>
+            <Label className="text-xs font-medium">Special notes / description (optional)</Label>
             <Textarea
               rows={2}
               value={form.description}
@@ -785,9 +607,9 @@ function ScheduleModal({
           <Button
             onClick={() => createMutation.mutate()}
             disabled={createMutation.isPending}
-            className="bg-gold text-navy hover:bg-gold/90 font-semibold text-xs"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs"
           >
-            {createMutation.isPending ? "Scheduling..." : "Schedule & Open Hub"}
+            {createMutation.isPending ? "Scheduling..." : "Schedule & open hub"}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -951,15 +773,15 @@ function AgentOpenHouseWorkspace({
     <Sheet open={true} onOpenChange={(o) => !o && onClose()}>
       <SheetContent className="w-full sm:max-w-4xl overflow-y-auto p-0 flex flex-col bg-background">
         {/* Sheet Header */}
-        <SheetHeader className="p-5 border-b border-border bg-card/60 backdrop-blur sticky top-0 z-20">
+        <SheetHeader className="p-5 border-b border-border bg-card sticky top-0 z-20">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <SheetTitle className="font-serif text-xl font-bold truncate text-foreground">
+                <SheetTitle className="text-xl font-semibold truncate text-foreground">
                   {oh?.address || "Open House Management"}
                 </SheetTitle>
                 {oh?.archived && (
-                  <Badge className="bg-navy/90 text-gold border border-gold/40 text-xs">
+                  <Badge className="bg-surface-2 text-text-secondary border-border text-xs">
                     Archived
                   </Badge>
                 )}
@@ -967,11 +789,11 @@ function AgentOpenHouseWorkspace({
               <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
                 {oh?.agent_name && (
                   <span className="flex items-center gap-1 text-foreground font-medium">
-                    <User className="h-3.5 w-3.5 text-gold" /> {oh.agent_name}
+                    <User className="h-3.5 w-3.5 text-muted-foreground" /> {oh.agent_name}
                   </span>
                 )}
                 {oh?.open_house_at && (
-                  <span className="flex items-center gap-1 text-gold">
+                  <span className="flex items-center gap-1 text-accent">
                     <Calendar className="h-3.5 w-3.5" /> {fmtDateTime(oh.open_house_at)}
                   </span>
                 )}
@@ -982,38 +804,38 @@ function AgentOpenHouseWorkspace({
               <Button
                 size="sm"
                 onClick={() => setKioskOpen(true)}
-                className="bg-gold text-navy hover:bg-gold/90 font-semibold text-xs h-8"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs h-8"
               >
-                <Smartphone className="h-3.5 w-3.5 mr-1" /> On-Screen Kiosk
+                <Smartphone className="h-3.5 w-3.5 mr-1" /> On-screen kiosk
               </Button>
             </div>
           </div>
 
           {/* Sub Navigation */}
-          <div className="flex items-center gap-1 border-b border-border/80 pt-4 overflow-x-auto">
+          <div className="flex items-center gap-1 border-b border-border pt-4 overflow-x-auto">
             <button
               onClick={() => setActiveTab("leads")}
               className={cn(
                 "px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5",
-                activeTab === "leads" ? "border-gold text-gold" : "border-transparent text-muted-foreground hover:text-foreground"
+                activeTab === "leads" ? "border-accent text-accent" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
-              <Users className="h-3.5 w-3.5" /> Live Sign-Ins ({signins.length})
+              <Users className="h-3.5 w-3.5" /> Live sign-ins ({signins.length})
             </button>
             <button
               onClick={() => setActiveTab("qrcode")}
               className={cn(
                 "px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5",
-                activeTab === "qrcode" ? "border-gold text-gold" : "border-transparent text-muted-foreground hover:text-foreground"
+                activeTab === "qrcode" ? "border-accent text-accent" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
-              <QrIcon className="h-3.5 w-3.5" /> QR Code &amp; Placard
+              <QrIcon className="h-3.5 w-3.5" /> QR code &amp; placard
             </button>
             <button
               onClick={() => setActiveTab("checklist")}
               className={cn(
                 "px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5",
-                activeTab === "checklist" ? "border-gold text-gold" : "border-transparent text-muted-foreground hover:text-foreground"
+                activeTab === "checklist" ? "border-accent text-accent" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               <ClipboardCheck className="h-3.5 w-3.5" /> Checklist ({completedChecklist}/{totalChecklist})
@@ -1022,7 +844,7 @@ function AgentOpenHouseWorkspace({
               onClick={() => setActiveTab("marketing")}
               className={cn(
                 "px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5",
-                activeTab === "marketing" ? "border-gold text-gold" : "border-transparent text-muted-foreground hover:text-foreground"
+                activeTab === "marketing" ? "border-accent text-accent" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               <ImageIcon className="h-3.5 w-3.5" /> Marketing ({assets.length})
@@ -1031,7 +853,7 @@ function AgentOpenHouseWorkspace({
               onClick={() => setActiveTab("settings")}
               className={cn(
                 "px-3 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5",
-                activeTab === "settings" ? "border-gold text-gold" : "border-transparent text-muted-foreground hover:text-foreground"
+                activeTab === "settings" ? "border-accent text-accent" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               Archive
@@ -1044,14 +866,10 @@ function AgentOpenHouseWorkspace({
           {/* TAB 1: LIVE SIGN-INS */}
           {activeTab === "leads" && (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/30 p-4 rounded-xl border border-border">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted p-4 rounded-lg border border-border">
                 <div>
                   <div className="font-semibold text-sm text-foreground flex items-center gap-2">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                    </span>
-                    Live Visitor Feed ({signins.length} Registered)
+                    {signins.length === 0 ? "Sign-ins" : `${signins.length} signed in`}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Guests who scan your QR code or sign in on the tablet appear here in real time.
@@ -1069,11 +887,12 @@ function AgentOpenHouseWorkspace({
                   </Button>
                   <Button
                     size="sm"
+                    variant="outline"
                     onClick={exportFollowUpBossCsv}
                     disabled={signins.length === 0}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs h-8"
+                    className="text-xs h-8"
                   >
-                    <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Export FUB CSV
+                    <FileSpreadsheet className="h-3.5 w-3.5 mr-1.5" /> Export for Follow Up Boss
                   </Button>
                 </div>
               </div>
@@ -1082,58 +901,58 @@ function AgentOpenHouseWorkspace({
                 <div className="text-center py-8 text-xs text-muted-foreground">Loading visitors...</div>
               ) : signins.length === 0 ? (
                 <Card className="p-8 text-center text-muted-foreground border-dashed">
-                  <Users className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
+                  <Users className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                   <div className="font-medium text-sm text-foreground">No visitors registered yet</div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
-                    Set up your printable table placard or hand your phone/tablet to guests using On-Screen Kiosk mode.
+                    Print the QR placard for the table, or open the kiosk and hand guests your phone or tablet.
                   </p>
                   <Button
                     size="sm"
                     onClick={() => setActiveTab("qrcode")}
                     variant="outline"
-                    className="mt-3 text-xs border-gold/50 text-gold hover:bg-gold/10"
+                    className="mt-3 text-xs border-border hover:bg-surface-2"
                   >
-                    View QR Placard
+                    View QR placard
                   </Button>
                 </Card>
               ) : (
-                <div className="rounded-xl border border-border overflow-hidden shadow-sm">
+                <div className="rounded-lg border border-border overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="bg-muted/80 text-muted-foreground uppercase text-[10px] tracking-wider border-b border-border">
+                      <thead className="bg-muted text-muted-foreground text-xs border-b border-border">
                         <tr>
-                          <th className="p-3">Visitor Name</th>
-                          <th className="p-3">Contact Info</th>
-                          <th className="p-3">Agent Status</th>
-                          <th className="p-3">Intent &amp; Timeframe</th>
+                          <th className="p-3">Visitor name</th>
+                          <th className="p-3">Contact info</th>
+                          <th className="p-3">Agent status</th>
+                          <th className="p-3">Intent &amp; timeframe</th>
                           <th className="p-3">Notes</th>
                           <th className="p-3">Time</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {signins.map((s: any) => (
-                          <tr key={s.id} className="hover:bg-muted/30 transition-colors">
+                          <tr key={s.id} className="hover:bg-muted transition-colors">
                             <td className="p-3 font-semibold text-foreground">
                               {s.first_name} {s.last_name}
                             </td>
                             <td className="p-3 space-y-0.5">
                               <div className="font-medium">{s.phone}</div>
-                              {s.email && <div className="text-muted-foreground text-[11px]">{s.email}</div>}
+                              {s.email && <div className="text-muted-foreground text-xs">{s.email}</div>}
                             </td>
                             <td className="p-3">
                               {s.working_with_agent ? (
-                                <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-500 border-amber-500/30">
-                                  Has Agent: {s.agent_name || "Yes"}
+                                <Badge variant="outline" className="text-xs bg-warning-subtle text-warning border-warning-line">
+                                  Has agent: {s.agent_name || "Yes"}
                                 </Badge>
                               ) : (
-                                <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-500 border-emerald-500/30">
+                                <Badge variant="outline" className="text-xs bg-success-subtle text-success border-success-line">
                                   Unrepresented
                                 </Badge>
                               )}
                             </td>
                             <td className="p-3 space-y-0.5">
                               <div className="capitalize font-medium">{s.buying_or_selling?.replace(/_/g, " ") || "Browsing"}</div>
-                              <div className="text-muted-foreground text-[11px] capitalize">{s.timeframe?.replace(/_/g, " ")}</div>
+                              <div className="text-muted-foreground text-xs capitalize">{s.timeframe?.replace(/_/g, " ")}</div>
                             </td>
                             <td className="p-3 text-muted-foreground max-w-xs truncate">
                               {s.notes || "—"}
@@ -1158,15 +977,15 @@ function AgentOpenHouseWorkspace({
                 {/* Placard Preview */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-serif font-bold text-base text-foreground">
-                      Printable Table Placard
+                    <h3 className="font-semibold text-base text-foreground">
+                      Printable table placard
                     </h3>
                     <Button
                       size="sm"
                       onClick={() => window.print()}
-                      className="bg-gold text-navy hover:bg-gold/90 font-semibold text-xs h-8"
+                      className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs h-8"
                     >
-                      <Printer className="h-3.5 w-3.5 mr-1.5" /> Print Sign (8.5×11)
+                      <Printer className="h-3.5 w-3.5 mr-1.5" /> Print sign (8.5×11)
                     </Button>
                   </div>
 
@@ -1174,7 +993,7 @@ function AgentOpenHouseWorkspace({
                     <img src={logo} alt="MSREG Logo" className="h-10 w-auto mx-auto" />
                     <div className="space-y-1">
                       <div className="text-xs font-bold uppercase tracking-widest text-slate-500">
-                        Welcome to Our Open House
+                        Welcome to our open house
                       </div>
                       <h2 className="text-xl font-serif font-bold text-slate-900 leading-tight">
                         {oh?.address || "Open House"}
@@ -1186,7 +1005,7 @@ function AgentOpenHouseWorkspace({
                     </div>
 
                     <div className="space-y-1 text-slate-700">
-                      <div className="font-bold text-sm">Please Scan to Sign In</div>
+                      <div className="font-bold text-sm">Please scan to sign in</div>
                       <p className="text-xs text-slate-500 max-w-xs mx-auto">
                         Point your phone's camera at the QR code above to access the digital registration.
                       </p>
@@ -1202,13 +1021,13 @@ function AgentOpenHouseWorkspace({
 
                 {/* Direct Link & Kiosk Mode Card */}
                 <div className="space-y-4">
-                  <h3 className="font-serif font-bold text-base text-foreground">
-                    Digital Access Modes
+                  <h3 className="font-semibold text-base text-foreground">
+                    Digital access modes
                   </h3>
 
-                  <Card className="p-4 space-y-3 bg-muted/20 border-border">
+                  <Card className="p-4 space-y-3 bg-muted border-border">
                     <div className="font-semibold text-xs text-foreground flex items-center gap-1.5">
-                      <Smartphone className="h-4 w-4 text-gold" /> On-Screen Kiosk Mode
+                      <Smartphone className="h-4 w-4 text-muted-foreground" /> On-screen kiosk mode
                     </div>
                     <p className="text-xs text-muted-foreground leading-relaxed">
                       Hand your phone or iPad to visitors as they enter. Displays a full-screen QR code and a direct "Sign In on this Device" button.
@@ -1216,18 +1035,18 @@ function AgentOpenHouseWorkspace({
                     <Button
                       size="sm"
                       onClick={() => setKioskOpen(true)}
-                      className="w-full bg-gold text-navy hover:bg-gold/90 font-semibold text-xs h-9"
+                      className="w-full bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs h-9"
                     >
-                      Launch Full-Screen Kiosk
+                      Launch full-screen kiosk
                     </Button>
                   </Card>
 
-                  <Card className="p-4 space-y-3 bg-muted/20 border-border">
+                  <Card className="p-4 space-y-3 bg-muted border-border">
                     <div className="font-semibold text-xs text-foreground flex items-center gap-1.5">
-                      <ExternalLink className="h-4 w-4 text-gold" /> Visitor Sign-In Link
+                      <ExternalLink className="h-4 w-4 text-muted-foreground" /> Visitor sign-in link
                     </div>
                     <div className="flex items-center gap-2">
-                      <Input readOnly value={signinUrl} className="text-xs h-8 bg-card font-mono text-muted-foreground" />
+                      <Input readOnly value={signinUrl} className="text-xs h-8 tabular-nums text-muted-foreground" />
                       <Button
                         size="icon"
                         variant="outline"
@@ -1257,13 +1076,13 @@ function AgentOpenHouseWorkspace({
           {/* TAB 3: 5-PHASE CHECKLIST */}
           {activeTab === "checklist" && (
             <div className="space-y-5">
-              <div className="bg-card p-4 rounded-xl border border-border space-y-2 shadow-sm">
+              <div className="bg-card p-4 rounded-lg border border-border space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-foreground flex items-center gap-1.5">
-                    <ClipboardCheck className="h-4 w-4 text-gold" /> Process Checklist Progress
+                    <ClipboardCheck className="h-4 w-4 text-muted-foreground" /> Process checklist progress
                   </span>
-                  <span className="font-bold text-gold">
-                    {completedChecklist} of {totalChecklist} Tasks Complete ({checklistPct}%)
+                  <span className="font-semibold text-accent">
+                    {completedChecklist} of {totalChecklist} Tasks complete ({checklistPct}%)
                   </span>
                 </div>
                 <Progress value={checklistPct} className="h-2" />
@@ -1276,25 +1095,25 @@ function AgentOpenHouseWorkspace({
 
                   return (
                     <Card key={phase.phaseName} className="overflow-hidden border border-border">
-                      <CardHeader className="bg-muted/40 py-3 px-4 flex flex-row items-center justify-between border-b border-border">
-                        <div className="font-semibold text-xs text-foreground uppercase tracking-wide">
+                      <CardHeader className="bg-muted py-3 px-4 flex flex-row items-center justify-between border-b border-border">
+                        <div className="font-semibold text-xs text-foreground">
                           {phase.phaseName}
                         </div>
-                        <Badge variant="outline" className="text-[10px] font-medium">
+                        <Badge variant="outline" className="text-xs font-medium">
                           {phaseDone}/{phaseTotal} done
                         </Badge>
                       </CardHeader>
-                      <CardContent className="p-3 divide-y divide-border/60">
+                      <CardContent className="p-3 divide-y divide-border">
                         {phase.items.map((item: any) => (
                           <div
                             key={item.id}
                             onClick={() => toggleMutation.mutate({ itemId: item.id, completed: !item.completed })}
-                            className="py-2.5 px-2 flex items-start gap-3 hover:bg-muted/30 rounded-lg cursor-pointer transition-colors"
+                            className="py-2.5 px-2 flex items-start gap-3 hover:bg-muted rounded-lg cursor-pointer transition-colors"
                           >
                             <Checkbox
                               checked={item.completed}
                               onCheckedChange={(c) => toggleMutation.mutate({ itemId: item.id, completed: !!c })}
-                              className="mt-0.5 border-gold data-[state=checked]:bg-gold data-[state=checked]:text-navy"
+                              className="mt-0.5 border-accent data-[state=checked]:bg-primary data-[state=checked]:text-foreground"
                             />
                             <div className="flex-1 min-w-0">
                               <span
@@ -1306,7 +1125,7 @@ function AgentOpenHouseWorkspace({
                                 {item.task_text}
                               </span>
                               {item.completed && item.completed_at && (
-                                <div className="text-[10px] text-muted-foreground mt-0.5">
+                                <div className="text-xs text-muted-foreground mt-0.5">
                                   Done {new Date(item.completed_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
                                 </div>
                               )}
@@ -1324,13 +1143,13 @@ function AgentOpenHouseWorkspace({
           {/* TAB 4: MARKETING MATERIALS */}
           {activeTab === "marketing" && (
             <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-muted/30 p-3 rounded-xl border border-border">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-muted p-3 rounded-lg border border-border">
                 <div>
-                  <h3 className="font-serif font-bold text-base text-foreground flex items-center gap-2">
-                    <ImageIcon className="h-4 w-4 text-gold" /> Attached Marketing Materials &amp; Cover Photo
+                  <h3 className="font-semibold text-base text-foreground flex items-center gap-2">
+                    <ImageIcon className="h-4 w-4 text-muted-foreground" /> Attached marketing materials &amp; cover photo
                   </h3>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Click the star <Star className="inline h-3 w-3 text-gold fill-gold" /> on any photo below to set it as the primary cover image across all open house listings &amp; sign-in pages.
+                    Click the star <Star className="inline h-3 w-3 text-muted-foreground fill-gold" /> on any photo below to set it as the primary cover image across all open house listings &amp; sign-in pages.
                   </p>
                 </div>
                 {oh?.cover_photo_url && (
@@ -1339,16 +1158,16 @@ function AgentOpenHouseWorkspace({
                     variant="outline"
                     onClick={() => setCoverMutation.mutate(null)}
                     disabled={setCoverMutation.isPending}
-                    className="text-[11px] h-7 shrink-0 text-muted-foreground hover:text-foreground"
+                    className="text-xs h-7 shrink-0 text-muted-foreground hover:text-foreground"
                   >
-                    Reset to Auto
+                    Reset to auto
                   </Button>
                 )}
               </div>
 
               {assets.length === 0 ? (
                 <Card className="p-8 text-center text-muted-foreground border-dashed">
-                  <ImageIcon className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
+                  <ImageIcon className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                   <div className="font-medium text-sm text-foreground">No marketing assets attached</div>
                   <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
                     Assets uploaded to the listing or open house appear here for instant download and cover photo selection.
@@ -1365,8 +1184,8 @@ function AgentOpenHouseWorkspace({
                       <Card
                         key={a.id}
                         className={cn(
-                          "overflow-hidden border transition-all duration-200 group bg-card flex flex-col justify-between",
-                          isStarredCover ? "border-gold ring-1 ring-gold shadow-md" : "border-border hover:border-border/80"
+                          "overflow-hidden border transition-colors duration-200 group bg-card flex flex-col justify-between",
+                          isStarredCover ? "border-accent ring-1 ring-accent" : "border-border hover:border-border"
                         )}
                       >
                         <div className="aspect-[16/10] bg-muted relative overflow-hidden">
@@ -1378,18 +1197,18 @@ function AgentOpenHouseWorkspace({
                             </div>
                           )}
 
-                          <Badge className="absolute top-2 left-2 text-[10px] bg-background/80 backdrop-blur-sm border">
+                          <Badge className="absolute top-2 left-2 text-xs bg-background border">
                             {a.category || a.asset_type}
                           </Badge>
 
                           {isStarredCover && (
-                            <Badge className="absolute top-2 right-2 text-[10px] bg-gold text-navy font-bold shadow-md flex items-center gap-1">
-                              <Star className="h-3 w-3 fill-navy" /> Featured Cover
+                            <Badge className="absolute top-2 right-2 text-xs bg-primary text-primary-foreground font-semibold flex items-center gap-1">
+                              <Star className="h-3 w-3 fill-navy" /> Featured cover
                             </Badge>
                           )}
                         </div>
 
-                        <div className="p-2.5 flex items-center justify-between gap-2 border-t border-border/60">
+                        <div className="p-2.5 flex items-center justify-between gap-2 border-t border-border">
                           <span className="text-xs font-medium truncate flex-1" title={a.name}>
                             {a.name || "Marketing Asset"}
                           </span>
@@ -1402,15 +1221,15 @@ function AgentOpenHouseWorkspace({
                                 onClick={() => setCoverMutation.mutate(isStarredCover ? null : u)}
                                 disabled={setCoverMutation.isPending}
                                 className={cn(
-                                  "h-7 px-2 text-[11px] gap-1 font-medium transition-colors",
+                                  "h-7 px-2 text-xs gap-1 font-medium transition-colors",
                                   isStarredCover
-                                    ? "bg-gold text-navy hover:bg-gold/90 font-bold"
-                                    : "text-muted-foreground hover:text-gold border-border"
+                                    ? "bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
+                                    : "text-muted-foreground hover:text-accent border-border"
                                 )}
                                 title={isStarredCover ? "Remove as featured cover" : "Set as primary cover photo"}
                               >
                                 <Star className={cn("h-3 w-3", isStarredCover && "fill-navy")} />
-                                <span>{isStarredCover ? "Starred" : "Set Cover"}</span>
+                                <span>{isStarredCover ? "Starred" : "Set cover"}</span>
                               </Button>
                             )}
 
@@ -1420,8 +1239,8 @@ function AgentOpenHouseWorkspace({
                                 target="_blank"
                                 rel="noreferrer"
                                 download
-                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-gold transition-colors"
-                                title="Download Asset"
+                                className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-accent transition-colors"
+                                title="Download asset"
                               >
                                 <Download className="h-3.5 w-3.5" />
                               </a>
@@ -1439,8 +1258,8 @@ function AgentOpenHouseWorkspace({
           {/* TAB 5: ARCHIVE / STATUS */}
           {activeTab === "settings" && (
             <Card className="p-5 border-border space-y-4">
-              <h3 className="font-serif font-bold text-base text-foreground">
-                Archive Open House
+              <h3 className="font-semibold text-base text-foreground">
+                Archive open house
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 When your open house event has ended, archive it to keep the upcoming calendar clean. All visitor sign-in data and checklist notes remain preserved.
@@ -1452,18 +1271,18 @@ function AgentOpenHouseWorkspace({
                     variant="outline"
                     onClick={() => archiveMutation.mutate(false)}
                     disabled={archiveMutation.isPending}
-                    className="border-gold/50 text-gold hover:bg-gold/10 text-xs"
+                    className="border-border hover:bg-surface-2 text-xs"
                   >
-                    <ArchiveRestore className="h-3.5 w-3.5 mr-1.5" /> Restore to Active
+                    <ArchiveRestore className="h-3.5 w-3.5 mr-1.5" /> Restore to active
                   </Button>
                 ) : (
                   <Button
                     variant="default"
                     onClick={() => archiveMutation.mutate(true)}
                     disabled={archiveMutation.isPending}
-                    className="bg-gold text-navy hover:bg-gold/90 font-semibold text-xs"
+                    className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs"
                   >
-                    <Archive className="h-3.5 w-3.5 mr-1.5" /> Archive Open House
+                    <Archive className="h-3.5 w-3.5 mr-1.5" /> Archive open house
                   </Button>
                 )}
               </div>
@@ -1475,11 +1294,11 @@ function AgentOpenHouseWorkspace({
       {/* FULL-SCREEN KIOSK MODAL */}
       {kioskOpen && (
         <Dialog open={kioskOpen} onOpenChange={setKioskOpen}>
-          <DialogContent className="max-w-md w-full bg-slate-950 text-white border-slate-800 p-8 text-center space-y-6">
+          <DialogContent className="max-w-md w-full border-border p-8 text-center space-y-6">
             <img src={logo} alt="MSREG Logo" className="h-10 w-auto mx-auto" />
             <div className="space-y-1">
-              <Badge className="bg-gold/15 text-gold border-gold/30 text-xs">Welcome to our Open House</Badge>
-              <h2 className="text-xl font-serif font-bold text-white">{oh?.address}</h2>
+              <Badge className="bg-surface-2 text-text-secondary border-border text-xs">Welcome to our Open House</Badge>
+              <h2 className="text-xl font-semibold">{oh?.address}</h2>
             </div>
 
             <div className="p-4 bg-white rounded-2xl inline-block mx-auto shadow-2xl">
@@ -1487,13 +1306,13 @@ function AgentOpenHouseWorkspace({
             </div>
 
             <div className="space-y-1">
-              <div className="text-base font-bold text-white">Scan with your camera to sign in</div>
-              <p className="text-xs text-slate-400">Quick 30-second digital registration</p>
+              <div className="text-base font-semibold">Scan with your camera to sign in</div>
+              <p className="text-xs text-muted-foreground">Quick 30-second digital registration</p>
             </div>
 
             <Button
               onClick={() => window.open(signinUrl, "_blank")}
-              className="w-full bg-gold hover:bg-gold/90 text-navy font-bold text-xs py-5 rounded-xl"
+              className="w-full bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs py-5 rounded-md"
             >
               Or Tap to Sign In on this Device
             </Button>

@@ -97,12 +97,12 @@ export function NotificationBell() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button
-          className="relative h-9 w-9 rounded-md hover:bg-accent/40 flex items-center justify-center"
+          className="relative h-9 w-9 rounded-md hover:bg-surface-2 flex items-center justify-center"
           aria-label="Notifications"
         >
           <Bell className="h-5 w-5 text-foreground" />
           {total > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 bg-destructive text-destructive-foreground text-[10px] font-bold min-w-[18px] h-[18px] rounded-full px-1 flex items-center justify-center">
+            <span className="absolute -top-0.5 -right-0.5 bg-danger text-destructive-foreground text-xs font-semibold min-w-[18px] h-[18px] rounded-md px-1 flex items-center justify-center">
               {total > 99 ? "99+" : total}
             </span>
           )}
@@ -122,18 +122,18 @@ export function NotificationBell() {
               key={n.id}
               onClick={() => handleClick(n)}
               className={cn(
-                "w-full text-left px-4 py-3 border-b border-border/60 hover:bg-accent/30 flex gap-2.5 items-start transition-colors",
-                !n.read && !isMention && "bg-gold/5",
-                isMention && "bg-gold/15 border-l-4 border-l-gold hover:bg-gold/20",
+                "w-full text-left px-4 py-3 border-b border-border hover:bg-surface-2 flex gap-2.5 items-start transition-colors",
+                !n.read && !isMention && "bg-accent-subtle",
+                isMention && "bg-accent-subtle border-l-4 border-l-accent hover:bg-surface-2",
               )}
             >
               {isMention ? (
-                <AtSign className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold" />
+                <AtSign className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
               ) : (
                 <span
                   className={cn(
                     "mt-1 h-2 w-2 rounded-full flex-shrink-0",
-                    !n.read ? "bg-gold" : "bg-muted",
+                    !n.read ? "bg-primary" : "bg-muted",
                   )}
                 />
               )}
@@ -141,13 +141,13 @@ export function NotificationBell() {
                 <div
                   className={cn(
                     "text-sm",
-                    isMention ? "text-gold font-semibold" : "text-foreground",
+                    isMention ? "text-accent font-semibold" : "text-foreground",
                   )}
                 >
                   {isMention && <span className="mr-1">@mention:</span>}
                   {n.message}
                 </div>
-                <div className="text-[11px] text-muted-foreground mt-0.5">
+                <div className="text-xs text-muted-foreground mt-0.5">
                   {formatDistanceToNow(new Date(n.created_at), { addSuffix: true })}
                 </div>
               </div>

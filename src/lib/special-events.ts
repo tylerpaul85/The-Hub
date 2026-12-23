@@ -70,20 +70,20 @@ export type SpecialEventProfile = {
 };
 
 export const SPECIAL_EVENT_TYPE_LABELS: Record<SpecialEventType, string> = {
-  internal: "Internal Event",
-  community: "Community Event",
+  internal: "Internal event",
+  community: "Community event",
   sponsorship: "Sponsorship",
 };
 
 export const SPECIAL_EVENT_TYPE_BADGES: Record<SpecialEventType, string> = {
-  internal: "bg-gold/15 text-gold border-gold/30",
-  community: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30",
-  sponsorship: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+  internal: "bg-accent-subtle text-accent border-accent-line",
+  community: "bg-success-subtle text-success border-success-line",
+  sponsorship: "bg-plum-subtle text-plum border-plum-line",
 };
 
 export const CAPACITY_MODE_LABELS: Record<CapacityMode, string> = {
-  none: "No Capacity Limit",
-  simple: "Individual Spots Cap",
+  none: "No capacity limit",
+  simple: "Individual spots cap",
   group: "Group / Team Cap (e.g. Golf Tournament)",
 };
 

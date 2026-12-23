@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,7 +31,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -48,8 +48,6 @@ import {
   Plus,
   Pencil,
   Trash2,
-  CheckCircle2,
-  AlertTriangle,
   Clock,
   ChevronDown,
   ChevronUp,
@@ -60,7 +58,7 @@ import { format } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/eos/rocks")({
   component: RocksPage,
-  head: () => ({ meta: [{ title: "Rocks — EOS — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Rocks — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
@@ -153,129 +151,54 @@ function RocksPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="EOS Quarterly Rocks"
-        description="90-day SMART company and individual priorities. Track accountability, milestone check-ins, and on-track status."
+        title="Rocks"
+        description={`${visible.length} this quarter. ${onTrackCount} on track, ${offTrackCount} off track, ${completeCount} done.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-surface-2 border border-border/80 rounded-lg px-2.5 py-1">
-              <span className="text-[11px] font-mono text-muted-foreground uppercase font-bold">
-                Qtr:
-              </span>
-              <Input
-                value={quarter}
-                onChange={(e) => setQuarter(e.target.value)}
-                className="w-24 h-7 text-xs font-mono bg-transparent border-0 p-0 focus-visible:ring-0 text-foreground font-semibold"
-              />
-            </div>
-
-            <div className="flex rounded-lg border border-border/80 p-0.5 bg-surface-2">
-              <button
-                onClick={() => setView("team")}
-                className={cn(
-                  "px-3 py-1 text-xs font-semibold rounded-md transition-all",
-                  view === "team"
-                    ? "bg-card text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                Team ({rocks.length})
-              </button>
-              <button
-                onClick={() => setView("mine")}
-                className={cn(
-                  "px-3 py-1 text-xs font-semibold rounded-md transition-all",
-                  view === "mine"
-                    ? "bg-card text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                My Rocks ({rocks.filter((r) => r.owner === user?.id).length})
-              </button>
-            </div>
+            <Input
+              aria-label="Quarter"
+              value={quarter}
+              onChange={(e) => setQuarter(e.target.value)}
+              className="w-28 tabular-nums"
+            />
+            <SegmentedControl
+              label="Whose rocks"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "team", label: "Team", count: rocks.length },
+                {
+                  value: "mine",
+                  label: "Mine",
+                  count: rocks.filter((r) => r.owner === user?.id).length,
+                },
+              ]}
+            />
 
             <Button
               size="sm"
               onClick={() => setCreating(true)}
-              className="h-9 bg-gold text-navy font-semibold hover:bg-gold/90 shadow-xs"
+              className="h-9 bg-primary text-primary-foreground font-semibold hover:bg-primary-hover"
             >
-              <Plus className="h-4 w-4 mr-1.5" /> New Rock
+              <Plus className="h-4 w-4 mr-1.5" /> New rock
             </Button>
           </div>
         }
       />
 
-      {/* KPI Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Total Priorities
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-foreground">
-              {visible.length}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-surface-2 text-gold border border-border/60">
-            <Target className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              On Track
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-emerald-400">
-              {onTrackCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Off Track / At Risk
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-amber-400">
-              {offTrackCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
-            <AlertTriangle className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Completed
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-sky-400">
-              {completeCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
-            <CheckCircle2 className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
       {Object.keys(grouped).length === 0 && (
-        <div className="p-12 text-center text-muted-foreground bg-card border border-border/80 rounded-xl space-y-3 shadow-2xs">
+        <div className="p-12 text-center text-muted-foreground bg-card border border-border rounded-lg space-y-3">
           <Target className="h-10 w-10 text-muted-foreground mx-auto opacity-50" />
           <div className="font-semibold text-foreground">No rocks recorded for {quarter}</div>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Click "New Rock" to define a 90-day priority and assign an owner for this quarter.
+            A rock is one priority for the quarter, with one person who owns it.
           </p>
           <Button
             size="sm"
             onClick={() => setCreating(true)}
-            className="bg-gold text-navy font-semibold hover:bg-gold/90 text-xs h-8"
+            className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover text-xs h-8"
           >
-            <Plus className="h-3.5 w-3.5 mr-1" /> Create First Rock
+            <Plus className="h-3.5 w-3.5 mr-1" /> Create first rock
           </Button>
         </div>
       )}
@@ -284,28 +207,28 @@ function RocksPage() {
         {Object.entries(grouped).map(([ownerId, list]) => (
           <section
             key={ownerId}
-            className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-2xs"
+            className="bg-card border border-border rounded-lg overflow-hidden"
           >
-            <div className="px-5 py-3 border-b border-border/80 bg-surface-2/50 flex items-center justify-between">
+            <div className="px-5 py-3 border-b border-border bg-surface-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="h-6 w-6 rounded-full bg-gold/15 text-gold font-bold flex items-center justify-center text-[10px] border border-gold/30">
+                <div className="h-6 w-6 rounded-full bg-surface-2 text-muted-foreground font-semibold flex items-center justify-center text-xs">
                   <User className="h-3.5 w-3.5" />
                 </div>
-                <span className="font-bold text-sm text-foreground">{nameOf(ownerId)}</span>
-                <span className="text-xs text-muted-foreground font-mono">
+                <span className="font-semibold text-sm text-foreground">{nameOf(ownerId)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">
                   · {list.length} rock{list.length === 1 ? "" : "s"}
                 </span>
               </div>
             </div>
 
-            <div className="divide-y divide-border/60">
+            <div className="divide-y divide-border">
               {list.map((r) => {
                 const canEdit = isOperations || r.owner === user?.id;
                 const canStatus = isOperations || r.owner === user?.id;
                 const isExpanded = expanded === r.id;
 
                 return (
-                  <div key={r.id} className="p-4 hover:bg-accent/30 transition-colors">
+                  <div key={r.id} className="p-4 hover:bg-surface-2 transition-colors">
                     <div className="flex items-start justify-between gap-3 flex-wrap sm:flex-nowrap">
                       <div className="flex-1 min-w-0">
                         <button
@@ -313,7 +236,7 @@ function RocksPage() {
                           className="text-left w-full group"
                         >
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-sm text-foreground group-hover:text-gold transition-colors">
+                            <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors">
                               {r.title}
                             </span>
                             {isExpanded ? (
@@ -323,7 +246,7 @@ function RocksPage() {
                             )}
                           </div>
                           {r.due_date && (
-                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1 font-mono">
+                            <div className="text-xs text-muted-foreground mt-1 flex items-center gap-1 tabular-nums">
                               <Clock className="h-3 w-3" /> Due {r.due_date}
                             </div>
                           )}
@@ -356,7 +279,7 @@ function RocksPage() {
                             variant="ghost"
                             onClick={() => setEditing(r)}
                             className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground"
-                            title="Edit Rock"
+                            title="Edit rock"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
@@ -366,8 +289,8 @@ function RocksPage() {
                             size="sm"
                             variant="ghost"
                             onClick={() => setDeleting(r)}
-                            className="h-8 w-8 p-0 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
-                            title="Delete Rock"
+                            className="h-8 w-8 p-0 text-danger hover:text-danger hover:bg-danger-subtle"
+                            title="Delete rock"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -415,7 +338,7 @@ function RocksPage() {
                 if (deleting) deleteRock.mutate(deleting.id);
               }}
               disabled={deleteRock.isPending}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-danger text-destructive-foreground hover:bg-danger"
             >
               {deleteRock.isPending ? "Deleting..." : "Delete"}
             </AlertDialogAction>
@@ -467,27 +390,27 @@ function RockDetail({ rock }: { rock: Rock }) {
   const canAdd = isOperations || rock.owner === user?.id;
 
   return (
-    <div className="mt-3.5 pt-3.5 border-t border-border/60 space-y-3">
+    <div className="mt-3.5 pt-3.5 space-y-3">
       {rock.description && (
-        <div className="p-3 bg-surface-2/60 rounded-lg border border-border/60 text-xs text-foreground/90 whitespace-pre-wrap leading-relaxed">
+        <div className="p-3 bg-surface-2 rounded-lg text-xs text-foreground whitespace-pre-wrap leading-relaxed">
           {rock.description}
         </div>
       )}
       <div>
-        <div className="text-[10px] font-bold mb-2 uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <MessageSquare className="h-3 w-3 text-gold" />
-          Milestones &amp; Check-ins ({milestones.length})
+        <div className="text-xs font-semibold mb-2 text-muted-foreground flex items-center gap-1.5">
+          <MessageSquare className="h-3 w-3 text-muted-foreground" />
+          Milestones &amp; check-ins ({milestones.length})
         </div>
         <div className="space-y-2">
           {milestones.length === 0 && (
-            <div className="text-xs text-muted-foreground/70 py-2">
+            <div className="text-xs text-muted-foreground py-2">
               No milestone updates posted yet.
             </div>
           )}
           {milestones.map((m) => (
-            <div key={m.id} className="bg-surface-2 rounded-lg p-2.5 text-xs border border-border/50">
+            <div key={m.id} className="bg-surface-2 rounded-lg p-2.5 text-xs">
               <div className="whitespace-pre-wrap text-foreground">{m.note}</div>
-              <div className="text-[10px] text-muted-foreground font-mono mt-1">
+              <div className="text-xs text-muted-foreground tabular-nums mt-1">
                 {format(new Date(m.created_at), "MMM d, yyyy · h:mm a")}
               </div>
             </div>
@@ -500,15 +423,15 @@ function RockDetail({ rock }: { rock: Rock }) {
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Post milestone or weekly check-in note…"
-              className="text-xs bg-surface-2 border-border/80"
+              className="text-xs"
             />
             <Button
               size="sm"
               onClick={() => add.mutate()}
               disabled={add.isPending || !note.trim()}
-              className="bg-gold text-navy font-semibold hover:bg-gold/90 text-xs shrink-0 self-end"
+              className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover text-xs shrink-0 self-end"
             >
-              Post Note
+              Post note
             </Button>
           </div>
         )}
@@ -571,8 +494,8 @@ function RockFormDialog({
       <DialogContent className="max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Target className="h-5 w-5 text-gold" />
-            {rock ? "Edit Rock" : "New Quarterly Rock"}
+            <Target className="h-5 w-5 text-muted-foreground" />
+            {rock ? "Edit rock" : "New quarterly rock"}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3.5 pt-1">
@@ -582,14 +505,14 @@ function RockFormDialog({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Standardize video editing workflow across channels"
-              className="mt-1 bg-surface-2 border-border/80"
+              className="mt-1"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-muted-foreground">Owner *</label>
               <Select value={owner} onValueChange={setOwner}>
-                <SelectTrigger className="mt-1 bg-surface-2 border-border/80">
+                <SelectTrigger className="mt-1">
                   <SelectValue placeholder="Select owner" />
                 </SelectTrigger>
                 <SelectContent>
@@ -607,22 +530,22 @@ function RockFormDialog({
                 value={quarter}
                 onChange={(e) => setQuarter(e.target.value)}
                 placeholder="Q4 2026"
-                className="mt-1 bg-surface-2 border-border/80 font-mono"
+                className="mt-1 tabular-nums"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-muted-foreground">Target Due Date</label>
+              <label className="text-xs font-semibold text-muted-foreground">Target due date</label>
               <Input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="mt-1 bg-surface-2 border-border/80"
+                className="mt-1"
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-muted-foreground">Initial Status</label>
+              <label className="text-xs font-semibold text-muted-foreground">Initial status</label>
               <Select value={status} onValueChange={(v) => setStatus(v as RockStatus)}>
-                <SelectTrigger className="mt-1 bg-surface-2 border-border/80">
+                <SelectTrigger className="mt-1">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -637,14 +560,14 @@ function RockFormDialog({
           </div>
           <div>
             <label className="text-xs font-semibold text-muted-foreground">
-              SMART Criteria &amp; Description
+              SMART criteria &amp; description
             </label>
             <Textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Specific, measurable details and definition of done..."
-              className="mt-1 bg-surface-2 border-border/80 text-xs"
+              className="mt-1 text-xs"
             />
           </div>
         </div>
@@ -655,9 +578,9 @@ function RockFormDialog({
           <Button
             onClick={() => save.mutate()}
             disabled={save.isPending || !title.trim()}
-            className="bg-gold text-navy font-semibold hover:bg-gold/90"
+            className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover"
           >
-            {save.isPending ? "Saving..." : "Save Rock"}
+            {save.isPending ? "Saving..." : "Save rock"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -32,16 +32,12 @@ import {
   ShieldAlert,
   CheckCircle2,
   XCircle,
-  HelpCircle,
   Mail,
   Sliders,
   Scale,
   Sparkles,
   ArrowLeft,
   ChevronRight,
-  TrendingUp,
-  FileSpreadsheet,
-  AlertCircle,
   Plus,
   Play,
   RotateCcw,
@@ -59,7 +55,6 @@ import {
   upsertRubricCriterion,
   prepareAgentGradingSample,
   gradeSingleSampledLead,
-  runAgentGradingSample,
   getCalibrationSets,
   upsertCalibrationSet,
   getCalibrationLeadDetail,
@@ -82,7 +77,7 @@ import type {
 
 export const Route = createFileRoute("/_authenticated/admin/audit")({
   component: AgentAuditPage,
-  head: () => ({ meta: [{ title: "Agent Audit System — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Agent audit — MSREG Hub" }] }),
 });
 
 function AgentAuditPage() {
@@ -512,8 +507,8 @@ function AgentAuditPage() {
   if (!isAdmin) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6">
-        <ShieldAlert className="h-16 w-16 text-destructive mb-4" />
-        <h2 className="text-xl font-bold text-foreground">Access Restricted</h2>
+        <ShieldAlert className="h-16 w-16 text-danger mb-4" />
+        <h2 className="text-xl font-semibold text-foreground">Access restricted</h2>
         <p className="text-muted-foreground mt-2 max-w-md">
           The Agent Audit System is restricted to administrators (Tyler & Matt).
         </p>
@@ -548,25 +543,25 @@ function AgentAuditPage() {
       <div>
         <Link
           to="/experiments"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-gold transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-accent transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Experiments
+          Back to experiments
         </Link>
       </div>
 
       {/* ── Top Header ──────────────────────────────────────────────────────── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/60 pb-5">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5">
         <div>
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center text-gold shadow-sm">
+            <div className="h-9 w-9 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground">
               <UserCheck className="h-5 w-5" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Agent Audit System
+            <h1 className="text-2xl font-semibold text-foreground">
+              Agent audit system
             </h1>
-            <Badge variant="outline" className="bg-gold/10 text-gold border-gold/30 text-xs">
-              Admin Only
+            <Badge variant="outline" className="bg-surface-2 text-text-secondary border-border text-xs">
+              Admin only
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
@@ -581,11 +576,11 @@ function AgentAuditPage() {
             size="sm"
             onClick={handleTriggerQuickSync}
             disabled={isSyncing}
-            className="border-border/80 text-xs font-medium"
+            className="border-border text-xs font-medium"
             title="Fast parallel sync of latest FUB updates (3-5s)"
           >
             <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${isSyncing ? "animate-spin" : ""}`} />
-            {isSyncing ? "Syncing..." : "Quick Sync FUB"}
+            {isSyncing ? "Syncing..." : "Quick sync FUB"}
           </Button>
 
           <Button
@@ -593,10 +588,10 @@ function AgentAuditPage() {
             size="sm"
             onClick={handleTriggerFullSync}
             disabled={isSyncing}
-            className="border border-border/40 text-xs text-muted-foreground hover:text-foreground"
+            className="border border-border text-xs text-muted-foreground hover:text-foreground"
             title="4-stage comprehensive synchronization across all entities"
           >
-            Full Stepped Sync
+            Full stepped sync
           </Button>
 
           <Button
@@ -604,19 +599,19 @@ function AgentAuditPage() {
             size="sm"
             onClick={handleScanIntegrityFlags}
             disabled={isScanningFlags}
-            className="border-border/80 text-xs"
+            className="border-border text-xs"
           >
             <AlertTriangle className={`h-3.5 w-3.5 mr-1.5 ${isScanningFlags ? "animate-spin" : ""}`} />
-            Scan Integrity Flags
+            Scan integrity flags
           </Button>
 
           <Button
             size="sm"
             onClick={() => setShowEmailModal(true)}
-            className="bg-gold hover:bg-gold-light text-navy-dark font-medium text-xs shadow-sm"
+            className="bg-primary hover:bg-gold-light text-foreground font-medium text-xs"
           >
             <Mail className="h-3.5 w-3.5 mr-1.5" />
-            Send Monthly Report
+            Send monthly report
           </Button>
         </div>
       </div>
@@ -630,29 +625,29 @@ function AgentAuditPage() {
         }}
         className="w-full space-y-6"
       >
-        <TabsList className="bg-muted/60 border border-border/60 p-1">
+        <TabsList className="bg-muted border border-border p-1">
           <TabsTrigger value="overview" className="text-xs">
-            Team Overview
+            Team overview
           </TabsTrigger>
           {selectedAgentFubId && (
-            <TabsTrigger value="detail" className="text-xs flex items-center gap-1.5 text-gold font-medium">
+            <TabsTrigger value="detail" className="text-xs flex items-center gap-1.5 text-accent font-medium">
               <ArrowLeft className="h-3 w-3" />
-              Agent Detail
+              Agent detail
             </TabsTrigger>
           )}
           <TabsTrigger value="reviews" className="text-xs">
-            Review Queue
+            Review queue
             {totalOpenFlags + totalCompliance > 0 && (
-              <Badge className="ml-1.5 bg-destructive text-white h-4 px-1.5 text-[10px]">
+              <Badge className="ml-1.5 bg-danger text-on-status h-4 px-1.5 text-xs">
                 {totalOpenFlags + totalCompliance}
               </Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="rubric" className="text-xs">
-            Rubric Editor
+            Rubric editor
           </TabsTrigger>
           <TabsTrigger value="calibration" className="text-xs">
-            Calibration Support
+            Calibration support
           </TabsTrigger>
         </TabsList>
 
@@ -662,68 +657,68 @@ function AgentAuditPage() {
         <TabsContent value="overview" className="space-y-6">
           {/* Key Metric Highlights */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card className="bg-card border-border/60 shadow-sm">
+            <Card className="bg-card border-border">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Active Roster Audited
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Active roster audited
                   </p>
-                  <p className="text-2xl font-bold text-foreground mt-1">
+                  <p className="text-2xl font-semibold text-foreground mt-1">
                     {overviewMetrics.length} Agents
                   </p>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                <div className="h-10 w-10 rounded-full bg-surface-2 flex items-center justify-center text-muted-foreground">
                   <UserCheck className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-card border-border/60 shadow-sm">
+            <Card className="bg-card border-border">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Avg Rubric Quality
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Avg rubric quality
                   </p>
                   <div className="flex items-center gap-2 mt-1">
-                    <p className="text-2xl font-bold text-gold">
+                    <p className="text-2xl font-semibold text-accent">
                       {teamAvgRubric}
                     </p>
                     <span className="text-xs text-muted-foreground">/ 5.0</span>
                   </div>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-gold/15 flex items-center justify-center text-gold">
+                <div className="h-10 w-10 rounded-full bg-surface-2 flex items-center justify-center text-muted-foreground">
                   <Sparkles className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-card border-border/60 shadow-sm">
+            <Card className="bg-card border-border">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Open Integrity Flags
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Open integrity flags
                   </p>
-                  <p className={`text-2xl font-bold mt-1 ${totalOpenFlags > 0 ? "text-amber-500" : "text-foreground"}`}>
+                  <p className={`text-2xl font-semibold mt-1 ${totalOpenFlags > 0 ? "text-warning" : "text-foreground"}`}>
                     {totalOpenFlags}
                   </p>
                 </div>
-                <div className="h-10 w-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500">
+                <div className="h-10 w-10 rounded-full bg-warning-subtle flex items-center justify-center text-warning">
                   <AlertTriangle className="h-5 w-5" />
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-card border-border/60 shadow-sm">
+            <Card className="bg-card border-border">
               <CardContent className="p-4 flex items-center justify-between">
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                    Compliance Risks
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Compliance risks
                   </p>
-                  <p className={`text-2xl font-bold mt-1 ${totalCompliance > 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                  <p className={`text-2xl font-semibold mt-1 ${totalCompliance > 0 ? "text-danger" : "text-muted-foreground"}`}>
                     {totalCompliance}
                   </p>
                 </div>
-                <div className={`h-10 w-10 rounded-full flex items-center justify-center ${totalCompliance > 0 ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`}>
+                <div className={`h-10 w-10 rounded-full flex items-center justify-center ${totalCompliance > 0 ? "bg-danger-subtle text-danger" : "bg-muted text-muted-foreground"}`}>
                   <ShieldAlert className="h-5 w-5" />
                 </div>
               </CardContent>
@@ -731,10 +726,10 @@ function AgentAuditPage() {
           </div>
 
           {/* Roster Table Card */}
-          <Card className="bg-card border-border/60 shadow-sm">
-            <CardHeader className="p-4 pb-3 border-b border-border/40 flex flex-row items-center justify-between">
+          <Card className="bg-card border-border">
+            <CardHeader className="p-4 pb-3 border-b border-border flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-base font-semibold">Agent Roster Performance & Integrity</CardTitle>
+                <CardTitle className="text-base font-semibold">Agent roster performance & integrity</CardTitle>
                 <CardDescription className="text-xs">
                   Deterministic metrics computed strictly in PostgreSQL. Click an agent to drill down into conversation timelines and evidence.
                 </CardDescription>
@@ -745,7 +740,7 @@ function AgentAuditPage() {
                   placeholder="Filter agents..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-8 pl-8 text-xs bg-muted/30"
+                  className="h-8 pl-8 text-xs bg-muted"
                 />
               </div>
             </CardHeader>
@@ -753,21 +748,21 @@ function AgentAuditPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-muted/50 border-b border-border/60 text-muted-foreground font-semibold">
-                      <th className="py-2.5 px-4">Agent Name</th>
-                      <th className="py-2.5 px-4 text-center">Quality Score</th>
-                      <th className="py-2.5 px-4 text-center">Open Flags</th>
+                    <tr className="bg-muted border-b border-border text-muted-foreground font-semibold">
+                      <th className="py-2.5 px-4">Agent name</th>
+                      <th className="py-2.5 px-4 text-center">Quality score</th>
+                      <th className="py-2.5 px-4 text-center">Open flags</th>
                       <th className="py-2.5 px-4 text-center">Compliance</th>
-                      <th className="py-2.5 px-4 text-center">Short Calls (&le;10s)</th>
-                      <th className="py-2.5 px-4 text-center">Leads Graded</th>
+                      <th className="py-2.5 px-4 text-center">Short calls (&le;10s)</th>
+                      <th className="py-2.5 px-4 text-center">Leads graded</th>
                       <th className="py-2.5 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/40">
+                  <tbody className="divide-y divide-border">
                     {isLoadingOverview ? (
                       <tr>
                         <td colSpan={7} className="text-center py-8 text-muted-foreground">
-                          <RefreshCw className="h-5 w-5 animate-spin mx-auto mb-2 text-gold" />
+                          <RefreshCw className="h-5 w-5 animate-spin mx-auto mb-2 text-accent" />
                           Loading SQL metrics...
                         </td>
                       </tr>
@@ -781,7 +776,7 @@ function AgentAuditPage() {
                       filteredMetrics.map((agent) => (
                         <tr
                           key={agent.agent_fub_id}
-                          className="hover:bg-muted/30 transition-colors cursor-pointer group"
+                          className="hover:bg-muted transition-colors cursor-pointer group"
                           onClick={() => setSelectedAgentFubId(agent.agent_fub_id)}
                         >
                           <td className="py-3 px-4 font-medium text-foreground">
@@ -792,8 +787,8 @@ function AgentAuditPage() {
                                 target="_blank"
                                 rel="noreferrer"
                                 onClick={(e) => e.stopPropagation()}
-                                className="text-muted-foreground hover:text-gold transition-colors opacity-0 group-hover:opacity-100"
-                                title="Open FUB Profile"
+                                className="text-muted-foreground hover:text-accent transition-colors opacity-0 group-hover:opacity-100"
+                                title="Open FUB profile"
                               >
                                 <ExternalLink className="h-3 w-3" />
                               </a>
@@ -801,20 +796,20 @@ function AgentAuditPage() {
                           </td>
                           <td className="py-3 px-4 text-center">
                             {agent.avg_rubric_score > 0 ? (
-                              <Badge className="bg-gold/15 text-gold border-gold/30 font-semibold">
+                              <Badge className="bg-surface-2 text-text-secondary border-border font-semibold">
                                 {agent.avg_rubric_score} / 5.0
                               </Badge>
                             ) : (
-                              <span className="text-muted-foreground text-[11px]">Not graded</span>
+                              <span className="text-muted-foreground text-xs">Not graded</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-center">
                             {agent.open_integrity_flags_count > 0 ? (
-                              <Badge variant="outline" className="border-amber-500/40 text-amber-500 bg-amber-500/10">
+                              <Badge variant="outline" className="border-warning-line text-warning bg-warning-subtle">
                                 {agent.open_integrity_flags_count} flag{agent.open_integrity_flags_count > 1 ? "s" : ""}
                               </Badge>
                             ) : (
-                              <span className="text-emerald-500 font-medium text-xs">Clean</span>
+                              <span className="text-success font-medium text-xs">Clean</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-center">
@@ -823,14 +818,14 @@ function AgentAuditPage() {
                                 {agent.compliance_flags_count} issue{agent.compliance_flags_count > 1 ? "s" : ""}
                               </Badge>
                             ) : (
-                              <span className="text-muted-foreground text-[11px]">None</span>
+                              <span className="text-muted-foreground text-xs">None</span>
                             )}
                           </td>
                           <td className="py-3 px-4 text-center">
-                            <span className={agent.short_calls_pct > 25 ? "text-amber-500 font-semibold" : "text-foreground"}>
+                            <span className={agent.short_calls_pct > 25 ? "text-warning font-semibold" : "text-foreground"}>
                               {agent.short_calls_pct}%
                             </span>
-                            <span className="text-muted-foreground text-[11px] ml-1">
+                            <span className="text-muted-foreground text-xs ml-1">
                               ({agent.total_short_calls}/{agent.total_calls})
                             </span>
                           </td>
@@ -842,11 +837,11 @@ function AgentAuditPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 text-xs border-border/80"
+                                className="h-7 text-xs border-border"
                                 onClick={() => handleStartSampling(agent)}
                               >
-                                <Play className="h-3 w-3 mr-1 text-gold" />
-                                Grade Sample
+                                <Play className="h-3 w-3 mr-1 text-muted-foreground" />
+                                Grade sample
                               </Button>
                               <Button
                                 size="sm"
@@ -874,19 +869,19 @@ function AgentAuditPage() {
         ══════════════════════════════════════════════════════════════════════ */}
         {selectedAgentFubId && (
           <TabsContent value="detail" className="space-y-6">
-            <div className="flex items-center justify-between bg-card border border-border/60 p-4 rounded-lg">
+            <div className="flex items-center justify-between bg-card border border-border p-4 rounded-lg">
               <div className="flex items-center gap-3">
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => setSelectedAgentFubId(null)}
-                  className="h-8 border-border/80"
+                  className="h-8 border-border"
                 >
                   <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-                  Back to Roster
+                  Back to roster
                 </Button>
                 <div>
-                  <h2 className="text-lg font-bold text-foreground">
+                  <h2 className="text-lg font-semibold text-foreground">
                     {agentDetail?.agent?.name || "Agent Detail"}
                   </h2>
                   <p className="text-xs text-muted-foreground">
@@ -900,7 +895,7 @@ function AgentAuditPage() {
                   href={`https://app.followupboss.com/2/users/${selectedAgentFubId}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs text-gold hover:underline flex items-center gap-1 font-medium bg-gold/10 px-3 py-1.5 rounded-md border border-gold/30"
+                  className="text-xs text-accent hover:underline flex items-center gap-1 font-medium bg-accent-subtle px-3 py-1.5 rounded-md"
                 >
                   Open in Follow Up Boss
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -909,7 +904,7 @@ function AgentAuditPage() {
                 {agentDetail?.agent && (
                   <Button
                     size="sm"
-                    className="bg-gold hover:bg-gold-light text-navy-dark text-xs"
+                    className="bg-primary hover:bg-gold-light text-foreground text-xs"
                     onClick={() =>
                       handleStartSampling({
                         agent_fub_id: selectedAgentFubId,
@@ -929,7 +924,7 @@ function AgentAuditPage() {
                     }
                   >
                     <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-                    Sample & Grade 20 Leads
+                    Sample & grade 20 leads
                   </Button>
                 )}
               </div>
@@ -937,23 +932,23 @@ function AgentAuditPage() {
 
             {isLoadingDetail ? (
               <div className="text-center py-12 text-muted-foreground">
-                <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-gold" />
+                <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-accent" />
                 Loading agent audit records and evidence...
               </div>
             ) : (
               <div className="space-y-6">
                 {/* 1. Integrity Flags Section */}
-                <Card className="bg-card border-border/60">
-                  <CardHeader className="p-4 pb-2 border-b border-border/40">
+                <Card className="bg-card border-border">
+                  <CardHeader className="p-4 pb-2 border-b border-border">
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                      <AlertTriangle className="h-4 w-4 text-amber-500" />
-                      Data-Integrity Flags & Process Violations ({agentDetail?.flags?.length || 0})
+                      <AlertTriangle className="h-4 w-4 text-warning" />
+                      Data-integrity flags & process violations ({agentDetail?.flags?.length || 0})
                     </CardTitle>
                     <CardDescription className="text-xs">
                       Flagged by SQL integrity rules (short calls, completed tasks with no contact, stage jumps, etc.). Overrides are tracked.
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="p-4 divide-y divide-border/40">
+                  <CardContent className="p-4 divide-y divide-border">
                     {!agentDetail?.flags || agentDetail.flags.length === 0 ? (
                       <p className="text-xs text-muted-foreground py-2">
                         No integrity flags recorded for this agent.
@@ -965,23 +960,23 @@ function AgentAuditPage() {
                             <div className="flex items-center gap-2">
                               <Badge
                                 variant={flag.severity === "high" ? "destructive" : "outline"}
-                                className="text-[10px] uppercase tracking-wider"
+                                className="text-xs"
                               >
                                 {flag.severity}
                               </Badge>
                               <span className="font-semibold text-xs text-foreground">{flag.title}</span>
-                              <Badge className="bg-muted text-muted-foreground text-[10px]">
+                              <Badge className="bg-muted text-muted-foreground text-xs">
                                 {flag.status}
                               </Badge>
                               {flag.human_override_status !== "pending" && (
-                                <Badge className="bg-primary/15 text-primary text-[10px]">
+                                <Badge className="bg-accent-subtle text-accent text-xs">
                                   Human: {flag.human_override_status}
                                 </Badge>
                               )}
                             </div>
                             <p className="text-xs text-muted-foreground">{flag.description}</p>
                             {flag.evidence_summary && (
-                              <p className="text-[11px] font-mono text-gold/90 bg-muted/40 p-1.5 rounded">
+                              <p className="text-xs tabular-nums text-accent bg-muted p-1.5 rounded">
                                 Evidence: {flag.evidence_summary}
                               </p>
                             )}
@@ -990,9 +985,9 @@ function AgentAuditPage() {
                                 href={getFubLeadUrl(flag.lead_fub_id)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] text-gold hover:underline mt-1"
+                                className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
                               >
-                                View Lead in FUB #{flag.lead_fub_id}
+                                View lead in FUB #{flag.lead_fub_id}
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             )}
@@ -1002,7 +997,7 @@ function AgentAuditPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-7 text-xs border-emerald-500/40 text-emerald-500 hover:bg-emerald-500/10"
+                              className="h-7 text-xs border-success-line text-success hover:bg-success-subtle"
                               onClick={() => handleSaveFlagReview(flag.id, "confirmed", "agreed")}
                             >
                               <CheckCircle2 className="h-3 w-3 mr-1" />
@@ -1011,7 +1006,7 @@ function AgentAuditPage() {
                             <Button
                               size="sm"
                               variant="outline"
-                              className="h-7 text-xs border-muted-foreground/40 text-muted-foreground hover:bg-muted"
+                              className="h-7 text-xs border-border text-muted-foreground hover:bg-muted"
                               onClick={() => handleSaveFlagReview(flag.id, "dismissed", "disagreed")}
                             >
                               <XCircle className="h-3 w-3 mr-1" />
@@ -1026,38 +1021,38 @@ function AgentAuditPage() {
 
                 {/* 2. Compliance Risks Section */}
                 {agentDetail?.complianceFlags && agentDetail.complianceFlags.length > 0 && (
-                  <Card className="border-destructive/40 bg-destructive/5">
-                    <CardHeader className="p-4 pb-2 border-b border-destructive/20">
-                      <CardTitle className="text-sm font-semibold text-destructive flex items-center gap-2">
+                  <Card className="border-danger-line bg-danger-subtle">
+                    <CardHeader className="p-4 pb-2 border-b border-danger-line">
+                      <CardTitle className="text-sm font-semibold text-danger flex items-center gap-2">
                         <ShieldAlert className="h-4 w-4" />
-                        Compliance Concerns Flagged by Claude ({agentDetail.complianceFlags.length})
+                        Compliance concerns flagged by Claude ({agentDetail.complianceFlags.length})
                       </CardTitle>
-                      <CardDescription className="text-xs text-destructive/80">
+                      <CardDescription className="text-xs text-danger">
                         Fair Housing, pricing promises, or steering. These are NEVER scored and require direct leadership review.
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="p-4 space-y-3">
                       {agentDetail.complianceFlags.map((comp: AuditComplianceFlag) => (
-                        <div key={comp.id} className="bg-background border border-destructive/30 rounded p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div key={comp.id} className="bg-background border border-danger-line rounded p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
                           <div>
                             <div className="flex items-center gap-2">
-                              <Badge variant="destructive" className="text-[10px] uppercase">
+                              <Badge variant="destructive" className="text-xs">
                                 {comp.flag_type.replace("_", " ")}
                               </Badge>
                               <span className="text-xs font-semibold text-foreground">
-                                Quoted Violation:
+                                Quoted violation:
                               </span>
                             </div>
-                            <p className="text-xs italic font-serif text-foreground mt-1 bg-destructive/10 p-2 rounded border border-destructive/20">
+                            <p className="text-xs text-foreground mt-1 bg-danger-subtle p-2 rounded">
                               "{comp.exact_language}"
                             </p>
                             <a
                               href={getFubLeadUrl(comp.person_fub_id)}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-gold hover:underline mt-1"
+                              className="inline-flex items-center gap-1 text-xs text-accent hover:underline mt-1"
                             >
-                              View Lead #{comp.person_fub_id} in FUB
+                              View lead #{comp.person_fub_id} in FUB
                               <ExternalLink className="h-3 w-3" />
                             </a>
                           </div>
@@ -1069,7 +1064,7 @@ function AgentAuditPage() {
                               className="h-7 text-xs"
                               onClick={() => handleSaveComplianceReview(comp.id, "confirmed")}
                             >
-                              Confirm Risk
+                              Confirm risk
                             </Button>
                             <Button
                               size="sm"
@@ -1087,11 +1082,11 @@ function AgentAuditPage() {
                 )}
 
                 {/* 3. Sampled Graded Leads Section */}
-                <Card className="bg-card border-border/60">
-                  <CardHeader className="p-4 pb-2 border-b border-border/40">
+                <Card className="bg-card border-border">
+                  <CardHeader className="p-4 pb-2 border-b border-border">
                     <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-gold" />
-                      Claude Graded Sample Leads ({agentDetail?.sampledLeads?.length || 0})
+                      <Sparkles className="h-4 w-4 text-muted-foreground" />
+                      Claude graded sample leads ({agentDetail?.sampledLeads?.length || 0})
                     </CardTitle>
                     <CardDescription className="text-xs">
                       Randomly sampled leads graded against the rubric. Citations and excerpts are verified.
@@ -1104,8 +1099,8 @@ function AgentAuditPage() {
                       </div>
                     ) : (
                       agentDetail.sampledLeads.map((sl: AuditSampledLead) => (
-                        <div key={sl.id} className="border border-border/60 rounded-lg p-4 bg-muted/10 space-y-3">
-                          <div className="flex items-center justify-between border-b border-border/40 pb-2">
+                        <div key={sl.id} className="border border-border rounded-lg p-4 bg-muted space-y-3">
+                          <div className="flex items-center justify-between pb-2">
                             <div className="flex items-center gap-2">
                               <span className="font-semibold text-xs text-foreground">
                                 Lead #{sl.person_fub_id}
@@ -1114,18 +1109,18 @@ function AgentAuditPage() {
                                 href={sl.lead_url || getFubLeadUrl(sl.person_fub_id)}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-gold text-xs hover:underline flex items-center gap-1"
+                                className="text-accent text-xs hover:underline flex items-center gap-1"
                               >
-                                FUB Deep Link <ExternalLink className="h-3 w-3" />
+                                FUB deep link <ExternalLink className="h-3 w-3" />
                               </a>
-                              <Badge className="bg-muted text-muted-foreground text-[10px]">
+                              <Badge className="bg-muted text-muted-foreground text-xs">
                                 Month: {sl.audit_month}
                               </Badge>
                             </div>
                             <div>
                               {sl.overall_score ? (
-                                <Badge className="bg-gold/15 text-gold border-gold/30 font-bold text-xs">
-                                  Lead Score: {sl.overall_score} / 5.0
+                                <Badge className="bg-surface-2 text-text-secondary border-border font-semibold text-xs">
+                                  Lead score: {sl.overall_score} / 5.0
                                 </Badge>
                               ) : (
                                 <Badge variant="outline" className="text-xs">
@@ -1138,17 +1133,17 @@ function AgentAuditPage() {
                           {/* Criterion breakdown */}
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                             {(sl.grades ?? []).map((grade) => (
-                              <div key={grade.id} className="bg-card p-3 rounded border border-border/50 space-y-1.5 text-xs">
+                              <div key={grade.id} className="bg-card p-3 rounded border border-border space-y-1.5 text-xs">
                                 <div className="flex items-center justify-between">
                                   <span className="font-semibold text-foreground">
                                     {grade.criterion_key.replace(/_/g, " ")}
                                   </span>
                                   {grade.insufficient_evidence ? (
-                                    <Badge variant="outline" className="text-[10px] text-muted-foreground">
-                                      Insufficient Evidence
+                                    <Badge variant="outline" className="text-xs text-muted-foreground">
+                                      Insufficient evidence
                                     </Badge>
                                   ) : (
-                                    <Badge className="bg-gold/15 text-gold border-gold/30 font-bold text-xs">
+                                    <Badge className="bg-surface-2 text-text-secondary border-border font-semibold text-xs">
                                       {grade.human_override_score !== null && grade.human_override_score !== undefined
                                         ? `${grade.human_override_score} (Override)`
                                         : `${grade.score} / 5`}
@@ -1156,27 +1151,27 @@ function AgentAuditPage() {
                                   )}
                                 </div>
                                 {grade.reasoning && (
-                                  <p className="text-muted-foreground text-[11px] leading-relaxed">
+                                  <p className="text-muted-foreground text-xs leading-relaxed">
                                     {grade.reasoning}
                                   </p>
                                 )}
                                 {grade.excerpt && (
-                                  <p className="text-[11px] font-mono italic text-gold/90 bg-muted/40 p-1 rounded">
+                                  <p className="text-xs tabular-nums text-accent bg-muted p-1 rounded">
                                     Snippet: "{grade.excerpt}"
                                   </p>
                                 )}
 
                                 {/* Admin score override controls */}
-                                <div className="pt-1.5 flex items-center gap-1 border-t border-border/30">
-                                  <span className="text-[10px] text-muted-foreground">Override:</span>
+                                <div className="pt-1.5 flex items-center gap-1">
+                                  <span className="text-xs text-muted-foreground">Override:</span>
                                   {[1, 2, 3, 4, 5].map((val) => (
                                     <button
                                       key={val}
                                       type="button"
-                                      className={`h-5 w-5 rounded text-[10px] font-semibold border ${
+                                      className={`h-5 w-5 rounded text-xs font-semibold border ${
                                         (grade.human_override_score ?? grade.score) === val
-                                          ? "bg-gold text-navy-dark border-gold"
-                                          : "border-border/60 hover:bg-muted"
+                                          ? "bg-primary text-foreground border-accent"
+                                          : "border-border hover:bg-muted"
                                       }`}
                                       onClick={() => handleSaveGradeOverride(grade.id, val)}
                                     >
@@ -1186,7 +1181,7 @@ function AgentAuditPage() {
                                   {grade.human_override_score !== null && (
                                     <button
                                       type="button"
-                                      className="text-[10px] text-muted-foreground hover:text-foreground ml-1"
+                                      className="text-xs text-muted-foreground hover:text-foreground ml-1"
                                       onClick={() => handleSaveGradeOverride(grade.id, null)}
                                     >
                                       Reset
@@ -1210,9 +1205,9 @@ function AgentAuditPage() {
             TAB 3: REVIEW QUEUE
         ══════════════════════════════════════════════════════════════════════ */}
         <TabsContent value="reviews" className="space-y-6">
-          <Card className="bg-card border-border/60 shadow-sm">
-            <CardHeader className="p-4 pb-2 border-b border-border/40">
-              <CardTitle className="text-base font-semibold">Leadership Review Queue</CardTitle>
+          <Card className="bg-card border-border">
+            <CardHeader className="p-4 pb-2 border-b border-border">
+              <CardTitle className="text-base font-semibold">Leadership review queue</CardTitle>
               <CardDescription className="text-xs">
                 Nothing is final until a human approves it. Review open flags and grades requiring sign-off.
               </CardDescription>
@@ -1229,7 +1224,7 @@ function AgentAuditPage() {
                   className="text-xs"
                 >
                   <RotateCcw className="h-3 w-3 mr-1.5" />
-                  Refresh Pending Queue
+                  Refresh pending queue
                 </Button>
               </div>
             </CardContent>
@@ -1242,14 +1237,14 @@ function AgentAuditPage() {
         <TabsContent value="rubric" className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-foreground">Audit Rubric Criteria</h2>
+              <h2 className="text-base font-semibold text-foreground">Audit rubric criteria</h2>
               <p className="text-xs text-muted-foreground">
                 Define the criteria, weights, and 1/3/5 anchor definitions used by Claude to grade agent lead interactions.
               </p>
             </div>
             <Button
               size="sm"
-              className="bg-gold hover:bg-gold-light text-navy-dark text-xs"
+              className="bg-primary hover:bg-gold-light text-foreground text-xs"
               onClick={() => {
                 setEditingCriterion({
                   key: "",
@@ -1266,19 +1261,19 @@ function AgentAuditPage() {
               }}
             >
               <Plus className="h-3.5 w-3.5 mr-1.5" />
-              Add Rubric Criterion
+              Add rubric criterion
             </Button>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {rubricCriteria.map((c) => (
-              <Card key={c.id} className="bg-card border-border/60 shadow-sm flex flex-col justify-between">
-                <CardHeader className="p-4 pb-2 border-b border-border/40">
+              <Card key={c.id} className="bg-card border-border flex flex-col justify-between">
+                <CardHeader className="p-4 pb-2 border-b border-border">
                   <div className="flex items-center justify-between">
-                    <Badge variant="outline" className="text-[10px] text-gold border-gold/30">
+                    <Badge variant="outline" className="text-xs text-accent border-border">
                       {c.category}
                     </Badge>
-                    <span className="text-xs text-muted-foreground font-mono">
+                    <span className="text-xs text-muted-foreground tabular-nums">
                       Weight: {c.weight}x
                     </span>
                   </div>
@@ -1288,30 +1283,30 @@ function AgentAuditPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="p-4 space-y-2.5 text-xs">
-                  {c.description && <p className="text-foreground/90">{c.description}</p>}
-                  <div className="space-y-1.5 bg-muted/30 p-2.5 rounded border border-border/40 text-[11px]">
+                  {c.description && <p className="text-foreground">{c.description}</p>}
+                  <div className="space-y-1.5 bg-muted p-2.5 rounded border border-border text-xs">
                     <div>
-                      <strong className="text-destructive font-semibold">1 (Unacceptable):</strong> {c.anchor_1}
+                      <strong className="text-danger font-semibold">1 (Unacceptable):</strong> {c.anchor_1}
                     </div>
                     <div>
-                      <strong className="text-amber-500 font-semibold">3 (Standard):</strong> {c.anchor_3}
+                      <strong className="text-warning font-semibold">3 (Standard):</strong> {c.anchor_3}
                     </div>
                     <div>
-                      <strong className="text-emerald-500 font-semibold">5 (Exemplary):</strong> {c.anchor_5}
+                      <strong className="text-success font-semibold">5 (Exemplary):</strong> {c.anchor_5}
                     </div>
                   </div>
                   <div className="pt-2 flex justify-end">
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs border-border/80"
+                      className="h-7 text-xs border-border"
                       onClick={() => {
                         setEditingCriterion(c);
                         setShowCriterionModal(true);
                       }}
                     >
                       <Sliders className="h-3 w-3 mr-1" />
-                      Edit Anchors
+                      Edit anchors
                     </Button>
                   </div>
                 </CardContent>
@@ -1324,9 +1319,9 @@ function AgentAuditPage() {
             TAB 5: CALIBRATION SUPPORT
         ══════════════════════════════════════════════════════════════════════ */}
         <TabsContent value="calibration" className="space-y-6">
-          <div className="flex items-center justify-between border-b border-border/40 pb-4">
+          <div className="flex items-center justify-between pb-4">
             <div>
-              <h2 className="text-base font-bold text-foreground">Calibration Support Engine</h2>
+              <h2 className="text-base font-semibold text-foreground">Calibration support engine</h2>
               <p className="text-xs text-muted-foreground">
                 Validate agreement between human grades and Claude before running monthly audits. Re-run whenever prompt or rubric changes.
               </p>
@@ -1335,32 +1330,32 @@ function AgentAuditPage() {
               <Button
                 size="sm"
                 variant="outline"
-                className="text-xs border-border/80"
+                className="text-xs border-border"
                 onClick={() => setShowNewCalSetModal(true)}
               >
                 <Plus className="h-3 w-3 mr-1" />
-                New Calibration Set
+                New calibration set
               </Button>
               <Button
                 size="sm"
-                className="bg-gold hover:bg-gold-light text-navy-dark text-xs"
+                className="bg-primary hover:bg-gold-light text-foreground text-xs"
                 onClick={handleRunCalibrationTest}
                 disabled={calibrationLeads.length === 0}
               >
                 <Play className="h-3 w-3 mr-1" />
-                Run Claude Evaluation
+                Run Claude evaluation
               </Button>
             </div>
           </div>
 
           {/* Set Selector */}
           <div className="flex items-center gap-4">
-            <span className="text-xs font-semibold text-muted-foreground">Active Calibration Set:</span>
+            <span className="text-xs font-semibold text-muted-foreground">Active calibration set:</span>
             <Select
               value={selectedCalibrationSetId || ""}
               onValueChange={(val) => setSelectedCalibrationSetId(val)}
             >
-              <SelectTrigger className="w-72 h-8 text-xs bg-muted/30">
+              <SelectTrigger className="w-72 h-8 text-xs bg-muted">
                 <SelectValue placeholder="Choose a calibration set" />
               </SelectTrigger>
               <SelectContent>
@@ -1374,21 +1369,21 @@ function AgentAuditPage() {
             <Button
               size="sm"
               variant="outline"
-              className="h-8 text-xs border-border/80"
+              className="h-8 text-xs border-border"
               onClick={() => setShowAddCalLeadModal(true)}
               disabled={!selectedCalibrationSetId}
             >
-              <Plus className="h-3 w-3 mr-1 text-gold" />
-              Add Benchmark Lead
+              <Plus className="h-3 w-3 mr-1 text-muted-foreground" />
+              Add benchmark lead
             </Button>
           </div>
 
           {/* Benchmark Leads Table & Agreement */}
-          <Card className="bg-card border-border/60">
-            <CardHeader className="p-4 pb-2 border-b border-border/40">
+          <Card className="bg-card border-border">
+            <CardHeader className="p-4 pb-2 border-b border-border">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <Scale className="h-4 w-4 text-gold" />
-                Benchmark Agreement Matrix
+                <Scale className="h-4 w-4 text-muted-foreground" />
+                Benchmark agreement matrix
               </CardTitle>
               <CardDescription className="text-xs">
                 Compares Human Gold Standard scores with Claude scores per criterion. Exact match and within-1-point rates are computed automatically.
@@ -1401,7 +1396,7 @@ function AgentAuditPage() {
                 </div>
               ) : (
                 calibrationLeads.map((lead) => (
-                  <div key={lead.id} className="border border-border/60 rounded-lg p-3 space-y-2 bg-muted/10">
+                  <div key={lead.id} className="border border-border rounded-lg p-3 space-y-2 bg-muted">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
                         <span>{lead.lead_name || `Lead #${lead.person_fub_id}`}</span>
@@ -1409,12 +1404,12 @@ function AgentAuditPage() {
                           href={getFubLeadUrl(lead.person_fub_id)}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-gold hover:underline flex items-center gap-1 font-normal text-[11px]"
+                          className="text-accent hover:underline flex items-center gap-1 font-normal text-xs"
                         >
                           FUB #{lead.person_fub_id} <ExternalLink className="h-3 w-3" />
                         </a>
                       </div>
-                      <span className="text-[11px] text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {lead.timeline_json?.length || 0} activities in timeline
                       </span>
                     </div>
@@ -1424,11 +1419,11 @@ function AgentAuditPage() {
                       {rubricCriteria.map((c) => {
                         const gradeMatch = (lead.grades ?? []).find((g) => g.criterion_id === c.id);
                         return (
-                          <div key={c.id} className="bg-card p-2.5 rounded border border-border/40 flex items-center justify-between">
+                          <div key={c.id} className="bg-card p-2.5 rounded border border-border flex items-center justify-between">
                             <div>
                               <span className="font-medium text-foreground">{c.name}</span>
-                              <div className="text-[11px] text-muted-foreground">
-                                Human: <strong className="text-foreground">{gradeMatch?.human_score ?? "Unset"}</strong> | Claude: <strong className="text-gold">{gradeMatch?.claude_score ?? "Pending"}</strong>
+                              <div className="text-xs text-muted-foreground">
+                                Human: <strong className="text-foreground">{gradeMatch?.human_score ?? "Unset"}</strong> | Claude: <strong className="text-accent">{gradeMatch?.claude_score ?? "Pending"}</strong>
                               </div>
                             </div>
                             <div className="flex items-center gap-1">
@@ -1436,10 +1431,10 @@ function AgentAuditPage() {
                                 <button
                                   key={val}
                                   type="button"
-                                  className={`h-5 w-5 rounded text-[10px] font-semibold border ${
+                                  className={`h-5 w-5 rounded text-xs font-semibold border ${
                                     gradeMatch?.human_score === val
-                                      ? "bg-primary text-primary-foreground border-primary"
-                                      : "border-border/60 hover:bg-muted"
+                                      ? "bg-primary text-primary-foreground border-accent"
+                                      : "border-border hover:bg-muted"
                                   }`}
                                   onClick={async () => {
                                     await saveCalibrationHumanGrade({
@@ -1477,14 +1472,14 @@ function AgentAuditPage() {
       <Dialog open={showEmailModal} onOpenChange={setShowEmailModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Email Monthly Audit Report</DialogTitle>
+            <DialogTitle>Email monthly audit report</DialogTitle>
             <DialogDescription>
               Dispatches the monthly team performance and conversation quality rollup directly to leadership.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 text-xs">
             <div>
-              <label className="font-semibold text-foreground">Recipient Email</label>
+              <label className="font-semibold text-foreground">Recipient email</label>
               <Input
                 value={emailRecipient}
                 onChange={(e) => setEmailRecipient(e.target.value)}
@@ -1493,7 +1488,7 @@ function AgentAuditPage() {
               />
             </div>
             <div>
-              <label className="font-semibold text-foreground">Audit Month (YYYY-MM)</label>
+              <label className="font-semibold text-foreground">Audit month (YYYY-MM)</label>
               <Input
                 value={emailMonth}
                 onChange={(e) => setEmailMonth(e.target.value)}
@@ -1510,9 +1505,9 @@ function AgentAuditPage() {
               size="sm"
               onClick={handleSendMonthlyReport}
               disabled={isSendingEmail}
-              className="bg-gold hover:bg-gold-light text-navy-dark font-medium"
+              className="bg-primary hover:bg-gold-light text-foreground font-medium"
             >
-              {isSendingEmail ? "Sending..." : "Send Audit Report"}
+              {isSendingEmail ? "Sending..." : "Send audit report"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1522,22 +1517,22 @@ function AgentAuditPage() {
       <Dialog open={showSamplingModal} onOpenChange={setShowSamplingModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Sample & Grade Leads for {sampleTargetAgent?.agent_name}</DialogTitle>
+            <DialogTitle>Sample & grade leads for {sampleTargetAgent?.agent_name}</DialogTitle>
             <DialogDescription>
               Randomly samples leads assigned to this agent, anonymizes the agent name as "Agent A", and evaluates chronological timelines against the rubric.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-2 text-xs">
-            <div className="rounded-md bg-muted/40 p-3 border border-border/60 space-y-1.5">
+            <div className="rounded-md bg-muted p-3 border border-border space-y-1.5">
               <div className="flex justify-between items-center text-muted-foreground">
-                <span>Active Leads in Scope:</span>
+                <span>Active leads in scope:</span>
                 <Badge variant="outline" className="text-foreground font-semibold text-xs">
                   {sampleTargetAgent?.total_assigned_leads ?? 0} leads
                 </Badge>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
-                <span>Evaluation Model:</span>
-                <span className="font-mono text-gold text-[11px] font-medium">claude-sonnet-5</span>
+                <span>Evaluation model:</span>
+                <span className="tabular-nums text-accent text-xs font-medium">claude-sonnet-5</span>
               </div>
             </div>
 
@@ -1551,7 +1546,7 @@ function AgentAuditPage() {
                 onChange={(e) => setSampleSize(Math.max(1, Number(e.target.value)))}
                 className="mt-1 text-xs"
               />
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Claude reviews communication threads (calls, notes, texts) and evaluates compliance and conversational quality.
               </p>
             </div>
@@ -1564,9 +1559,9 @@ function AgentAuditPage() {
               size="sm"
               onClick={handleExecuteSampling}
               disabled={isGrading}
-              className="bg-gold hover:bg-gold-light text-navy-dark font-medium"
+              className="bg-primary hover:bg-gold-light text-foreground font-medium"
             >
-              {isGrading ? "Grading..." : "Start Grading"}
+              {isGrading ? "Grading..." : "Start grading"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1576,7 +1571,7 @@ function AgentAuditPage() {
       <Dialog open={showCriterionModal} onOpenChange={setShowCriterionModal}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingCriterion.id ? "Edit Rubric Criterion" : "New Rubric Criterion"}</DialogTitle>
+            <DialogTitle>{editingCriterion.id ? "Edit rubric criterion" : "New rubric criterion"}</DialogTitle>
             <DialogDescription>
               Anchors define the expectations for 1, 3, and 5 scores. Claude reads these anchors verbatim to evaluate conversations.
             </DialogDescription>
@@ -1584,7 +1579,7 @@ function AgentAuditPage() {
           <form onSubmit={handleSaveRubricCriterion} className="space-y-3 text-xs">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="font-semibold text-foreground">Criterion Name</label>
+                <label className="font-semibold text-foreground">Criterion name</label>
                 <Input
                   value={editingCriterion.name || ""}
                   onChange={(e) => setEditingCriterion({ ...editingCriterion, name: e.target.value })}
@@ -1594,7 +1589,7 @@ function AgentAuditPage() {
                 />
               </div>
               <div>
-                <label className="font-semibold text-foreground">Key Identifier</label>
+                <label className="font-semibold text-foreground">Key identifier</label>
                 <Input
                   value={editingCriterion.key || ""}
                   onChange={(e) => setEditingCriterion({ ...editingCriterion, key: e.target.value })}
@@ -1615,7 +1610,7 @@ function AgentAuditPage() {
             </div>
 
             <div>
-              <label className="font-semibold text-destructive">Anchor 1 (Unacceptable / Detrimental)</label>
+              <label className="font-semibold text-danger">Anchor 1 (unacceptable / detrimental)</label>
               <Textarea
                 rows={2}
                 value={editingCriterion.anchor_1 || ""}
@@ -1627,7 +1622,7 @@ function AgentAuditPage() {
             </div>
 
             <div>
-              <label className="font-semibold text-amber-500">Anchor 3 (Standard / Acceptable Competency)</label>
+              <label className="font-semibold text-warning">Anchor 3 (standard / acceptable competency)</label>
               <Textarea
                 rows={2}
                 value={editingCriterion.anchor_3 || ""}
@@ -1639,7 +1634,7 @@ function AgentAuditPage() {
             </div>
 
             <div>
-              <label className="font-semibold text-emerald-500">Anchor 5 (Exemplary / World-Class)</label>
+              <label className="font-semibold text-success">Anchor 5 (exemplary / world-class)</label>
               <Textarea
                 rows={2}
                 value={editingCriterion.anchor_5 || ""}
@@ -1654,8 +1649,8 @@ function AgentAuditPage() {
               <Button type="button" variant="outline" size="sm" onClick={() => setShowCriterionModal(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="bg-gold hover:bg-gold-light text-navy-dark font-medium">
-                Save Criterion
+              <Button type="submit" size="sm" className="bg-primary hover:bg-gold-light text-foreground font-medium">
+                Save criterion
               </Button>
             </DialogFooter>
           </form>
@@ -1666,14 +1661,14 @@ function AgentAuditPage() {
       <Dialog open={showAddCalLeadModal} onOpenChange={setShowAddCalLeadModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Add Benchmark Lead to Calibration Set</DialogTitle>
+            <DialogTitle>Add benchmark lead to calibration set</DialogTitle>
             <DialogDescription>
               Enter the Follow Up Boss Person ID. The timeline will be imported and prepared for calibration benchmarking.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
             <div>
-              <label className="font-semibold text-foreground">FUB Person ID</label>
+              <label className="font-semibold text-foreground">FUB person ID</label>
               <Input
                 value={calLeadPersonId}
                 onChange={(e) => setCalLeadPersonId(e.target.value)}
@@ -1682,7 +1677,7 @@ function AgentAuditPage() {
               />
             </div>
             <div>
-              <label className="font-semibold text-foreground">Notes / Context for Human Evaluators</label>
+              <label className="font-semibold text-foreground">Notes / context for human evaluators</label>
               <Textarea
                 rows={2}
                 value={calLeadNotes}
@@ -1696,8 +1691,8 @@ function AgentAuditPage() {
             <Button variant="outline" size="sm" onClick={() => setShowAddCalLeadModal(false)}>
               Cancel
             </Button>
-            <Button size="sm" onClick={handleAddCalibrationLead} className="bg-gold hover:bg-gold-light text-navy-dark">
-              Import Lead
+            <Button size="sm" onClick={handleAddCalibrationLead} className="bg-primary hover:bg-gold-light text-foreground">
+              Import lead
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1707,14 +1702,14 @@ function AgentAuditPage() {
       <Dialog open={showNewCalSetModal} onOpenChange={setShowNewCalSetModal}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Create Calibration Set</DialogTitle>
+            <DialogTitle>Create calibration set</DialogTitle>
             <DialogDescription>
               A calibration set holds reference leads with human-evaluated scores to benchmark LLM accuracy.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 py-2 text-xs">
             <div>
-              <label className="font-semibold text-foreground">Set Name</label>
+              <label className="font-semibold text-foreground">Set name</label>
               <Input
                 value={newCalSetName}
                 onChange={(e) => setNewCalSetName(e.target.value)}
@@ -1755,9 +1750,9 @@ function AgentAuditPage() {
                   toast.error(`Failed: ${err.message}`);
                 }
               }}
-              className="bg-gold hover:bg-gold-light text-navy-dark"
+              className="bg-primary hover:bg-gold-light text-foreground"
             >
-              Create Set
+              Create set
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -7,7 +7,6 @@ import {
   Search,
   CheckCircle2,
   Clock,
-  AlertTriangle,
   BookOpen,
   ClipboardCheck,
   Trash2,
@@ -15,7 +14,6 @@ import {
   Calendar,
   Loader2,
   Check,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -37,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { confirmAction } from "@/components/confirm-action";
 
 // ============================================================================
 // REUSABLE ASSIGN-TO-PEOPLE DIALOG
@@ -183,20 +182,20 @@ export function AssignPlaybookDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] p-0 flex flex-col bg-surface-1 border border-border rounded-2xl overflow-hidden shadow-2xl">
+      <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] p-0 flex flex-col bg-surface-1 border border-border rounded-lg overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-border bg-surface-2/60 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 border-b border-border bg-surface-2 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold">
+            <div className="h-9 w-9 rounded-lg bg-surface-2 flex items-center justify-center text-muted-foreground">
               <UserPlus className="h-4.5 w-4.5" />
             </div>
             <div>
               <DialogHeader className="text-left space-y-0">
-                <DialogTitle className="text-base font-bold text-foreground">
-                  Assign Course or Playbook
+                <DialogTitle className="text-base font-semibold text-foreground">
+                  Assign course or playbook
                 </DialogTitle>
               </DialogHeader>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Pick specific agents or staff and track their exact lesson &amp; quiz completion.
               </p>
             </div>
@@ -206,29 +205,29 @@ export function AssignPlaybookDialog({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {/* Course vs Lesson toggle */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-surface-2 border border-border">
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-lg bg-surface-2">
             <button
               type="button"
               onClick={() => setAssignType("course")}
-              className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 assignType === "course"
-                  ? "bg-gold text-navy shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              Entire Course
+              Entire course
             </button>
             <button
               type="button"
               onClick={() => setAssignType("lesson")}
               disabled={playbooks.length === 0}
-              className={`py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 assignType === "lesson"
-                  ? "bg-gold text-navy shadow-xs"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground disabled:opacity-40"
               }`}
             >
-              Single Playbook / Lesson
+              Single playbook / lesson
             </button>
           </div>
 
@@ -239,7 +238,7 @@ export function AssignPlaybookDialog({
               <select
                 value={selectedCourseId}
                 onChange={(e) => setSelectedCourseId(e.target.value)}
-                className="w-full h-10 rounded-xl border border-border bg-surface-2 px-3 text-xs font-semibold text-foreground"
+                className="w-full h-10 rounded-md border border-border bg-surface-2 px-3 text-xs font-semibold text-foreground"
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -251,12 +250,12 @@ export function AssignPlaybookDialog({
           ) : (
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-muted-foreground">
-                Playbook / Lesson *
+                Playbook / lesson *
               </Label>
               <select
                 value={selectedPlaybookId}
                 onChange={(e) => setSelectedPlaybookId(e.target.value)}
-                className="w-full h-10 rounded-xl border border-border bg-surface-2 px-3 text-xs font-semibold text-foreground"
+                className="w-full h-10 rounded-md border border-border bg-surface-2 px-3 text-xs font-semibold text-foreground"
               >
                 {playbooks
                   .filter((p) => p.status === "published")
@@ -273,21 +272,21 @@ export function AssignPlaybookDialog({
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <Label className="text-xs font-semibold text-muted-foreground">
-                Select People ({selectedEmails.size} selected)
+                Select people ({selectedEmails.size} selected)
               </Label>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={selectAllFiltered}
-                  className="text-[11px] font-semibold text-gold hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-accent hover:underline cursor-pointer"
                 >
-                  Select All ({filteredPeople.length})
+                  Select all ({filteredPeople.length})
                 </button>
                 {selectedEmails.size > 0 && (
                   <button
                     type="button"
                     onClick={() => setSelectedEmails(new Set())}
-                    className="text-[11px] font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="text-xs font-semibold text-muted-foreground hover:text-foreground cursor-pointer"
                   >
                     Clear
                   </button>
@@ -301,14 +300,14 @@ export function AssignPlaybookDialog({
                 value={peopleSearch}
                 onChange={(e) => setPeopleSearch(e.target.value)}
                 placeholder="Search by agent name or email..."
-                className="pl-9 h-9 text-xs bg-surface-2 border-border rounded-xl"
+                className="pl-9 h-9 text-xs rounded-md"
               />
             </div>
 
-            <div className="max-h-56 overflow-y-auto rounded-xl border border-border bg-surface-2/30 divide-y divide-border/40">
+            <div className="max-h-56 overflow-y-auto rounded-lg bg-surface-2 divide-y divide-border">
               {loadingPeople ? (
                 <div className="p-8 text-center">
-                  <Loader2 className="h-5 w-5 animate-spin text-gold mx-auto" />
+                  <Loader2 className="h-5 w-5 animate-spin text-accent mx-auto" />
                 </div>
               ) : filteredPeople.length === 0 ? (
                 <p className="p-6 text-center text-xs text-muted-foreground">
@@ -323,14 +322,14 @@ export function AssignPlaybookDialog({
                       type="button"
                       onClick={() => toggleEmail(person.email)}
                       className={`w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
-                        checked ? "bg-gold/10" : "hover:bg-surface-2/60"
+                        checked ? "bg-accent-subtle" : "hover:bg-surface-2"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
                           className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 ${
                             checked
-                              ? "bg-gold border-gold text-navy"
+                              ? "bg-primary border-accent text-primary-foreground"
                               : "bg-surface-1 border-border"
                           }`}
                         >
@@ -340,12 +339,12 @@ export function AssignPlaybookDialog({
                           <p className="text-xs font-semibold text-foreground truncate">
                             {person.name}
                           </p>
-                          <p className="text-[11px] text-muted-foreground truncate">
+                          <p className="text-xs text-muted-foreground truncate">
                             {person.email}
                           </p>
                         </div>
                       </div>
-                      <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-1 border border-border text-muted-foreground shrink-0">
+                      <span className="text-xs px-2 py-0.5 rounded-md bg-surface-1 border border-border text-muted-foreground shrink-0">
                         {person.source}
                       </span>
                     </button>
@@ -359,37 +358,37 @@ export function AssignPlaybookDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label className="text-xs font-semibold text-muted-foreground">
-                Target Due Date (Optional)
+                Target due date (optional)
               </Label>
               <Input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="h-9 text-xs bg-surface-2 border-border rounded-xl"
+                className="h-9 text-xs rounded-md"
               />
             </div>
 
-            <div className="flex items-center justify-between p-3 rounded-xl bg-surface-2/50 border border-border self-end h-9">
-              <span className="text-xs font-semibold text-foreground">Required Training</span>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-surface-2 self-end h-9">
+              <span className="text-xs font-semibold text-foreground">Required training</span>
               <Switch checked={required} onCheckedChange={setRequired} />
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
               <Label className="text-xs font-semibold text-muted-foreground">
-                Note to Agent (Optional)
+                Note to agent (optional)
               </Label>
               <Input
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g. Complete Sections 1–3 before Monday morning huddle"
-                className="h-9 text-xs bg-surface-2 border-border rounded-xl"
+                className="h-9 text-xs rounded-md"
               />
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-border bg-surface-2/50 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-3.5 border-t border-border bg-surface-2 flex items-center justify-between gap-3 shrink-0">
           <Button
             type="button"
             variant="ghost"
@@ -404,7 +403,7 @@ export function AssignPlaybookDialog({
             size="sm"
             disabled={saving || selectedEmails.size === 0}
             onClick={handleAssign}
-            className="h-9 px-5 bg-gold hover:bg-gold/90 text-navy font-bold text-xs cursor-pointer gap-1.5"
+            className="h-9 px-5 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs cursor-pointer gap-1.5"
           >
             {saving ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -482,9 +481,9 @@ export function PlaybookAssignmentsTracker({
 
   const handleRemove = async (row: AdminAssignmentProgressRow) => {
     if (
-      !window.confirm(
+      !(await confirmAction(
         `Unassign "${row.playbook_title || row.product_name}" from ${row.agent_name}?`,
-      )
+      ))
     ) {
       return;
     }
@@ -500,11 +499,11 @@ export function PlaybookAssignmentsTracker({
   const statusBadge = (status: AdminAssignmentProgressRow["status_label"]) => {
     switch (status) {
       case "completed":
-        return "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+        return "bg-success-subtle text-success border-success-line";
       case "overdue":
-        return "bg-rose-500/15 text-rose-400 border-rose-500/30";
+        return "bg-danger-subtle text-danger border-danger-line";
       case "in_progress":
-        return "bg-blue-500/15 text-blue-400 border-blue-500/30";
+        return "bg-info-subtle text-info border-info-line";
       default:
         return "bg-surface-2 text-muted-foreground border-border";
     }
@@ -528,31 +527,31 @@ export function PlaybookAssignmentsTracker({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: "Total Assigned", value: summary.total, tone: "text-foreground" },
-          { label: "Completed", value: summary.completed, tone: "text-emerald-400" },
-          { label: "In Progress", value: summary.in_progress, tone: "text-blue-400" },
-          { label: "Not Started", value: summary.not_started, tone: "text-muted-foreground" },
-          { label: "Overdue", value: summary.overdue, tone: "text-rose-400" },
+          { label: "Total assigned", value: summary.total, tone: "text-foreground" },
+          { label: "Completed", value: summary.completed, tone: "text-success" },
+          { label: "In progress", value: summary.in_progress, tone: "text-info" },
+          { label: "Not started", value: summary.not_started, tone: "text-muted-foreground" },
+          { label: "Overdue", value: summary.overdue, tone: "text-danger" },
           {
-            label: "Avg Progress",
+            label: "Avg progress",
             value: `${summary.avg_completion_percent}%`,
-            tone: "text-gold",
+            tone: "text-accent",
           },
         ].map((kpi) => (
           <div
             key={kpi.label}
-            className="rounded-xl border border-border bg-surface-1 p-3.5 space-y-1"
+            className="rounded-lg border border-border bg-surface-1 p-3.5 space-y-1"
           >
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-muted-foreground">
               {kpi.label}
             </p>
-            <p className={`text-xl font-extrabold tabular-nums ${kpi.tone}`}>{kpi.value}</p>
+            <p className={`text-xl font-semibold tabular-nums ${kpi.tone}`}>{kpi.value}</p>
           </div>
         ))}
       </div>
 
       {/* Controls Bar */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 rounded-2xl bg-surface-1 border border-border">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 p-4 rounded-lg bg-surface-1 border border-border">
         <div className="flex flex-wrap items-center gap-2.5 flex-1">
           <div className="relative flex-1 min-w-[200px] max-w-sm">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -560,7 +559,7 @@ export function PlaybookAssignmentsTracker({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search agent, course, or current lesson..."
-              className="pl-9 h-9 text-xs bg-surface-2 border-border"
+              className="pl-9 h-9 text-xs"
             />
           </div>
 
@@ -569,7 +568,7 @@ export function PlaybookAssignmentsTracker({
             onChange={(e) => setCourseFilter(e.target.value)}
             className="h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground"
           >
-            <option value="all">All Courses</option>
+            <option value="all">All courses</option>
             {products.map((p) => (
               <option key={p.id} value={p.name}>
                 {p.name}
@@ -582,90 +581,90 @@ export function PlaybookAssignmentsTracker({
             onChange={(e) => setStatusFilter(e.target.value)}
             className="h-9 rounded-md border border-border bg-surface-2 px-3 text-xs text-foreground"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">All statuses</option>
             <option value="overdue">Overdue</option>
-            <option value="in_progress">In Progress</option>
-            <option value="not_started">Not Started</option>
+            <option value="in_progress">In progress</option>
+            <option value="not_started">Not started</option>
             <option value="completed">Completed</option>
           </select>
         </div>
 
         <Button
           onClick={() => setAssignOpen(true)}
-          className="h-9 px-4 bg-gold hover:bg-gold/90 text-navy font-bold text-xs cursor-pointer gap-1.5 shrink-0"
+          className="h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs cursor-pointer gap-1.5 shrink-0"
         >
           <UserPlus className="h-3.5 w-3.5" />
-          <span>Assign to People</span>
+          <span>Assign to people</span>
         </Button>
       </div>
 
       {/* Tracker Table */}
       {isLoading ? (
         <div className="py-16 text-center space-y-2">
-          <Loader2 className="h-7 w-7 animate-spin text-gold mx-auto" />
+          <Loader2 className="h-7 w-7 animate-spin text-accent mx-auto" />
           <p className="text-xs text-muted-foreground">Loading learner progress...</p>
         </div>
       ) : filteredRows.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-border bg-surface-1/50 p-12 text-center space-y-3">
-          <Users className="h-10 w-10 text-gold/60 mx-auto" />
-          <h4 className="text-sm font-bold text-foreground">
+        <div className="rounded-lg border-2 border-dashed border-border bg-surface-1 p-12 text-center space-y-3">
+          <Users className="h-10 w-10 text-muted-foreground mx-auto" />
+          <h4 className="text-sm font-semibold text-foreground">
             {rows.length === 0
-              ? "No Playbooks Assigned to Specific People Yet"
-              : "No Assignments Match Your Filters"}
+              ? "No playbooks assigned to specific people yet"
+              : "No assignments match your filters"}
           </h4>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             Assign any course or playbook to specific agents to track exactly which lesson they are on, quiz scores, and due dates.
           </p>
           <Button
             onClick={() => setAssignOpen(true)}
-            className="mt-1 h-9 px-4 bg-gold hover:bg-gold/90 text-navy font-bold text-xs cursor-pointer gap-1.5"
+            className="mt-1 h-9 px-4 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold text-xs cursor-pointer gap-1.5"
           >
             <UserPlus className="h-3.5 w-3.5" />
-            <span>Assign First Course</span>
+            <span>Assign first course</span>
           </Button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-border bg-surface-1 overflow-hidden">
+        <div className="rounded-lg border border-border bg-surface-1 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-surface-2/70 text-muted-foreground font-bold border-b border-border uppercase tracking-wider text-[10px]">
+              <thead className="bg-surface-2 text-muted-foreground font-semibold border-b border-border text-xs">
                 <tr>
                   <th className="p-4">Person</th>
-                  <th className="p-4">Assigned Course / Lesson</th>
+                  <th className="p-4">Assigned course / lesson</th>
                   <th className="p-4">Progress</th>
-                  <th className="p-4">Where They Are At</th>
+                  <th className="p-4">Where they are at</th>
                   <th className="p-4">Quizzes</th>
-                  <th className="p-4">Status / Due</th>
+                  <th className="p-4">Status / due</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border">
                 {filteredRows.map((row) => (
                   <tr
                     key={row.assignment_id}
                     onClick={() => setDetailRow(row)}
-                    className="hover:bg-surface-2/50 transition-colors cursor-pointer"
+                    className="hover:bg-surface-2 transition-colors cursor-pointer"
                   >
                     <td className="p-4">
-                      <p className="font-bold text-foreground">{row.agent_name}</p>
-                      <p className="text-[11px] text-muted-foreground">{row.agent_email}</p>
+                      <p className="font-semibold text-foreground">{row.agent_name}</p>
+                      <p className="text-xs text-muted-foreground">{row.agent_email}</p>
                     </td>
 
                     <td className="p-4">
                       <p className="font-semibold text-foreground">
                         {row.playbook_title || row.product_name}
                       </p>
-                      <p className="text-[11px] text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {row.assignment_type === "course"
-                          ? "Full Course"
+                          ? "Full course"
                           : `Single Playbook • ${row.product_name}`}
                       </p>
                     </td>
 
                     <td className="p-4 min-w-[160px]">
                       <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="font-bold text-foreground tabular-nums">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold text-foreground tabular-nums">
                             {row.percent_complete}%
                           </span>
                           <span className="text-muted-foreground">
@@ -674,8 +673,8 @@ export function PlaybookAssignmentsTracker({
                         </div>
                         <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
                           <div
-                            className={`h-full transition-all ${
-                              row.percent_complete === 100 ? "bg-emerald-400" : "bg-gold"
+                            className={`h-full transition-[width] ${
+                              row.percent_complete === 100 ? "bg-success" : "bg-primary"
                             }`}
                             style={{ width: `${row.percent_complete}%` }}
                           />
@@ -685,7 +684,7 @@ export function PlaybookAssignmentsTracker({
 
                     <td className="p-4 max-w-[220px]">
                       {row.status_label === "completed" ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold text-[11px]">
+                        <span className="inline-flex items-center gap-1 text-success font-semibold text-xs">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Finished all lessons
                         </span>
                       ) : row.current_lesson_title ? (
@@ -693,7 +692,7 @@ export function PlaybookAssignmentsTracker({
                           <p className="text-xs font-medium text-foreground truncate">
                             {row.current_lesson_title}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {row.last_active_at
                               ? `Active ${new Date(row.last_active_at).toLocaleDateString()}`
                               : "Hasn't opened yet"}
@@ -707,9 +706,9 @@ export function PlaybookAssignmentsTracker({
                     <td className="p-4 whitespace-nowrap">
                       {row.quizzes_total > 0 ? (
                         <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-semibold border ${
                             row.quizzes_passed === row.quizzes_total
-                              ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
+                              ? "bg-success-subtle text-success border-success-line"
                               : "bg-surface-2 text-foreground border-border"
                           }`}
                         >
@@ -717,7 +716,7 @@ export function PlaybookAssignmentsTracker({
                           {row.quizzes_passed}/{row.quizzes_total} passed
                         </span>
                       ) : (
-                        <span className="text-muted-foreground text-[11px]">No quizzes</span>
+                        <span className="text-muted-foreground text-xs">No quizzes</span>
                       )}
                     </td>
 
@@ -725,14 +724,14 @@ export function PlaybookAssignmentsTracker({
                       <div className="space-y-1">
                         <Badge
                           variant="outline"
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusBadge(
+                          className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${statusBadge(
                             row.status_label,
                           )}`}
                         >
                           {statusText(row.status_label)}
                         </Badge>
                         {row.due_date && (
-                          <p className="text-[10px] text-muted-foreground flex items-center gap-1">
+                          <p className="text-xs text-muted-foreground flex items-center gap-1">
                             <Calendar className="h-2.5 w-2.5" />
                             Due {row.due_date}
                           </p>
@@ -749,7 +748,7 @@ export function PlaybookAssignmentsTracker({
                           size="sm"
                           variant="ghost"
                           onClick={() => setDetailRow(row)}
-                          className="h-8 px-2 text-xs text-muted-foreground hover:text-gold cursor-pointer"
+                          className="h-8 px-2 text-xs text-muted-foreground hover:text-accent cursor-pointer"
                         >
                           <Eye className="h-3.5 w-3.5 mr-1" />
                           Details
@@ -758,7 +757,7 @@ export function PlaybookAssignmentsTracker({
                           size="sm"
                           variant="ghost"
                           onClick={() => handleRemove(row)}
-                          className="h-8 w-8 p-0 text-muted-foreground hover:text-rose-400 cursor-pointer"
+                          className="h-8 w-8 p-0 text-muted-foreground hover:text-danger cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -784,12 +783,12 @@ export function PlaybookAssignmentsTracker({
 
       {/* Per-Person Breakdown Detail Dialog */}
       <Dialog open={!!detailRow} onOpenChange={(o) => !o && setDetailRow(null)}>
-        <DialogContent className="max-w-2xl w-[95vw] max-h-[88vh] p-0 flex flex-col bg-surface-1 border border-border rounded-2xl overflow-hidden">
+        <DialogContent className="max-w-2xl w-[95vw] max-h-[88vh] p-0 flex flex-col bg-surface-1 border border-border rounded-lg overflow-hidden">
           {detailRow && (
             <>
-              <div className="px-6 py-4 border-b border-border bg-surface-2/60">
+              <div className="px-6 py-4 border-b border-border bg-surface-2">
                 <DialogHeader className="text-left space-y-1">
-                  <DialogTitle className="text-base font-bold text-foreground">
+                  <DialogTitle className="text-base font-semibold text-foreground">
                     {detailRow.agent_name} — {detailRow.playbook_title || detailRow.product_name}
                   </DialogTitle>
                 </DialogHeader>
@@ -799,7 +798,7 @@ export function PlaybookAssignmentsTracker({
                   {detailRow.due_date ? ` • Due ${detailRow.due_date}` : ""}
                 </p>
                 {detailRow.notes && (
-                  <p className="text-xs text-gold mt-1.5 bg-gold/10 px-3 py-1.5 rounded-lg border border-gold/25">
+                  <p className="text-xs text-accent mt-1.5 bg-accent-subtle px-3 py-1.5 rounded-lg">
                     Note: {detailRow.notes}
                   </p>
                 )}
@@ -808,25 +807,25 @@ export function PlaybookAssignmentsTracker({
               <div className="flex-1 overflow-y-auto p-6 space-y-5">
                 {/* Lesson-by-lesson status */}
                 <div className="space-y-2.5">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <BookOpen className="h-3.5 w-3.5 text-gold" />
-                    <span>Lesson Breakdown</span>
+                  <h4 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Lesson breakdown</span>
                   </h4>
-                  <div className="rounded-xl border border-border divide-y divide-border/50 overflow-hidden">
+                  <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
                     {detailRow.lesson_breakdown.map((l) => (
                       <div
                         key={l.id}
-                        className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-surface-2/20"
+                        className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-surface-2"
                       >
                         <div className="min-w-0">
                           <p className="text-xs font-semibold text-foreground truncate">
                             {l.title}
                           </p>
-                          <p className="text-[10px] text-muted-foreground">{l.section}</p>
+                          <p className="text-xs text-muted-foreground">{l.section}</p>
                         </div>
                         <div className="text-right shrink-0">
                           {l.status === "completed" ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               Done{" "}
                               {l.completed_at
@@ -834,7 +833,7 @@ export function PlaybookAssignmentsTracker({
                                 : ""}
                             </span>
                           ) : l.status === "in_progress" ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-400">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-info">
                               <Clock className="h-3.5 w-3.5" />
                               Opened{" "}
                               {l.last_viewed_at
@@ -842,7 +841,7 @@ export function PlaybookAssignmentsTracker({
                                 : ""}
                             </span>
                           ) : (
-                            <span className="text-[11px] text-muted-foreground">Not started</span>
+                            <span className="text-xs text-muted-foreground">Not started</span>
                           )}
                         </div>
                       </div>
@@ -853,19 +852,19 @@ export function PlaybookAssignmentsTracker({
                 {/* Quizzes Breakdown */}
                 {detailRow.quiz_breakdown.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                      <ClipboardCheck className="h-3.5 w-3.5 text-gold" />
-                      <span>Section Quizzes</span>
+                    <h4 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                      <ClipboardCheck className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>Section quizzes</span>
                     </h4>
-                    <div className="rounded-xl border border-border divide-y divide-border/50 overflow-hidden">
+                    <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
                       {detailRow.quiz_breakdown.map((q) => (
                         <div
                           key={q.id}
-                          className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-surface-2/20"
+                          className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-surface-2"
                         >
                           <div>
                             <p className="text-xs font-semibold text-foreground">{q.title}</p>
-                            <p className="text-[10px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {q.section_name} • Pass: {q.passing_score}% • {q.attempts_count}{" "}
                               {q.attempts_count === 1 ? "attempt" : "attempts"}
                             </p>
@@ -874,16 +873,16 @@ export function PlaybookAssignmentsTracker({
                             {q.best_score !== null ? (
                               <Badge
                                 variant="outline"
-                                className={`text-[11px] font-bold ${
+                                className={`text-xs font-semibold ${
                                   q.passed
-                                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
-                                    : "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                                    ? "bg-success-subtle text-success border-success-line"
+                                    : "bg-warning-subtle text-warning border-warning-line"
                                 }`}
                               >
                                 {q.best_score}% ({q.passed ? "Passed" : "Retry"})
                               </Badge>
                             ) : (
-                              <span className="text-[11px] text-muted-foreground">
+                              <span className="text-xs text-muted-foreground">
                                 Not taken
                               </span>
                             )}

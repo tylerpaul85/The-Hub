@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/dates";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -27,7 +28,7 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/videos-archive")({
   component: VideosArchivePage,
-  head: () => ({ meta: [{ title: "Video Archive — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Video archive — MSREG Hub" }] }),
 });
 
 interface Video {
@@ -104,7 +105,7 @@ function VideosArchivePage() {
           <div>
             <h1 className="text-2xl font-semibold flex items-center gap-2">
               <Film className="w-6 h-6 text-muted-foreground" />
-              Video Archive
+              Video archive
             </h1>
             <p className="text-sm text-muted-foreground">
               Past and posted videos removed from the active pipeline.
@@ -119,15 +120,15 @@ function VideosArchivePage() {
               placeholder="Search archive..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-9 bg-card h-9"
+              className="pl-9 h-9"
             />
           </div>
           <Select value={brandFilter} onValueChange={(v) => setBrandFilter(v as any)}>
-            <SelectTrigger className="w-[140px] bg-card h-9">
+            <SelectTrigger className="w-[140px] h-9">
               <SelectValue placeholder="Brand" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Brands</SelectItem>
+              <SelectItem value="all">All brands</SelectItem>
               {BRANDS.map((b) => (
                 <SelectItem key={b} value={b}>
                   {b}
@@ -169,10 +170,10 @@ function VideosArchivePage() {
                         href={v.drive_link}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-blue-400 hover:underline flex items-center gap-1 mt-1 w-fit"
+                        className="text-xs text-info hover:underline flex items-center gap-1 mt-1 w-fit"
                       >
                         <Link2 className="w-3 h-3" />
-                        Drive Link
+                        Drive link
                       </a>
                     )}
                   </TableCell>
@@ -196,7 +197,7 @@ function VideosArchivePage() {
                     {v.publish_at
                       ? format(new Date(v.publish_at), "MMM d, yyyy")
                       : v.estimated_publish_date
-                        ? format(new Date(v.estimated_publish_date), "MMM d, yyyy")
+                        ? formatDay(v.estimated_publish_date, "MMM d, yyyy")
                         : "No date"}
                   </TableCell>
                   <TableCell className="text-right">
@@ -222,7 +223,7 @@ function VideosArchivePage() {
 function ArchiveEmptyState() {
   return (
     <div className="flex flex-col items-center gap-2">
-      <Film className="w-10 h-10 text-muted-foreground/30 mb-2" />
+      <Film className="w-10 h-10 text-muted-foreground mb-2" />
       <h3 className="text-lg font-medium">No archived videos</h3>
       <p className="text-sm text-muted-foreground max-w-[400px]">
         Videos that have been archived from the main pipeline will appear here. Try adjusting your search or filters.

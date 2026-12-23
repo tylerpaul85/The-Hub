@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { TEAM_EMAIL_DOMAIN } from "@/lib/agent-identity";
 import { toast } from "sonner";
 import { createClient } from "@supabase/supabase-js";
 
@@ -14,17 +15,15 @@ export interface AgentAccount {
 }
 
 export function isValidAgentEmail(email: string): boolean {
-  return email.trim().toLowerCase().endsWith("@mattsmithrealestategroup.com");
+  return email.trim().toLowerCase().endsWith(`@${TEAM_EMAIL_DOMAIN}`);
 }
 
 interface AgentAuthContextValue {
   agent: AgentAccount | null;
   loading: boolean;
-  signUpAgent: (email: string, password: string, fullName: string, phone?: string) => Promise<void>;
   signInAgent: (email: string, password: string) => Promise<void>;
   signInWithGoogle: (redirectTo?: string) => Promise<void>;
   signOutAgent: () => Promise<void>;
-  resetAgentPassword: (email: string) => Promise<void>;
   refreshAgent: () => Promise<void>;
   sellerSupabase: any;
 }
@@ -72,18 +71,11 @@ export function AgentAuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const syncSupabaseUserToAgent = async (userEmail: string, userMeta?: any) => {
-    if (!isValidAgentEmail(userEmail)) return;
+  // The server works out who this is from the verified Google login.
+  const syncSupabaseUserToAgent = async () => {
     try {
       const { syncAgentSessionFn } = await import("@/lib/agent-auth.functions");
-      const fullName = userMeta?.full_name || userMeta?.name || [userMeta?.first_name, userMeta?.last_name].filter(Boolean).join(" ");
-      const res = await syncAgentSessionFn({
-        data: {
-          email: userEmail,
-          fullName: fullName || undefined,
-          phone: userMeta?.phone || undefined,
-        },
-      });
+      const res = await syncAgentSessionFn();
       if (res?.token && res?.account) {
         setToken(res.token);
         setAgent(res.account);
@@ -102,13 +94,14 @@ export function AgentAuthProvider({ children }: { children: ReactNode }) {
       if (savedToken) {
         setToken(savedToken);
         await fetchAgentProfile(savedToken);
-      } else {
-        // Check if there is an active Supabase Google session
+      }
+      // No agent session, or it had expired: a Google login can start a new one.
+      if (!localStorage.getItem("seller_session")) {
         try {
           const { data } = await supabase.auth.getSession();
           const supaUser = data.session?.user;
           if (supaUser?.email && isValidAgentEmail(supaUser.email)) {
-            await syncSupabaseUserToAgent(supaUser.email, supaUser.user_metadata);
+            await syncSupabaseUserToAgent();
           }
         } catch (e) {
           // ignore
@@ -121,13 +114,13 @@ export function AgentAuthProvider({ children }: { children: ReactNode }) {
     initAuth();
 
     // Listen to Supabase auth changes so Google OAuth log-ins auto-sync
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (session?.user?.email && isValidAgentEmail(session.user.email)) {
-        const curToken = localStorage.getItem("seller_session");
-        if (!curToken) {
-          await syncSupabaseUserToAgent(session.user.email, session.user.user_metadata);
-        }
-      }
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" || !isValidAgentEmail(session?.user?.email ?? "")) return;
+      // Deferred because Supabase holds a lock while this callback runs, and the
+      // server call has to read the session.
+      setTimeout(() => {
+        if (mounted && !localStorage.getItem("seller_session")) void syncSupabaseUserToAgent();
+      }, 0);
     });
 
     return () => {
@@ -157,44 +150,6 @@ export function AgentAuthProvider({ children }: { children: ReactNode }) {
     if (error) {
       toast.error(error.message || "Failed to initiate Google sign-in");
       throw error;
-    }
-  };
-
-  const signUpAgent = async (email: string, password: string, fullName: string, phone?: string) => {
-    const cleanEmail = email.trim();
-    if (!isValidAgentEmail(cleanEmail)) {
-      toast.error("Accounts are limited to @mattsmithrealestategroup.com email addresses.");
-      throw new Error("Accounts are limited to @mattsmithrealestategroup.com email addresses.");
-    }
-
-    if (!fullName.trim()) {
-      toast.error("Please enter your full name.");
-      throw new Error("Please enter your full name.");
-    }
-
-    const { data, error } = await (supabase as any).rpc("seller_signup", {
-      p_email: cleanEmail,
-      p_password: password,
-      p_full_name: fullName.trim(),
-      p_phone: phone?.trim() || null,
-    });
-
-    if (error) {
-      toast.error(error.message);
-      throw error;
-    }
-
-    const resp = data as any;
-    if (resp.error) {
-      toast.error(resp.error);
-      throw new Error(resp.error);
-    }
-
-    if (resp.token && resp.account) {
-      setToken(resp.token);
-      setAgent(resp.account);
-      localStorage.setItem("seller_session", resp.token);
-      toast.success("Agent account created!");
     }
   };
 
@@ -241,20 +196,14 @@ export function AgentAuthProvider({ children }: { children: ReactNode }) {
     toast.success("Signed out");
   };
 
-  const resetAgentPassword = async (email: string) => {
-    toast.info("Password reset: You can sign in instantly with Google, or contact Tyler for a password reset.");
-  };
-
   return (
     <AgentAuthContext.Provider
       value={{
         agent,
         loading,
-        signUpAgent,
         signInAgent,
         signInWithGoogle,
         signOutAgent,
-        resetAgentPassword,
         refreshAgent,
         sellerSupabase,
       }}

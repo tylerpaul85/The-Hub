@@ -1,3 +1,4 @@
+import { formatDay, todayKey } from "@/lib/dates";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -62,12 +63,12 @@ import {
   Image as ImageIcon,
   Film,
   Clock,
-  Calendar,
 } from "lucide-react";
 import { makeStorageKey } from "@/lib/sanitize-filename";
 import { cn } from "@/lib/utils";
 import { ChatThread } from "@/components/chat-thread";
 import { Linkify } from "@/lib/linkify";
+import { confirmAction } from "@/components/confirm-action";
 
 interface Props {
   itemId: string;
@@ -681,7 +682,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
 
   const targetMissed =
     item?.target_publish_date &&
-    new Date(item.target_publish_date) < new Date(new Date().toDateString()) &&
+    item.target_publish_date.slice(0, 10) < todayKey() &&
     item.status !== "published";
 
   const isContributor = !!user && item?.created_by === user.id;
@@ -693,7 +694,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="flex flex-col h-[100dvh] p-0 gap-0 sm:max-w-2xl bg-background border-l border-border overflow-hidden">
-          <div className="p-6 text-destructive font-medium">
+          <div className="p-6 text-danger font-medium">
             Failed to load content item. It may have been deleted, or you don't have permission.
           </div>
         </SheetContent>
@@ -715,38 +716,38 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent className="flex flex-col h-[100dvh] p-0 gap-0 sm:max-w-2xl bg-background border-l border-border overflow-hidden">
-          <SheetHeader className="px-6 py-4 border-b border-border bg-card/50">
-            <SheetTitle className="text-xl font-serif font-medium flex items-center gap-2">
+          <SheetHeader className="px-6 py-4 border-b border-border bg-card">
+            <SheetTitle className="text-xl font-medium flex items-center gap-2">
               {item?.title ?? "Loading..."}
             </SheetTitle>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-6 min-w-0 max-w-full">
             <div className="flex items-center gap-2 flex-wrap text-sm">
               <span className="text-base">
-                {canEditContent ? "Edit Content" : "Content Details"}
+                {canEditContent ? "Edit content" : "Content details"}
               </span>
               <span
                 className={cn(
-                  "text-[10px] px-2 py-0.5 rounded border font-semibold",
+                  "text-xs px-2 py-0.5 rounded border font-semibold",
                   BRAND_STYLES[(item.brand ?? "PP") as Brand],
                 )}
               >
                 {item.brand ?? "PP"}
               </span>
               {item.post_type === "video" && (
-                <span className="text-[10px] font-bold text-rose-500 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/30">
+                <span className="text-xs font-semibold text-danger bg-danger-subtle px-2 py-0.5 rounded">
                   🎥 VIDEO
                 </span>
               )}
               <span
-                className={cn("text-[10px] px-2 py-0.5 rounded border", STATUS_CLASS[item.status])}
+                className={cn("text-xs px-2 py-0.5 rounded border", STATUS_CLASS[item.status])}
               >
                 {STATUS_LABEL[item.status]}
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded border border-border text-muted-foreground capitalize">
+              <span className="text-xs px-2 py-0.5 rounded border border-border text-muted-foreground capitalize">
                 {PRIORITY_LABEL[item.priority]}
               </span>
-              <span className="ml-auto inline-flex items-center gap-1 text-[11px] text-muted-foreground font-normal">
+              <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground font-normal">
                 {saveState === "saving" && (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin" /> Saving…
@@ -754,7 +755,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                 )}
                 {saveState === "saved" && (
                   <>
-                    <Check className="h-3 w-3 text-emerald-400" /> Saved
+                    <Check className="h-3 w-3 text-success" /> Saved
                   </>
                 )}
                 {saveState === "idle" && canEditContent && (
@@ -764,9 +765,9 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
             </div>
 
             {item.status === "needs_revision" && form.revision_note && (
-              <div className="rounded-md bg-destructive/15 border border-destructive/40 p-3">
-                <div className="flex items-center gap-2 text-destructive text-sm font-semibold mb-1">
-                  <AlertTriangle className="h-4 w-4" /> Needs Revision
+              <div className="rounded-md bg-danger-subtle p-3">
+                <div className="flex items-center gap-2 text-danger text-sm font-semibold mb-1">
+                  <AlertTriangle className="h-4 w-4" /> Needs revision
                 </div>
                 <div className="text-sm text-foreground whitespace-pre-wrap">
                   <Linkify text={form.revision_note} />
@@ -775,9 +776,9 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                   <Button
                     size="sm"
                     onClick={submitForReApproval}
-                    className="mt-3 bg-gold text-gold-foreground hover:bg-gold/90"
+                    className="mt-3 bg-primary text-gold-foreground hover:bg-primary-hover"
                   >
-                    <Send className="h-3.5 w-3.5 mr-1.5" /> Submit for Re-Approval
+                    <Send className="h-3.5 w-3.5 mr-1.5" /> Submit for re-approval
                   </Button>
                 )}
               </div>
@@ -786,14 +787,14 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
             {item.status === "pending_re_approval" && (
               <div className="rounded-md bg-[oklch(0.72_0.18_55)]/10 border border-[oklch(0.72_0.18_55)]/40 p-3 text-sm">
                 <span className="font-semibold text-[oklch(0.82_0.18_55)]">
-                  Pending Re-Approval
+                  Pending re-approval
                 </span>{" "}
                 — awaiting admin review.
               </div>
             )}
 
             {targetMissed && (
-              <div className="flex items-center gap-2 p-3 rounded-md bg-destructive/15 border border-destructive/30 text-destructive text-sm">
+              <div className="flex items-center gap-2 p-3 rounded-md bg-danger-subtle text-danger text-sm">
                 <AlertTriangle className="h-4 w-4" /> Target publish date (
                 {item.target_publish_date}) has passed without Published status.
               </div>
@@ -802,20 +803,20 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
             <fieldset disabled={!canEditContent} className="space-y-5 disabled:opacity-95">
               {/* ===== TOP: Title, Notes, Chat ===== */}
               <div>
-                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                <Label className="text-xs text-muted-foreground">
                   Title
                 </Label>
                 <Input
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className="mt-1.5 text-lg font-semibold h-12 bg-background border-gold/30 focus-visible:border-gold"
+                  className="mt-1.5 text-lg font-semibold h-12 focus-visible:border-accent"
                   maxLength={200}
                   placeholder="Content title"
                 />
               </div>
 
               <div>
-                <Label className="text-xs uppercase tracking-wide text-muted-foreground">
+                <Label className="text-xs text-muted-foreground">
                   Notes
                 </Label>
                 <Textarea
@@ -827,7 +828,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                   placeholder="Internal notes for the team…"
                 />
                 {form.notes && (
-                  <div className="mt-1 text-[11px] text-muted-foreground">
+                  <div className="mt-1 text-xs text-muted-foreground">
                     <Linkify text={form.notes} />
                   </div>
                 )}
@@ -850,7 +851,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 <img
                                   src={a.url}
                                   alt={a.name}
-                                  className="h-20 w-20 object-cover rounded-md border border-gold/30"
+                                  className="h-20 w-20 object-cover rounded-md border border-border"
                                 />
                               </a>
                             ) : (
@@ -858,10 +859,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 href={a.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-2 px-2.5 py-2 rounded-md border border-gold/30 bg-card/50 text-xs hover:bg-accent/40 max-w-[220px]"
+                                className="flex items-center gap-2 px-2.5 py-2 rounded-md border border-border bg-card text-xs hover:bg-surface-2 max-w-[220px]"
                                 title={a.name}
                               >
-                                <FileText className="h-4 w-4 text-gold flex-shrink-0" />
+                                <FileText className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                                 <span className="truncate">{a.name}</span>
                                 <Download className="h-3 w-3 text-muted-foreground flex-shrink-0" />
                               </a>
@@ -870,7 +871,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                               <button
                                 type="button"
                                 onClick={() => removeNoteAttachment(i)}
-                                className="absolute -top-1.5 -right-1.5 bg-black/80 hover:bg-destructive text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+                                className="absolute -top-1.5 -right-1.5 bg-black/80 hover:bg-danger text-white rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
                               >
                                 <X className="h-3 w-3" />
                               </button>
@@ -920,7 +921,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
               />
 
               {/* ===== BELOW: Images, Caption, Platforms, Brand, Schedule, etc ===== */}
-              <div className="pt-3 border-t border-border">
+              <div className="pt-3">
                 <Label>Images</Label>
                 <div className="mt-1.5 space-y-3">
                   {form.image_urls.length > 0 && (
@@ -943,13 +944,13 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 e.stopPropagation();
                                 removeImage(i);
                               }}
-                              className="absolute top-1 right-1 bg-black/70 hover:bg-destructive text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                              className="absolute top-1 right-1 bg-black/70 hover:bg-danger text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
                             >
                               <X className="h-3 w-3" />
                             </button>
                           )}
                           {i === 0 && (
-                            <span className="absolute bottom-1 left-1 text-[10px] bg-gold text-gold-foreground px-1.5 py-0.5 rounded">
+                            <span className="absolute bottom-1 left-1 text-xs bg-primary text-gold-foreground px-1.5 py-0.5 rounded">
                               Cover
                             </span>
                           )}
@@ -999,7 +1000,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                         "flex items-center gap-2 px-3 py-1.5 border rounded-md cursor-pointer text-sm",
                         form.platforms.includes(p)
                           ? PLATFORM_CHIP[p]
-                          : "border-border hover:bg-accent/40",
+                          : "border-border hover:bg-surface-2",
                       )}
                     >
                       <Checkbox
@@ -1014,8 +1015,8 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
 
               {/* Platform-specific fields */}
               {hasPlatform("Blog") && (
-                <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 space-y-3">
-                  <div className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                <div className="rounded-md bg-success-subtle p-3 space-y-3">
+                  <div className="text-xs font-semibold text-success flex items-center gap-1.5">
                     Blog details
                   </div>
                   <div>
@@ -1042,7 +1043,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                         href={form.blog_doc_link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs text-gold hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline"
                       >
                         <ExternalLink className="h-3 w-3" /> Open doc
                       </a>
@@ -1052,8 +1053,8 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
               )}
 
               {hasPlatform("YouTube") && (
-                <div className="rounded-md border border-red-500/30 bg-red-500/5 p-3 space-y-3">
-                  <div className="text-xs font-semibold text-red-300">YouTube details</div>
+                <div className="rounded-md bg-danger-subtle p-3 space-y-3">
+                  <div className="text-xs font-semibold text-danger">YouTube details</div>
                   <div>
                     <Label className="text-xs">Video title</Label>
                     <Input
@@ -1077,7 +1078,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                         href={form.youtube_thumbnail_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs text-gold hover:underline"
+                        className="mt-1 inline-flex items-center gap-1 text-xs text-accent hover:underline"
                       >
                         <ExternalLink className="h-3 w-3" /> Open thumbnail
                       </a>
@@ -1087,8 +1088,8 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
               )}
 
               {hasPlatform("Mailchimp") && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 space-y-3">
-                  <div className="text-xs font-semibold text-amber-300">
+                <div className="rounded-md bg-warning-subtle p-3 space-y-3">
+                  <div className="text-xs font-semibold text-warning">
                     Email (Mailchimp) details
                   </div>
                   <div>
@@ -1116,23 +1117,23 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
               )}
 
               {showMeta && (
-                <div className="rounded-md border border-blue-500/30 bg-blue-500/5 p-3 space-y-3 min-w-0 max-w-full overflow-hidden">
-                  <div className="text-xs font-semibold text-blue-300">
+                <div className="rounded-md bg-info-subtle p-3 space-y-3 min-w-0 max-w-full overflow-hidden">
+                  <div className="text-xs font-semibold text-info">
                     Meta (Facebook/Instagram) details
                   </div>
                   {/* Graphic Upload / Drag-and-Drop */}
                   <div className="space-y-2 min-w-0 max-w-full overflow-hidden">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold flex items-center gap-1.5 text-blue-200">
-                        <ImageIcon className="h-3.5 w-3.5 text-blue-400 shrink-0" /> Facebook Graphic / Image
+                      <Label className="text-xs font-semibold flex items-center gap-1.5 text-info">
+                        <ImageIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" /> Facebook graphic / image
                       </Label>
                       {form.meta_graphic_link && (
                         <button
                           type="button"
                           onClick={() => setForm((f) => ({ ...f, meta_graphic_link: "" }))}
-                          className="text-[11px] text-muted-foreground hover:text-destructive flex items-center gap-1 transition shrink-0"
+                          className="text-xs text-muted-foreground hover:text-danger flex items-center gap-1 transition shrink-0"
                         >
-                          <X className="h-3 w-3" /> Clear Graphic
+                          <X className="h-3 w-3" /> Clear graphic
                         </button>
                       )}
                     </div>
@@ -1150,7 +1151,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                     />
 
                     {form.meta_graphic_link ? (
-                      <div className="flex items-center gap-3 p-2.5 rounded-lg border border-blue-500/30 bg-blue-500/10 min-w-0 max-w-full overflow-hidden">
+                      <div className="flex items-center gap-3 p-2.5 rounded-lg bg-info-subtle min-w-0 max-w-full overflow-hidden">
                         <img
                           src={form.meta_graphic_link}
                           alt="Graphic preview"
@@ -1160,11 +1161,11 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                           }}
                         />
                         <div className="flex-1 min-w-0 overflow-hidden space-y-1">
-                          <div className="text-xs font-semibold text-blue-200">
-                            Graphic Ready for Publishing
+                          <div className="text-xs font-semibold text-info">
+                            Graphic ready for publishing
                           </div>
                           <div
-                            className="text-[11px] text-muted-foreground truncate font-mono max-w-full block"
+                            className="text-xs text-muted-foreground truncate tabular-nums max-w-full block"
                             title={form.meta_graphic_link}
                           >
                             {cleanUrlDisplay(form.meta_graphic_link)}
@@ -1174,7 +1175,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                               href={form.meta_graphic_link}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[11px] text-gold hover:underline shrink-0"
+                              className="inline-flex items-center gap-1 text-xs text-accent hover:underline shrink-0"
                             >
                               <ExternalLink className="h-3 w-3" /> View image
                             </a>
@@ -1182,7 +1183,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                               <button
                                 type="button"
                                 onClick={() => metaGraphicFileRef.current?.click()}
-                                className="text-[11px] text-blue-300 hover:text-blue-100 underline shrink-0"
+                                className="text-xs text-info hover:text-info underline shrink-0"
                               >
                                 Replace image
                               </button>
@@ -1204,10 +1205,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                               handleMetaGraphicUpload(e.dataTransfer.files);
                             }
                           }}
-                          className="rounded-lg border-2 border-dashed border-blue-500/30 hover:border-blue-500/60 bg-blue-950/20 hover:bg-blue-950/40 p-4 transition text-center space-y-2 min-w-0 max-w-full"
+                          className="rounded-lg border-2 border-dashed border-info-line hover:border-info-line bg-info-subtle hover:bg-info-subtle p-4 transition text-center space-y-2 min-w-0 max-w-full"
                         >
                           <div className="flex flex-col items-center justify-center gap-1">
-                            <div className="p-2 rounded-full bg-blue-500/15 text-blue-400">
+                            <div className="p-2 rounded-full bg-info-subtle text-info">
                               {uploadingMetaGraphic ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
@@ -1219,7 +1220,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 ? "Uploading graphic to secure storage…"
                                 : "Drag & drop graphic here, or click to browse"}
                             </div>
-                            <div className="text-[10px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               PNG, JPG, or WebP
                             </div>
                             {canEditContent && (
@@ -1228,24 +1229,24 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 size="sm"
                                 disabled={uploadingMetaGraphic}
                                 onClick={() => metaGraphicFileRef.current?.click()}
-                                className="mt-1 h-7 text-xs bg-blue-600 hover:bg-blue-500 text-white gap-1.5 shadow-sm"
+                                className="mt-1 h-7 text-xs bg-info hover:bg-info text-on-status gap-1.5"
                               >
                                 <Upload className="h-3 w-3" />
-                                {uploadingMetaGraphic ? "Uploading…" : "Upload Graphic"}
+                                {uploadingMetaGraphic ? "Uploading…" : "Upload graphic"}
                               </Button>
                             )}
                           </div>
 
                           {form.image_urls.length > 0 && (
-                            <div className="pt-2 border-t border-blue-500/20">
+                            <div className="pt-2 border-info-line">
                               <button
                                 type="button"
                                 onClick={() =>
                                   setForm((f) => ({ ...f, meta_graphic_link: f.image_urls[0] }))
                                 }
-                                className="text-[11px] text-gold hover:underline inline-flex items-center gap-1 font-medium"
+                                className="text-xs text-accent hover:underline inline-flex items-center gap-1 font-medium"
                               >
-                                💡 Use photo already uploaded in Photos above
+                                Use photo already uploaded in Photos above
                               </button>
                             </div>
                           )}
@@ -1256,31 +1257,31 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                           value={form.meta_graphic_link}
                           onChange={(e) => setForm({ ...form, meta_graphic_link: e.target.value })}
                           placeholder="Or paste direct image URL (https://…)"
-                          className="mt-1 h-8 text-xs bg-background/50 border-blue-500/20 w-full min-w-0 max-w-full"
+                          className="mt-1 h-8 text-xs border-info-line w-full min-w-0 max-w-full"
                         />
                       </>
                     )}
 
                     {form.meta_graphic_link && form.meta_graphic_link.toLowerCase().includes("canva.com") && (
-                      <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-2 text-xs text-amber-300">
-                        ⚠️ <strong>Canva Link Detected:</strong> Meta cannot fetch raw Canva design links. Please download the PNG from Canva and drop it in the upload box above!
+                      <div className="rounded-md bg-warning-subtle p-2 text-xs text-warning">
+                        ⚠️ <strong>Canva link detected:</strong> Meta cannot fetch raw Canva design links. Please download the PNG from Canva and drop it in the upload box above!
                       </div>
                     )}
                   </div>
 
                   {/* Video Upload / Drag-and-Drop */}
-                  <div className="space-y-2 pt-2 border-t border-blue-500/20 min-w-0 max-w-full overflow-hidden">
+                  <div className="space-y-2 pt-2 border-info-line min-w-0 max-w-full overflow-hidden">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold flex items-center gap-1.5 text-blue-200">
-                        <Film className="h-3.5 w-3.5 text-rose-400 shrink-0" /> Facebook Video
+                      <Label className="text-xs font-semibold flex items-center gap-1.5 text-info">
+                        <Film className="h-3.5 w-3.5 text-danger shrink-0" /> Facebook video
                       </Label>
                       {form.meta_video_link && (
                         <button
                           type="button"
                           onClick={() => setForm((f) => ({ ...f, meta_video_link: "" }))}
-                          className="text-[11px] text-muted-foreground hover:text-destructive flex items-center gap-1 transition shrink-0"
+                          className="text-xs text-muted-foreground hover:text-danger flex items-center gap-1 transition shrink-0"
                         >
-                          <X className="h-3 w-3" /> Clear Video
+                          <X className="h-3 w-3" /> Clear video
                         </button>
                       )}
                     </div>
@@ -1298,16 +1299,16 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                     />
 
                     {form.meta_video_link ? (
-                      <div className="flex flex-col gap-2 p-3 rounded-lg border border-rose-500/30 bg-rose-500/10 min-w-0 max-w-full overflow-hidden">
+                      <div className="flex flex-col gap-2 p-3 rounded-lg bg-danger-subtle min-w-0 max-w-full overflow-hidden">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-semibold text-rose-300 flex items-center gap-1.5">
-                            <Film className="h-3.5 w-3.5 text-rose-400 shrink-0" /> Video Ready for Publishing
+                          <span className="text-xs font-semibold text-danger flex items-center gap-1.5">
+                            <Film className="h-3.5 w-3.5 text-danger shrink-0" /> Video ready for publishing
                           </span>
                           {canEditContent && (
                             <button
                               type="button"
                               onClick={() => metaVideoFileRef.current?.click()}
-                              className="text-[11px] text-rose-300 hover:text-rose-100 underline shrink-0"
+                              className="text-xs text-danger hover:text-danger underline shrink-0"
                             >
                               Replace video
                             </button>
@@ -1319,7 +1320,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                           className="w-full max-h-48 rounded bg-black/60 border border-border"
                         />
                         <div
-                          className="text-[11px] text-muted-foreground truncate font-mono max-w-full block"
+                          className="text-xs text-muted-foreground truncate tabular-nums max-w-full block"
                           title={form.meta_video_link}
                         >
                           {cleanUrlDisplay(form.meta_video_link)}
@@ -1339,10 +1340,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                               handleMetaVideoUpload(e.dataTransfer.files);
                             }
                           }}
-                          className="rounded-lg border-2 border-dashed border-rose-500/30 hover:border-rose-500/60 bg-rose-950/10 hover:bg-rose-950/20 p-4 transition text-center space-y-2 min-w-0 max-w-full"
+                          className="rounded-lg border-2 border-dashed border-danger-line hover:border-danger-line bg-danger-subtle hover:bg-danger-subtle p-4 transition text-center space-y-2 min-w-0 max-w-full"
                         >
                           <div className="flex flex-col items-center justify-center gap-1">
-                            <div className="p-2 rounded-full bg-rose-500/15 text-rose-400">
+                            <div className="p-2 rounded-full bg-danger-subtle text-danger">
                               {uploadingMetaVideo ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
                               ) : (
@@ -1354,7 +1355,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 ? "Uploading video to storage…"
                                 : "Drag & drop video here, or click to browse"}
                             </div>
-                            <div className="text-[10px] text-muted-foreground">
+                            <div className="text-xs text-muted-foreground">
                               MP4, MOV, or WebM
                             </div>
                             {canEditContent && (
@@ -1363,10 +1364,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 size="sm"
                                 disabled={uploadingMetaVideo}
                                 onClick={() => metaVideoFileRef.current?.click()}
-                                className="mt-1 h-7 text-xs bg-rose-600 hover:bg-rose-500 text-white gap-1.5 shadow-sm"
+                                className="mt-1 h-7 text-xs bg-danger hover:bg-danger text-on-status gap-1.5"
                               >
                                 <Upload className="h-3 w-3" />
-                                {uploadingMetaVideo ? "Uploading…" : "Upload Video (.mp4)"}
+                                {uploadingMetaVideo ? "Uploading…" : "Upload video (.mp4)"}
                               </Button>
                             )}
                           </div>
@@ -1377,14 +1378,14 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                           value={form.meta_video_link}
                           onChange={(e) => setForm({ ...form, meta_video_link: e.target.value })}
                           placeholder="Or paste direct video URL (https://…)"
-                          className="mt-1 h-8 text-xs bg-background/50 border-blue-500/20 w-full min-w-0 max-w-full"
+                          className="mt-1 h-8 text-xs border-info-line w-full min-w-0 max-w-full"
                         />
                       </>
                     )}
 
                     {form.meta_video_link && form.meta_video_link.toLowerCase().includes("canva.com") && (
-                      <div className="rounded-md bg-amber-500/10 border border-amber-500/20 p-2 text-xs text-amber-300">
-                        ⚠️ <strong>Canva Link Detected:</strong> Meta cannot fetch raw Canva links. Please download the MP4 from Canva and drop it in the upload box above!
+                      <div className="rounded-md bg-warning-subtle p-2 text-xs text-warning">
+                        ⚠️ <strong>Canva link detected:</strong> Meta cannot fetch raw Canva links. Please download the MP4 from Canva and drop it in the upload box above!
                       </div>
                     )}
                   </div>
@@ -1413,8 +1414,8 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
 
                   <div>
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs">First Comment (Optional)</Label>
-                      <span className="text-[10px] text-muted-foreground">
+                      <Label className="text-xs">First comment (optional)</Label>
+                      <span className="text-xs text-muted-foreground">
                         Auto-posted as Page immediately after publishing
                       </span>
                     </div>
@@ -1428,21 +1429,21 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                   </div>
 
                   {/* Publishing Target & Action */}
-                  <div className="pt-3 space-y-3 border-t border-blue-500/20">
+                  <div className="pt-3 space-y-3 border-info-line">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground font-medium">Publishing Target:</span>
+                      <span className="text-muted-foreground font-medium">Publishing target:</span>
                       <Badge
                         variant="outline"
                         className={
                           form.brand === "MSREG ALL"
-                            ? "bg-purple-500/15 text-purple-400 border-purple-500/30 font-semibold"
+                            ? "bg-plum-subtle text-plum border-plum-line font-semibold"
                             : form.brand === "LOZ"
-                              ? "bg-blue-500/15 text-blue-400 border-blue-500/30 font-semibold"
-                              : "bg-gold/15 text-gold border-gold/30 font-semibold"
+                              ? "bg-info-subtle text-info border-info-line font-semibold"
+                              : "bg-surface-2 text-text-secondary border-border font-semibold"
                         }
                       >
                         {form.brand === "MSREG ALL"
-                          ? "Both Pages (PP & LOZ)"
+                          ? "Both pages (PP & LOZ)"
                           : form.brand === "LOZ"
                             ? "Lake of the Ozarks (LOZ)"
                             : "Matt Smith Real Estate Group (PP)"}
@@ -1451,11 +1452,11 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
 
                     {/* Scheduled Banner */}
                     {(item as any)?.meta_is_scheduled && (
-                      <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-xs text-blue-400">
+                      <div className="flex flex-col gap-1.5 p-2.5 rounded-lg bg-info-subtle text-xs text-info">
                         <div className="flex items-center gap-1.5 font-semibold">
-                          <Clock className="h-3.5 w-3.5 text-blue-400 shrink-0" />
+                          <Clock className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                           <span>Scheduled on Facebook for:</span>
-                          <span className="text-foreground font-bold">
+                          <span className="text-foreground font-semibold">
                             {(item as any)?.meta_scheduled_publish_time || item.scheduled_at
                               ? format(
                                   new Date(
@@ -1463,10 +1464,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                   ),
                                   "MMM d, yyyy · h:mm a",
                                 )
-                              : "Scheduled Time"}
+                              : "Scheduled time"}
                           </span>
                         </div>
-                        <p className="text-[11px] text-muted-foreground pl-5 leading-relaxed">
+                        <p className="text-xs text-muted-foreground pl-5 leading-relaxed">
                           In Facebook Page's native publishing queue. It will automatically publish live at that time.
                         </p>
                       </div>
@@ -1474,9 +1475,9 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
 
                     {/* Live Banner */}
                     {item?.published_post_url && !(item as any)?.meta_is_scheduled && (
-                      <div className="flex flex-col gap-2 p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400">
+                      <div className="flex flex-col gap-2 p-2.5 rounded-lg bg-success-subtle text-xs text-success">
                         <div className="flex items-center gap-1.5 font-semibold">
-                          <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-success shrink-0" />
                           <span>Live on Facebook:</span>
                         </div>
                         <div className="flex flex-wrap gap-2 pl-5">
@@ -1493,7 +1494,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                 href={url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-gold hover:underline font-medium text-xs bg-background/60 px-2.5 py-1 rounded border border-border/50"
+                                className="inline-flex items-center gap-1 text-accent hover:underline font-medium text-xs bg-background px-2.5 py-1 rounded border border-border"
                               >
                                 {label} <ExternalLink className="h-3 w-3" />
                               </a>
@@ -1504,16 +1505,16 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                     )}
 
                     {item?.published_post_url && !(item as any)?.meta_is_scheduled && (
-                      <div className="rounded-lg bg-blue-500/10 border border-blue-500/20 p-2.5 space-y-2">
-                        <Label className="text-xs font-semibold text-blue-300 flex items-center gap-1.5">
-                          <span>💬 Add Comment to Live Facebook Post</span>
+                      <div className="rounded-lg bg-info-subtle p-2.5 space-y-2">
+                        <Label className="text-xs font-semibold text-info flex items-center gap-1.5">
+                          <span>💬 Add comment to live Facebook post</span>
                         </Label>
                         <div className="flex gap-2">
                           <Input
                             value={liveCommentText}
                             onChange={(e) => setLiveCommentText(e.target.value)}
                             placeholder="Type a comment to post directly as your Page…"
-                            className="h-8 text-xs bg-background/60"
+                            className="h-8 text-xs"
                             onKeyDown={(e) => {
                               if (e.key === "Enter" && !e.shiftKey) {
                                 e.preventDefault();
@@ -1526,7 +1527,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                             size="sm"
                             disabled={postingLiveComment || !liveCommentText.trim()}
                             onClick={handlePostLiveComment}
-                            className="h-8 text-xs bg-blue-600 hover:bg-blue-500 text-white shrink-0"
+                            className="h-8 text-xs bg-info hover:bg-info text-on-status shrink-0"
                           >
                             {postingLiveComment ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1548,34 +1549,34 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                         }
                         className={
                           item?.published_post_url || (item as any)?.meta_is_scheduled
-                            ? "bg-muted text-foreground hover:bg-muted/80 font-medium text-xs gap-1.5 h-8 border border-border/60"
-                            : "bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs gap-1.5 h-8"
+                            ? "bg-muted text-foreground hover:bg-surface-3 font-medium text-xs gap-1.5 h-8 border border-border"
+                            : "bg-info hover:bg-info text-on-status font-medium text-xs gap-1.5 h-8"
                         }
                       >
                         {publishingToMeta ? (
                           <>
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             {form.meta_video_link
-                              ? "Processing Video on Facebook…"
+                              ? "Processing video on Facebook…"
                               : "Processing with Facebook…"}
                           </>
                         ) : (
                           <>
                             <Send className="h-3.5 w-3.5" />
                             {(item as any)?.meta_is_scheduled
-                              ? "Publish Live Now (Override Schedule)"
+                              ? "Publish live now (override schedule)"
                               : item?.published_post_url
                                 ? form.brand === "MSREG ALL"
                                   ? form.meta_video_link
-                                    ? "Publish Video Again to Both Pages"
-                                    : "Publish Again to Both Pages"
+                                    ? "Publish video again to both pages"
+                                    : "Publish again to both pages"
                                   : form.brand === "LOZ"
                                     ? form.meta_video_link
-                                      ? "Publish Video Again to LOZ"
-                                      : "Publish Again to LOZ"
+                                      ? "Publish video again to LOZ"
+                                      : "Publish again to LOZ"
                                     : form.meta_video_link
-                                      ? "Publish Video Again to Facebook"
-                                      : "Publish Again to Facebook"
+                                      ? "Publish video again to Facebook"
+                                      : "Publish again to Facebook"
                                 : form.scheduled_at &&
                                     new Date(form.scheduled_at).getTime() > Date.now() + 600000
                                   ? form.brand === "MSREG ALL"
@@ -1584,10 +1585,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                                       ? `Schedule for ${format(new Date(form.scheduled_at), "h:mm a")} (LOZ)`
                                       : `Schedule for ${format(new Date(form.scheduled_at), "h:mm a")} (Facebook)`
                                   : form.brand === "MSREG ALL"
-                                    ? "Publish Live to Both Pages"
+                                    ? "Publish live to both pages"
                                     : form.brand === "LOZ"
-                                      ? "Publish Live to LOZ"
-                                      : "Publish Live to Facebook"}
+                                      ? "Publish live to LOZ"
+                                      : "Publish live to Facebook"}
                           </>
                         )}
                       </Button>
@@ -1609,7 +1610,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                         "px-3 py-1.5 border rounded-md text-sm font-semibold transition-colors",
                         form.brand === b
                           ? BRAND_STYLES[b]
-                          : "border-border text-muted-foreground hover:bg-accent/40",
+                          : "border-border text-muted-foreground hover:bg-surface-2",
                       )}
                     >
                       {b}
@@ -1619,17 +1620,17 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
               </div>
 
               <div>
-                <Label>Post Type</Label>
+                <Label>Post type</Label>
                 <div className="mt-2 flex gap-2">
                   <button
                     type="button"
                     disabled={!canEditContent}
                     onClick={() => canEditContent && setForm({ ...form, post_type: "post" })}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+                      "px-3 py-1.5 rounded-md text-xs font-medium border transition-colors",
                       form.post_type === "post"
                         ? "bg-foreground text-background border-foreground"
-                        : "border-border text-muted-foreground hover:bg-accent/40",
+                        : "border-border text-muted-foreground hover:bg-surface-2",
                     )}
                   >
                     Post
@@ -1639,10 +1640,10 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                     disabled={!canEditContent}
                     onClick={() => canEditContent && setForm({ ...form, post_type: "video" })}
                     className={cn(
-                      "px-3 py-1.5 rounded-full text-xs font-medium border transition-colors",
+                      "px-3 py-1.5 rounded-md text-xs font-medium border transition-colors",
                       form.post_type === "video"
-                        ? "bg-rose-500/10 text-rose-500 border-rose-500/30"
-                        : "border-border text-muted-foreground hover:bg-accent/40",
+                        ? "bg-danger-subtle text-danger border-danger-line"
+                        : "border-border text-muted-foreground hover:bg-surface-2",
                     )}
                   >
                     🎥 Video
@@ -1670,11 +1671,11 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                   </Select>
 
                   {item?.agent_notified_at ? (
-                    <div className="mt-2 flex items-start gap-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 p-2 text-xs text-emerald-400">
-                      <MailCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-emerald-400" />
+                    <div className="mt-2 flex items-start gap-1.5 rounded-md bg-success-subtle p-2 text-xs text-success">
+                      <MailCheck className="w-3.5 h-3.5 shrink-0 mt-0.5 text-success" />
                       <div className="leading-tight">
-                        <div className="font-semibold text-emerald-300">Agent Notified</div>
-                        <div className="text-[10px] text-emerald-400/80">
+                        <div className="font-semibold text-success">Agent notified</div>
+                        <div className="text-xs text-success">
                           {notificationLogs[0]?.agent_name
                             ? `${notificationLogs[0].agent_name}`
                             : "Listing agent"}{" "}
@@ -1683,18 +1684,18 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                       </div>
                     </div>
                   ) : notificationLogs[0]?.status === "failed" ? (
-                    <div className="mt-2 flex items-start gap-1.5 rounded-md bg-amber-500/10 border border-amber-500/25 p-2 text-xs text-amber-300">
-                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-amber-400" />
+                    <div className="mt-2 flex items-start gap-1.5 rounded-md bg-warning-subtle p-2 text-xs text-warning">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-warning" />
                       <div className="leading-tight">
-                        <div className="font-semibold text-amber-200">Email Pending / Failed</div>
-                        <div className="text-[10px] text-amber-300/80 line-clamp-2">
+                        <div className="font-semibold text-warning">Email pending / failed</div>
+                        <div className="text-xs text-warning line-clamp-2">
                           {notificationLogs[0].error_message || "Could not deliver email to agent"}
                         </div>
                       </div>
                     </div>
                   ) : form.status === "scheduled" || form.status === "published" ? (
-                    <div className="mt-2 flex items-center gap-1.5 rounded-md bg-sky-500/10 border border-sky-500/20 p-1.5 text-[11px] text-sky-300">
-                      <Mail className="w-3 h-3 shrink-0 text-sky-400" />
+                    <div className="mt-2 flex items-center gap-1.5 rounded-md bg-info-subtle p-1.5 text-xs text-info">
+                      <Mail className="w-3 h-3 shrink-0 text-muted-foreground" />
                       <span>Agent will be emailed once saved</span>
                     </div>
                   ) : null}
@@ -1721,7 +1722,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label>Scheduled Date & Time</Label>
+                  <Label>Scheduled date & time</Label>
                   <Input
                     type="datetime-local"
                     value={form.scheduled_at}
@@ -1730,7 +1731,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                   />
                 </div>
                 <div>
-                  <Label>Target Publish Date</Label>
+                  <Label>Target publish date</Label>
                   <Input
                     type="date"
                     value={form.target_publish_date}
@@ -1742,9 +1743,9 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
             </fieldset>
 
             {/* History */}
-            <section className="pt-4 border-t border-border">
+            <section className="pt-4">
               <h3 className="text-sm font-semibold mb-3 flex items-center gap-2">
-                <History className="h-4 w-4" /> Version History
+                <History className="h-4 w-4" /> Version history
               </h3>
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {history.length === 0 && (
@@ -1755,7 +1756,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                   return (
                     <div
                       key={h.id}
-                      className="text-xs flex items-start gap-2 py-2 border-b border-border/40 last:border-0"
+                      className="text-xs flex items-start gap-2 py-2 border-b border-border last:border-0"
                     >
                       <span className="text-muted-foreground whitespace-nowrap pt-0.5">
                         {format(new Date(h.created_at), "MMM d, h:mm a")}
@@ -1763,7 +1764,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                       <div className="flex-1 min-w-0">
                         {isCreation ? (
                           <div>
-                            <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                            <span className="inline-flex items-center gap-1 font-semibold text-success">
                               <Plus className="h-3 w-3" /> Item created
                             </span>
                             <span className="text-muted-foreground"> by </span>
@@ -1771,7 +1772,7 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
                           </div>
                         ) : (
                           <div>
-                            <span className="font-medium text-gold capitalize">
+                            <span className="font-medium text-accent capitalize">
                               {h.field.replace(/_/g, " ")}
                             </span>
                             <span className="text-muted-foreground"> changed by </span>
@@ -1794,15 +1795,15 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
               </div>
             </section>
           </div>
-          <div className="px-6 py-4 border-t border-border bg-card/50 flex justify-between items-center">
+          <div className="px-6 py-4 border-t border-border bg-card flex justify-between items-center">
             {canDelete ? (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="text-destructive"
-                onClick={() => {
-                  if (confirm("Delete this content item?")) del.mutate();
+                className="text-danger"
+                onClick={async () => {
+                  if (await confirmAction("Delete this content item?")) del.mutate();
                 }}
               >
                 <Trash2 className="h-4 w-4 mr-1.5" /> Delete
@@ -1820,8 +1821,8 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
       <Dialog open={revisionOpen} onOpenChange={setRevisionOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-4 w-4" /> Needs Revision
+            <DialogTitle className="flex items-center gap-2 text-danger">
+              <AlertTriangle className="h-4 w-4" /> Needs revision
             </DialogTitle>
           </DialogHeader>
           <div>
@@ -1841,16 +1842,16 @@ export function ContentItemDetail({ itemId, open, onOpenChange }: Props) {
             <Button
               onClick={submitRevision}
               disabled={!revisionNoteDraft.trim()}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-danger text-destructive-foreground hover:bg-danger"
             >
-              Send Revision Request
+              Send revision request
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={!!lightbox} onOpenChange={(o) => !o && setLightbox(null)}>
-        <DialogContent className="max-w-5xl p-2 bg-background/95 border-border">
+        <DialogContent className="max-w-5xl p-2 bg-background border-border">
           {lightbox && (
             <img
               src={lightbox}
@@ -1946,20 +1947,20 @@ function LinkedTasksPanel({
 
   const statusClass = (s: string) =>
     s === "complete"
-      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+      ? "bg-success-subtle text-success border-success-line"
       : s === "in_progress"
-        ? "bg-blue-500/15 text-blue-300 border-blue-500/30"
+        ? "bg-info-subtle text-info border-info-line"
         : s === "needs_review"
-          ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+          ? "bg-warning-subtle text-warning border-warning-line"
           : s === "revision_needed"
-            ? "bg-destructive/15 text-destructive border-destructive/30"
+            ? "bg-danger-subtle text-danger border-danger-line"
             : "bg-muted text-muted-foreground border-border";
 
   return (
-    <div className="rounded-md border border-border bg-card/30 p-3">
+    <div className="rounded-md border border-border bg-card p-3">
       <div className="flex items-center justify-between mb-2">
         <div className="text-sm font-semibold flex items-center gap-2">
-          <ListChecks className="h-4 w-4 text-gold" /> Linked Tasks
+          <ListChecks className="h-4 w-4 text-muted-foreground" /> Linked tasks
         </div>
         {canEdit && (
           <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
@@ -1977,20 +1978,20 @@ function LinkedTasksPanel({
           {(tasks as any[]).map((t) => (
             <li
               key={t.id}
-              className="flex items-center gap-2 text-sm py-1.5 px-2 rounded border border-border/60 bg-background/40"
+              className="flex items-center gap-2 text-sm py-1.5 px-2 rounded border border-border bg-background"
             >
               <span className="flex-1 truncate">{t.title}</span>
-              <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+              <span className="text-xs text-muted-foreground whitespace-nowrap">
                 {nameOf(t.owner)}
               </span>
               {t.due_date && (
-                <span className="text-[11px] text-muted-foreground whitespace-nowrap">
-                  {format(new Date(t.due_date), "MMM d")}
+                <span className="text-xs text-muted-foreground whitespace-nowrap">
+                  {formatDay(t.due_date)}
                 </span>
               )}
               <span
                 className={cn(
-                  "text-[10px] px-1.5 py-0.5 rounded border capitalize",
+                  "text-xs px-1.5 py-0.5 rounded border capitalize",
                   statusClass(t.status),
                 )}
               >
@@ -2005,7 +2006,7 @@ function LinkedTasksPanel({
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ListChecks className="h-4 w-4 text-gold" /> New task for this content
+              <ListChecks className="h-4 w-4 text-muted-foreground" /> New task for this content
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
@@ -2079,7 +2080,7 @@ function LinkedTasksPanel({
             <Button
               onClick={() => create.mutate()}
               disabled={create.isPending || !taskTitle.trim()}
-              className="bg-gold text-gold-foreground hover:bg-gold/90"
+              className="bg-primary text-gold-foreground hover:bg-primary-hover"
             >
               {create.isPending ? "Creating…" : "Create task"}
             </Button>

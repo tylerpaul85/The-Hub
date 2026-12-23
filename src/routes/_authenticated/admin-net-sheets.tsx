@@ -1,20 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Calculator,
-  Eye,
-  FileText,
-  Search,
-  Download,
-  Plus,
-  Users,
-  Building,
-  DollarSign,
-  Calendar,
-  Layers,
-  ArrowUpRight,
-} from "lucide-react";
+import { Calculator, Eye, FileText, Search, Download, Plus, Building } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -23,13 +10,12 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/page-header";
 import { generateSellerNetPdf } from "@/lib/generate-seller-net-pdf";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin-net-sheets")({
   ssr: false,
   component: AdminNetSheetsPage,
   head: () => ({
-    meta: [{ title: "Agent Net Sheets — MSREG Hub" }],
+    meta: [{ title: "Net sheets — MSREG Hub" }],
   }),
 });
 
@@ -117,18 +103,18 @@ function AdminNetSheetsPage() {
   if (!canAccess) {
     return (
       <div className="p-8 max-w-xl mx-auto text-center space-y-4 pt-16">
-        <div className="p-3 w-12 h-12 rounded-full bg-destructive/10 text-destructive mx-auto flex items-center justify-center">
+        <div className="p-3 w-12 h-12 rounded-full bg-danger-subtle text-danger mx-auto flex items-center justify-center">
           <Calculator className="h-6 w-6" />
         </div>
-        <h1 className="text-xl font-bold tracking-tight">Access Restricted</h1>
+        <h1 className="text-xl font-semibold">Access restricted</h1>
         <p className="text-sm text-muted-foreground">
           This operations view displays all agent worksheets across the brokerage and is reserved
           for Administrative, Marketing Operations, and Client Care team members.
         </p>
         <div className="pt-2">
           <Link to="/seller-net-proceeds">
-            <Button className="bg-gold text-navy font-semibold hover:bg-gold/90">
-              Open Public Net Sheet Calculator
+            <Button className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover">
+              Open public net sheet calculator
             </Button>
           </Link>
         </div>
@@ -139,106 +125,42 @@ function AdminNetSheetsPage() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="Agent Seller Net Sheets"
-        description="Operations dashboard of all seller net proceeds worksheets generated across all agent accounts. Inspect calculations or export client PDFs on demand."
+        title="Net sheets"
+        description="Every net sheet agents have saved. Open one to check the numbers or download the PDF."
         actions={
           <div className="flex items-center gap-2">
             <Link to="/seller-net-proceeds">
-              <Button className="bg-gold text-navy font-semibold hover:bg-gold/90 h-9 shadow-xs">
-                <Plus className="h-4 w-4 mr-1.5" /> New Net Sheet
+              <Button className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover h-9">
+                <Plus className="h-4 w-4 mr-1.5" /> New net sheet
               </Button>
             </Link>
           </div>
         }
       />
 
-      {/* KPI Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Total Worksheets
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-foreground">
-              {sheets.length}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-surface-2 text-gold border border-border/60">
-            <FileText className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Active Agents
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-sky-400">
-              {uniqueAgentsCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-sky-500/10 text-sky-400 border border-sky-500/20">
-            <Users className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Multi-Scenario Sheets
-            </div>
-            <div className="text-2xl font-bold font-mono tracking-tight mt-1 text-indigo-400">
-              {multiScenarioCount}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-            <Layers className="h-5 w-5" />
-          </div>
-        </div>
-
-        <div className="bg-card border border-border/80 rounded-xl p-4 flex items-center justify-between shadow-2xs">
-          <div>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">
-              Latest Creation
-            </div>
-            <div className="text-sm font-semibold font-mono tracking-tight mt-2 text-foreground truncate">
-              {sheets[0]?.created_at
-                ? new Date(sheets[0].created_at).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  })
-                : "—"}
-            </div>
-          </div>
-          <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Calendar className="h-5 w-5" />
-          </div>
-        </div>
-      </div>
-
       {/* Filter / Search Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-card border border-border/80 rounded-xl shadow-2xs">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search by agent, seller last name, email, or address…"
+            placeholder="Agent, seller or address"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 text-xs h-9 bg-surface-2 border-border/80"
+            className="pl-9"
           />
         </div>
-        <div className="text-xs text-muted-foreground font-mono self-center sm:self-auto">
-          Showing {filteredSheets.length} of {sheets.length} worksheets
+        <div className="text-xs text-muted-foreground tabular-nums self-center sm:self-auto">
+          {search ? `${filteredSheets.length} of ${sheets.length}` : `${sheets.length} net sheets`}
         </div>
       </div>
 
       {isLoading ? (
-        <div className="bg-card border border-border/80 rounded-xl p-12 text-center text-muted-foreground text-sm space-y-2">
-          <div className="inline-block animate-spin h-6 w-6 border-2 border-gold border-t-transparent rounded-full mb-2" />
+        <div className="bg-card border border-border rounded-lg p-12 text-center text-muted-foreground text-sm space-y-2">
+          <div className="inline-block animate-spin h-6 w-6 border-2 border-accent border-t-transparent rounded-full mb-2" />
           <div>Loading agent net sheets…</div>
         </div>
       ) : filteredSheets.length === 0 ? (
-        <div className="bg-card border border-border/80 rounded-xl p-12 text-center space-y-3 shadow-2xs">
+        <div className="bg-card border border-border rounded-lg p-12 text-center space-y-3">
           <FileText className="h-10 w-10 text-muted-foreground mx-auto opacity-50" />
           <div className="font-semibold text-base text-foreground">No seller net sheets found</div>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto">
@@ -253,24 +175,24 @@ function AdminNetSheetsPage() {
               onClick={() => setSearch("")}
               className="text-xs h-8 mt-2"
             >
-              Clear Search
+              Clear search
             </Button>
           )}
         </div>
       ) : (
-        <div className="bg-card border border-border/80 rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-card border border-border rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
-              <thead className="bg-surface-2 border-b border-border/80 text-muted-foreground uppercase tracking-wider text-[10px] font-bold">
+              <thead className="bg-surface-2 border-b border-border text-muted-foreground text-xs font-semibold">
                 <tr>
                   <th className="p-3.5 pl-4">Agent</th>
-                  <th className="p-3.5">Property Address</th>
-                  <th className="p-3.5">Date Created</th>
-                  <th className="p-3.5">Price Scenarios</th>
+                  <th className="p-3.5">Property address</th>
+                  <th className="p-3.5">Date created</th>
+                  <th className="p-3.5">Price scenarios</th>
                   <th className="p-3.5 text-right pr-4">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/60">
+              <tbody className="divide-y divide-border">
                 {filteredSheets.map((sheet) => {
                   const data = sheet.sheet_data || {};
                   const dateStr = new Date(sheet.created_at).toLocaleDateString("en-US", {
@@ -293,19 +215,19 @@ function AdminNetSheetsPage() {
                   return (
                     <tr
                       key={sheet.id}
-                      className="hover:bg-accent/40 transition-colors group cursor-pointer"
+                      className="hover:bg-surface-2 transition-colors group cursor-pointer"
                       onClick={() => setSelectedSheet(sheet)}
                     >
                       <td className="p-3.5 pl-4 font-medium">
                         <div className="flex items-center gap-2.5">
-                          <div className="h-8 w-8 rounded-full bg-gold/15 text-gold font-bold flex items-center justify-center text-[11px] border border-gold/30 shrink-0">
+                          <div className="h-8 w-8 rounded-full bg-surface-2 text-muted-foreground font-semibold flex items-center justify-center text-xs shrink-0">
                             {initials}
                           </div>
                           <div>
-                            <div className="font-semibold text-foreground group-hover:text-gold transition-colors">
+                            <div className="font-semibold text-foreground group-hover:text-accent transition-colors">
                               {sheet.agent_name || "Unknown Agent"}
                             </div>
-                            <div className="text-[11px] text-muted-foreground font-mono">
+                            <div className="text-xs text-muted-foreground tabular-nums">
                               {sheet.agent_email || "No email on file"}
                             </div>
                           </div>
@@ -317,36 +239,36 @@ function AdminNetSheetsPage() {
                           <span>{sheet.property_address || "Untitled Property"}</span>
                         </div>
                         {data.seller_last_name ? (
-                          <div className="text-[11px] text-gold font-medium mt-0.5">
+                          <div className="text-xs text-accent font-medium mt-0.5">
                             Seller: {data.seller_last_name}
                           </div>
                         ) : sheet.office_address ? (
-                          <div className="text-[10px] text-muted-foreground truncate max-w-xs mt-0.5">
+                          <div className="text-xs text-muted-foreground truncate max-w-xs mt-0.5">
                             {sheet.office_address}
                           </div>
                         ) : null}
                       </td>
-                      <td className="p-3.5 text-muted-foreground font-mono">
+                      <td className="p-3.5 text-muted-foreground tabular-nums">
                         <div>{dateStr}</div>
-                        <div className="text-[10px] text-muted-foreground/80">
+                        <div className="text-xs text-muted-foreground">
                           {new Date(sheet.created_at).toLocaleTimeString([], {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
                         </div>
                       </td>
-                      <td className="p-3.5 font-mono text-gold font-semibold">
+                      <td className="p-3.5 tabular-nums text-accent font-semibold">
                         <div className="flex items-center gap-1 flex-wrap">
-                          <span className="bg-gold/10 px-1.5 py-0.5 rounded border border-gold/20">
+                          <span className="bg-accent-subtle px-1.5 py-0.5 rounded">
                             {formatCurrency(p1)}
                           </span>
                           {p2 !== null && (
-                            <span className="bg-surface-2 text-foreground/80 px-1.5 py-0.5 rounded border border-border/60">
+                            <span className="bg-surface-2 text-foreground px-1.5 py-0.5 rounded border border-border">
                               {formatCurrency(p2)}
                             </span>
                           )}
                           {p3 !== null && (
-                            <span className="bg-surface-2 text-foreground/80 px-1.5 py-0.5 rounded border border-border/60">
+                            <span className="bg-surface-2 text-foreground px-1.5 py-0.5 rounded border border-border">
                               {formatCurrency(p3)}
                             </span>
                           )}
@@ -361,9 +283,9 @@ function AdminNetSheetsPage() {
                             size="sm"
                             variant="outline"
                             onClick={() => setSelectedSheet(sheet)}
-                            className="text-xs h-8 border-border/80 hover:border-gold/60"
+                            className="text-xs h-8 border-border hover:border-text-muted"
                           >
-                            <Eye className="h-3.5 w-3.5 mr-1 text-gold" /> View
+                            <Eye className="h-3.5 w-3.5 mr-1 text-muted-foreground" /> View
                           </Button>
                           <Button
                             size="sm"
@@ -377,7 +299,7 @@ function AdminNetSheetsPage() {
                                 toast.error("Failed to generate PDF", { id: toastId });
                               }
                             }}
-                            className="text-xs h-8 border-border/80 hover:bg-gold/10"
+                            className="text-xs h-8 border-border hover:bg-surface-2"
                             title="Export PDF"
                           >
                             <Download className="h-3.5 w-3.5 text-muted-foreground" />
@@ -397,10 +319,10 @@ function AdminNetSheetsPage() {
       <Dialog open={!!selectedSheet} onOpenChange={(o) => !o && setSelectedSheet(null)}>
         <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold text-foreground flex items-center justify-between pr-6">
+            <DialogTitle className="text-base font-semibold text-foreground flex items-center justify-between pr-6">
               <span className="flex items-center gap-2">
-                <Calculator className="h-5 w-5 text-gold" />
-                Worksheet Inspection
+                <Calculator className="h-5 w-5 text-muted-foreground" />
+                Worksheet inspection
               </span>
               {selectedSheet?.sheet_data && (
                 <Button
@@ -414,9 +336,9 @@ function AdminNetSheetsPage() {
                       toast.error("Failed to generate PDF", { id: toastId });
                     }
                   }}
-                  className="bg-gold text-navy font-semibold hover:bg-gold/90 h-8 text-xs shadow-xs"
+                  className="bg-primary text-primary-foreground font-semibold hover:bg-primary-hover h-8 text-xs"
                 >
-                  <Download className="h-3.5 w-3.5 mr-1.5" /> Export Client PDF
+                  <Download className="h-3.5 w-3.5 mr-1.5" /> Export client PDF
                 </Button>
               )}
             </DialogTitle>
@@ -478,22 +400,22 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
   const allProceedsPositive = activeCalcs.every((c) => c.cashToSeller >= 0);
 
   const rowProceedsClasses = allProceedsNegative
-    ? "bg-destructive/15 font-extrabold border-t-2 border-destructive/60 text-destructive"
+    ? "bg-danger-subtle font-semibold border-t-2 border-danger-line text-danger"
     : allProceedsPositive
-      ? "bg-emerald-500/15 font-extrabold border-t-2 border-emerald-500/50 text-emerald-400"
-      : "bg-surface-2 font-extrabold border-t-2 border-border text-foreground";
+      ? "bg-success-subtle font-semibold border-t-2 border-success-line text-success"
+      : "bg-surface-2 font-semibold border-t-2 border-border text-foreground";
 
   const labelProceedsClasses = allProceedsNegative
-    ? "p-3 uppercase text-destructive font-black"
+    ? "p-3 text-danger font-semibold"
     : allProceedsPositive
-      ? "p-3 uppercase text-emerald-400 font-black"
-      : "p-3 uppercase text-foreground font-black";
+      ? "p-3 text-success font-semibold"
+      : "p-3 text-foreground font-semibold";
 
   const getProceedsCellClasses = (cash: number) => {
     if (cash < 0) {
-      return "p-3 text-center font-mono text-sm border-l border-destructive/40 bg-destructive/10 text-destructive font-bold";
+      return "p-3 text-center tabular-nums text-sm border-l border-danger-line bg-danger-subtle text-danger font-semibold";
     }
-    return "p-3 text-center font-mono text-sm border-l border-emerald-500/40 bg-emerald-500/10 text-emerald-400 font-bold";
+    return "p-3 text-center tabular-nums text-sm border-l border-success-line bg-success-subtle text-success font-semibold";
   };
 
   const getCommLabel = (
@@ -518,26 +440,26 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
   return (
     <div className="space-y-5 text-xs text-foreground p-1">
       {/* Property & Agent Summary Card */}
-      <div className="bg-surface-2 border border-border/80 p-4 rounded-xl space-y-3">
-        <div className="flex flex-col sm:flex-row justify-between gap-2 border-b border-border/60 pb-3">
+      <div className="bg-surface-2 p-4 rounded-lg space-y-3">
+        <div className="flex flex-col sm:flex-row justify-between gap-2 pb-3">
           <div>
-            <div className="text-[10px] uppercase font-bold tracking-wider text-gold">
-              Property Address
+            <div className="text-xs font-semibold text-accent">
+              Property address
             </div>
-            <div className="text-base font-bold text-foreground">
+            <div className="text-base font-semibold text-foreground">
               {sheet.property_address || "Untitled Property"}
             </div>
             {data.seller_last_name && (
               <div className="text-xs text-muted-foreground font-medium mt-0.5">
-                Seller: <span className="text-gold font-semibold">{data.seller_last_name}</span>
+                Seller: <span className="text-accent font-semibold">{data.seller_last_name}</span>
               </div>
             )}
           </div>
           <div className="text-left sm:text-right">
-            <div className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
-              Date Created
+            <div className="text-xs font-semibold text-muted-foreground">
+              Date created
             </div>
-            <div className="text-xs font-mono text-foreground">
+            <div className="text-xs tabular-nums text-foreground">
               {new Date(sheet.created_at).toLocaleString()}
             </div>
           </div>
@@ -545,17 +467,17 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
           <div>
-            <span className="text-muted-foreground">Agent Name:</span>
+            <span className="text-muted-foreground">Agent name:</span>
             <div className="font-semibold text-foreground">{sheet.agent_name}</div>
           </div>
           <div>
-            <span className="text-muted-foreground">Agent Email:</span>
+            <span className="text-muted-foreground">Agent email:</span>
             <div className="font-semibold text-foreground truncate">
               {sheet.agent_email || "N/A"}
             </div>
           </div>
           <div>
-            <span className="text-muted-foreground">Cell Phone:</span>
+            <span className="text-muted-foreground">Cell phone:</span>
             <div className="font-semibold text-foreground">{sheet.agent_cell || "N/A"}</div>
           </div>
           <div>
@@ -568,39 +490,39 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
       </div>
 
       {/* Breakdown Statement Table */}
-      <div className="overflow-x-auto border border-border/80 rounded-xl shadow-2xs">
+      <div className="overflow-x-auto border border-border rounded-lg">
         <table className="w-full text-xs text-left">
-          <thead className="bg-surface-2 border-b border-border/80 text-foreground">
+          <thead className="bg-surface-2 border-b border-border text-foreground">
             <tr>
-              <th className="p-3 font-bold uppercase text-[10px]">Expense Item</th>
-              <th className="p-3 font-bold uppercase text-[10px] text-center border-l border-border/70">
+              <th className="p-3 font-semibold text-xs">Expense item</th>
+              <th className="p-3 font-semibold text-xs text-center border-l border-border">
                 Scenario 1
               </th>
               {num >= 2 && (
-                <th className="p-3 font-bold uppercase text-[10px] text-center border-l border-border/70">
+                <th className="p-3 font-semibold text-xs text-center border-l border-border">
                   Scenario 2
                 </th>
               )}
               {num >= 3 && (
-                <th className="p-3 font-bold uppercase text-[10px] text-center border-l border-border/70">
+                <th className="p-3 font-semibold text-xs text-center border-l border-border">
                   Scenario 3
                 </th>
               )}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border/60 bg-card">
-            <tr className="font-bold bg-surface-2/60">
-              <td className="p-2.5 text-foreground">Sales Price</td>
-              <td className="p-2.5 text-center font-mono text-gold border-l border-border/60">
+          <tbody className="divide-y divide-border bg-card">
+            <tr className="font-semibold bg-surface-2">
+              <td className="p-2.5 text-foreground">Sales price</td>
+              <td className="p-2.5 text-center tabular-nums text-accent border-l border-border">
                 {formatCurrency(c1.salesPrice)}
               </td>
               {num >= 2 && (
-                <td className="p-2.5 text-center font-mono text-gold border-l border-border/60">
+                <td className="p-2.5 text-center tabular-nums text-accent border-l border-border">
                   {formatCurrency(c2.salesPrice)}
                 </td>
               )}
               {num >= 3 && (
-                <td className="p-2.5 text-center font-mono text-gold border-l border-border/60">
+                <td className="p-2.5 text-center tabular-nums text-accent border-l border-border">
                   {formatCurrency(c3.salesPrice)}
                 </td>
               )}
@@ -614,31 +536,31 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
                   data.listing_comm_pct,
                 )}
               </td>
-              <td className="p-2 text-center font-mono border-l border-border/60">
+              <td className="p-2 text-center tabular-nums border-l border-border">
                 <div>{formatCurrency(c1.listingComm)}</div>
                 {data.listing_comm_type === "flat" &&
                   c1.salesPrice > 0 &&
                   c1.salesPrice <= 50000 && (
-                    <span className="text-[10px] text-gold font-semibold">Flat Fee</span>
+                    <span className="text-xs text-accent font-semibold">Flat fee</span>
                   )}
               </td>
               {num >= 2 && (
-                <td className="p-2 text-center font-mono border-l border-border/60">
+                <td className="p-2 text-center tabular-nums border-l border-border">
                   <div>{formatCurrency(c2.listingComm)}</div>
                   {data.listing_comm_type === "flat" &&
                     c2.salesPrice > 0 &&
                     c2.salesPrice <= 50000 && (
-                      <span className="text-[10px] text-gold font-semibold">Flat Fee</span>
+                      <span className="text-xs text-accent font-semibold">Flat fee</span>
                     )}
                 </td>
               )}
               {num >= 3 && (
-                <td className="p-2 text-center font-mono border-l border-border/60">
+                <td className="p-2 text-center tabular-nums border-l border-border">
                   <div>{formatCurrency(c3.listingComm)}</div>
                   {data.listing_comm_type === "flat" &&
                     c3.salesPrice > 0 &&
                     c3.salesPrice <= 50000 && (
-                      <span className="text-[10px] text-gold font-semibold">Flat Fee</span>
+                      <span className="text-xs text-accent font-semibold">Flat fee</span>
                     )}
                 </td>
               )}
@@ -652,92 +574,92 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
                   data.selling_comm_pct,
                 )}
               </td>
-              <td className="p-2 text-center font-mono border-l border-border/60">
+              <td className="p-2 text-center tabular-nums border-l border-border">
                 <div>{formatCurrency(c1.sellingComm)}</div>
                 {data.selling_comm_type === "flat" &&
                   c1.salesPrice > 0 &&
                   c1.salesPrice <= 50000 && (
-                    <span className="text-[10px] text-gold font-semibold">Flat Fee</span>
+                    <span className="text-xs text-accent font-semibold">Flat fee</span>
                   )}
               </td>
               {num >= 2 && (
-                <td className="p-2 text-center font-mono border-l border-border/60">
+                <td className="p-2 text-center tabular-nums border-l border-border">
                   <div>{formatCurrency(c2.sellingComm)}</div>
                   {data.selling_comm_type === "flat" &&
                     c2.salesPrice > 0 &&
                     c2.salesPrice <= 50000 && (
-                      <span className="text-[10px] text-gold font-semibold">Flat Fee</span>
+                      <span className="text-xs text-accent font-semibold">Flat fee</span>
                     )}
                 </td>
               )}
               {num >= 3 && (
-                <td className="p-2 text-center font-mono border-l border-border/60">
+                <td className="p-2 text-center tabular-nums border-l border-border">
                   <div>{formatCurrency(c3.sellingComm)}</div>
                   {data.selling_comm_type === "flat" &&
                     c3.salesPrice > 0 &&
                     c3.salesPrice <= 50000 && (
-                      <span className="text-[10px] text-gold font-semibold">Flat Fee</span>
+                      <span className="text-xs text-accent font-semibold">Flat fee</span>
                     )}
                 </td>
               )}
             </tr>
             <tr>
-              <td className="p-2 text-muted-foreground">Principal Mortgage Payoff</td>
-              <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+              <td className="p-2 text-muted-foreground">Principal mortgage payoff</td>
+              <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                 {formatCurrency(data.mortgage_payoff_1 || data.mortgage_payoff_1_1 || 0)}
               </td>
             </tr>
             {(data.mortgage_payoff_2 > 0 || data.mortgage_payoff_2_1 > 0) && (
               <tr>
-                <td className="p-2 text-muted-foreground">Second Mortgage Payoff</td>
-                <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+                <td className="p-2 text-muted-foreground">Second mortgage payoff</td>
+                <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                   {formatCurrency(data.mortgage_payoff_2 || data.mortgage_payoff_2_1 || 0)}
                 </td>
               </tr>
             )}
             <tr>
-              <td className="p-2 text-muted-foreground">Title Closing Fee</td>
-              <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+              <td className="p-2 text-muted-foreground">Title closing fee</td>
+              <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                 {formatCurrency(data.seller_title_closing_fee || 0)}
               </td>
             </tr>
             <tr>
-              <td className="p-2 text-muted-foreground">Title Search Fee</td>
-              <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+              <td className="p-2 text-muted-foreground">Title search fee</td>
+              <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                 {formatCurrency(data.title_search_fee || 0)}
               </td>
             </tr>
             <tr>
-              <td className="p-2 text-muted-foreground">Transaction Fee</td>
-              <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+              <td className="p-2 text-muted-foreground">Transaction fee</td>
+              <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                 {formatCurrency(data.transaction_fee || 0)}
               </td>
             </tr>
             <tr>
-              <td className="p-2 text-muted-foreground">Estimated Taxes</td>
-              <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+              <td className="p-2 text-muted-foreground">Estimated taxes</td>
+              <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                 {formatCurrency(data.estimated_taxes || 0)}
               </td>
             </tr>
             <tr>
-              <td className="p-2 text-muted-foreground">Seller Concessions</td>
-              <td className="p-2 text-center font-mono border-l border-border/60" colSpan={num}>
+              <td className="p-2 text-muted-foreground">Seller concessions</td>
+              <td className="p-2 text-center tabular-nums border-l border-border" colSpan={num}>
                 {formatCurrency(data.seller_concessions || 0)}
               </td>
             </tr>
 
-            <tr className="bg-surface-2 font-bold border-t-2 border-border text-foreground">
-              <td className="p-2.5 text-gold font-bold">TOTAL SELLING COSTS</td>
-              <td className="p-2.5 text-center font-mono border-l border-border/60">
+            <tr className="bg-surface-2 font-semibold border-t-2 border-border text-foreground">
+              <td className="p-2.5 text-accent font-semibold">TOTAL SELLING COSTS</td>
+              <td className="p-2.5 text-center tabular-nums border-l border-border">
                 {formatCurrency(c1.totalSellingCosts)}
               </td>
               {num >= 2 && (
-                <td className="p-2.5 text-center font-mono border-l border-border/60">
+                <td className="p-2.5 text-center tabular-nums border-l border-border">
                   {formatCurrency(c2.totalSellingCosts)}
                 </td>
               )}
               {num >= 3 && (
-                <td className="p-2.5 text-center font-mono border-l border-border/60">
+                <td className="p-2.5 text-center tabular-nums border-l border-border">
                   {formatCurrency(c3.totalSellingCosts)}
                 </td>
               )}
@@ -763,7 +685,7 @@ function ReadOnlySheetViewer({ sheet }: { sheet: NetSheetRecord }) {
         </table>
       </div>
 
-      <p className="text-[10px] text-muted-foreground font-mono text-center leading-relaxed">
+      <p className="text-xs text-muted-foreground tabular-nums text-center leading-relaxed">
         NOTE: THIS FORM IS INTENDED AS AN ESTIMATE ONLY. IT DOES NOT INCLUDE TAX PRORATION, ESCROW
         ADJUSTMENTS AND OTHER MISCELLANEOUS COSTS SOMETIMES ASSOCIATED WITH CLOSING. MATT SMITH REAL
         ESTATE GROUP/EXP REALTY ACCEPTS NO RESPONSIBILITY FOR THIS ESTIMATE.

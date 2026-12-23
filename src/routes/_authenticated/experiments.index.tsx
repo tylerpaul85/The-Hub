@@ -11,49 +11,47 @@ import {
   Share2,
   CalendarDays,
   ArrowUpRight,
-  Sparkles,
   Zap,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/experiments/")({
   component: ExperimentsIndex,
-  head: () => ({ meta: [{ title: "Experiments & Lab — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Experiments — MSREG Hub" }] }),
 });
 
 function ExperimentsIndex() {
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
       <PageHeader
-        title="Experiments & Innovations Lab"
+        title="Experiments & innovations lab"
         description="Active pilot programs, AI analytics suites, and internal operations prototypes currently in staging."
       />
 
       {/* Flagship Experiments Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <Zap className="h-4 w-4 text-gold" />
-          <h2 className="text-sm uppercase tracking-wider font-bold text-muted-foreground">
-            Core Operational Pilots
+          <Zap className="h-4 w-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold text-muted-foreground">
+            Core operational pilots
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Duty Calendar */}
           <Link to="/duty-calendar" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-5 hover:border-gold/60 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-gold/5 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
+            <div className="h-full bg-card border border-border rounded-lg p-5 hover:border-text-muted transition-colors duration-200 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-accent-subtle rounded-bl-full pointer-events-none transition-transform" />
               <div>
                 <div className="flex items-center justify-between mb-3.5">
-                  <div className="p-2.5 rounded-xl bg-gold/15 text-gold border border-gold/30">
+                  <div className="p-2.5 rounded-lg bg-accent-subtle text-accent">
                     <CalendarDays className="h-5 w-5" />
                   </div>
-                  <Badge className="bg-gold/15 text-gold border-gold/30 text-[10px] font-bold">
-                    Schedule Hub
+                  <Badge className="bg-surface-2 text-text-secondary border-border text-xs font-semibold">
+                    Schedule hub
                   </Badge>
                 </div>
-                <div className="flex items-center gap-1 font-bold text-base text-foreground group-hover:text-gold transition-colors">
-                  <span>Duty Calendar</span>
+                <div className="flex items-center gap-1 font-semibold text-base text-foreground group-hover:text-accent transition-colors">
+                  <span>Duty calendar</span>
                   <ArrowUpRight className="h-4 w-4 opacity-50 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-2">
@@ -61,28 +59,28 @@ function ExperimentsIndex() {
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+              <div className="pt-4 mt-4 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                 <span>/duty-calendar</span>
-                <span className="text-gold font-medium">Launch →</span>
+                <span className="text-accent font-medium">Launch →</span>
               </div>
             </div>
           </Link>
 
           {/* Social & Meta Lab */}
           <Link to="/meta-social" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-5 hover:border-gold/60 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
+            <div className="h-full bg-card border border-border rounded-lg p-5 hover:border-text-muted transition-colors duration-200 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-warning-subtle rounded-bl-full pointer-events-none transition-transform" />
               <div>
                 <div className="flex items-center justify-between mb-3.5">
-                  <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                  <div className="p-2.5 rounded-lg bg-warning-subtle text-warning">
                     <Share2 className="h-5 w-5" />
                   </div>
-                  <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-[10px] font-bold">
+                  <Badge className="bg-warning-subtle text-warning border-warning-line text-xs font-semibold">
                     Meta Graph API
                   </Badge>
                 </div>
-                <div className="flex items-center gap-1 font-bold text-base text-foreground group-hover:text-gold transition-colors">
-                  <span>Social &amp; Meta Publishing</span>
+                <div className="flex items-center gap-1 font-semibold text-base text-foreground group-hover:text-accent transition-colors">
+                  <span>Social &amp; Meta publishing</span>
                   <ArrowUpRight className="h-4 w-4 opacity-50 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-2">
@@ -90,28 +88,28 @@ function ExperimentsIndex() {
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+              <div className="pt-4 mt-4 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                 <span>/meta-social</span>
-                <span className="text-gold font-medium">Launch →</span>
+                <span className="text-accent font-medium">Launch →</span>
               </div>
             </div>
           </Link>
 
           {/* Agent Audit System */}
           <Link to="/admin/audit" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-5 hover:border-gold/60 transition-all duration-200 shadow-2xs hover:shadow-md flex flex-col justify-between relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-bl-full pointer-events-none transition-transform group-hover:scale-110" />
+            <div className="h-full bg-card border border-border rounded-lg p-5 hover:border-text-muted transition-colors duration-200 flex flex-col justify-between relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-info-subtle rounded-bl-full pointer-events-none transition-transform" />
               <div>
                 <div className="flex items-center justify-between mb-3.5">
-                  <div className="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
+                  <div className="p-2.5 rounded-lg bg-info-subtle text-info">
                     <UserCheck className="h-5 w-5" />
                   </div>
-                  <Badge className="bg-indigo-500/15 text-indigo-400 border-indigo-500/30 text-[10px] font-bold">
+                  <Badge className="bg-info-subtle text-info border-info-line text-xs font-semibold">
                     Claude AI / FUB
                   </Badge>
                 </div>
-                <div className="flex items-center gap-1 font-bold text-base text-foreground group-hover:text-gold transition-colors">
-                  <span>Agent Audit System</span>
+                <div className="flex items-center gap-1 font-semibold text-base text-foreground group-hover:text-accent transition-colors">
+                  <span>Agent audit system</span>
                   <ArrowUpRight className="h-4 w-4 opacity-50 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed mt-2">
@@ -119,9 +117,9 @@ function ExperimentsIndex() {
                 </p>
               </div>
 
-              <div className="pt-4 mt-4 border-t border-border/50 flex items-center justify-between text-[11px] text-muted-foreground font-mono">
+              <div className="pt-4 mt-4 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                 <span>/admin/audit</span>
-                <span className="text-gold font-medium">Launch →</span>
+                <span className="text-accent font-medium">Launch →</span>
               </div>
             </div>
           </Link>
@@ -131,30 +129,30 @@ function ExperimentsIndex() {
       {/* Intelligence & Experimental Tools */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          <FlaskConical className="h-4 w-4 text-gold" />
-          <h2 className="text-sm uppercase tracking-wider font-bold text-muted-foreground">
-            Specialized Tooling &amp; Prototypes
+          <FlaskConical className="h-4 w-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold text-muted-foreground">
+            Specialized tooling &amp; prototypes
           </h2>
         </div>
 
-        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
           {/* FUB AI Assistant */}
           <Link to="/admin/assistant" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-4 hover:border-gold/50 transition-all shadow-2xs flex flex-col justify-between">
+            <div className="h-full bg-card border border-border rounded-lg p-4 hover:border-text-muted transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="p-2 rounded-lg bg-surface-2 text-gold border border-border/60">
+                  <div className="p-2 rounded-lg bg-surface-2 text-accent">
                     <Bot className="h-4 w-4" />
                   </div>
-                  <span className="font-semibold text-sm text-foreground group-hover:text-gold transition-colors">
-                    FUB AI Assistant
+                  <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors">
+                    FUB AI assistant
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Interactive conversational analyst for Follow Up Boss metrics and pipeline health queries.
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-border/50 text-[10px] font-mono text-muted-foreground">
+              <div className="mt-3 pt-2.5 text-xs tabular-nums text-muted-foreground">
                 /admin/assistant
               </div>
             </div>
@@ -162,21 +160,21 @@ function ExperimentsIndex() {
 
           {/* My Availability */}
           <Link to="/my-availability" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-4 hover:border-gold/50 transition-all shadow-2xs flex flex-col justify-between">
+            <div className="h-full bg-card border border-border rounded-lg p-4 hover:border-text-muted transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="p-2 rounded-lg bg-surface-2 text-muted-foreground border border-border/60">
+                  <div className="p-2 rounded-lg bg-surface-2 text-muted-foreground">
                     <CalendarOff className="h-4 w-4" />
                   </div>
-                  <span className="font-semibold text-sm text-foreground group-hover:text-gold transition-colors">
-                    Duty Availability
+                  <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors">
+                    Duty availability
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Agent self-service portal to submit unavailable dates for monthly floor scheduling.
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-border/50 text-[10px] font-mono text-muted-foreground">
+              <div className="mt-3 pt-2.5 text-xs tabular-nums text-muted-foreground">
                 /my-availability
               </div>
             </div>
@@ -184,21 +182,21 @@ function ExperimentsIndex() {
 
           {/* Live Stats TV Dashboard */}
           <Link to="/experiments/tv-dashboard" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-4 hover:border-gold/50 transition-all shadow-2xs flex flex-col justify-between">
+            <div className="h-full bg-card border border-border rounded-lg p-4 hover:border-text-muted transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="p-2 rounded-lg bg-surface-2 text-gold border border-border/60">
+                  <div className="p-2 rounded-lg bg-surface-2 text-accent">
                     <Tv className="h-4 w-4" />
                   </div>
-                  <span className="font-semibold text-sm text-foreground group-hover:text-gold transition-colors">
-                    Office TV Dashboard
+                  <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors">
+                    Office TV dashboard
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Fullscreen, auto-refreshing live activity monitor for wall displays in the office.
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-border/50 text-[10px] font-mono text-muted-foreground">
+              <div className="mt-3 pt-2.5 text-xs tabular-nums text-muted-foreground">
                 /experiments/tv-dashboard
               </div>
             </div>
@@ -206,21 +204,21 @@ function ExperimentsIndex() {
 
           {/* Virtual Staging */}
           <Link to="/experiments/virtual-staging" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-4 hover:border-gold/50 transition-all shadow-2xs flex flex-col justify-between">
+            <div className="h-full bg-card border border-border rounded-lg p-4 hover:border-text-muted transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="p-2 rounded-lg bg-surface-2 text-gold border border-border/60">
+                  <div className="p-2 rounded-lg bg-surface-2 text-accent">
                     <Wand2 className="h-4 w-4" />
                   </div>
-                  <span className="font-semibold text-sm text-foreground group-hover:text-gold transition-colors">
-                    Virtual Staging
+                  <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors">
+                    Virtual staging
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Generative staging tool to dress vacant interior photos with aesthetic furniture styles.
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-border/50 text-[10px] font-mono text-muted-foreground">
+              <div className="mt-3 pt-2.5 text-xs tabular-nums text-muted-foreground">
                 /experiments/virtual-staging
               </div>
             </div>
@@ -228,21 +226,21 @@ function ExperimentsIndex() {
 
           {/* API Diagnostics */}
           <Link to="/experiments/live-stats" className="group">
-            <div className="h-full bg-card border border-border/80 rounded-xl p-4 hover:border-gold/50 transition-all shadow-2xs flex flex-col justify-between">
+            <div className="h-full bg-card border border-border rounded-lg p-4 hover:border-text-muted transition-colors flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2.5 mb-2.5">
-                  <div className="p-2 rounded-lg bg-surface-2 text-muted-foreground border border-border/60">
+                  <div className="p-2 rounded-lg bg-surface-2 text-muted-foreground">
                     <FlaskConical className="h-4 w-4" />
                   </div>
-                  <span className="font-semibold text-sm text-foreground group-hover:text-gold transition-colors">
-                    API Diagnostics
+                  <span className="font-semibold text-sm text-foreground group-hover:text-accent transition-colors">
+                    API diagnostics
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
                   Direct connectivity probes against external endpoints for connection troubleshooting.
                 </p>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-border/50 text-[10px] font-mono text-muted-foreground">
+              <div className="mt-3 pt-2.5 text-xs tabular-nums text-muted-foreground">
                 /experiments/live-stats
               </div>
             </div>

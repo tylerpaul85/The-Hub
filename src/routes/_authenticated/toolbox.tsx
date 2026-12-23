@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHeader } from "@/components/page-header";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -27,7 +28,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { toast } from "sonner";
 import { cn, getGoogleDrivePreviewUrl, parseImageSettings, buildImageFramingUrl } from "@/lib/utils";
@@ -36,8 +36,6 @@ import {
   Upload,
   Camera,
   SlidersHorizontal,
-  Crop,
-  ImagePlus,
   Trash2,
   Copy,
   Link as LinkIcon,
@@ -66,13 +64,10 @@ import {
   LayoutGrid,
   BarChart3,
   TrendingUp,
-  FileSpreadsheet,
   Calendar,
   Wand2,
 } from "lucide-react";
 import { extractMarketStatsFromPdf } from "@/lib/mls-pdf-parser";
-import { QrCode } from "@/components/qr-code";
-import { publicUrl } from "@/lib/public-url";
 import { makeStorageKey } from "@/lib/sanitize-filename";
 import { DownloadPhotosButton } from "@/components/download-photos-button";
 import { DEFAULT_HUB_CARDS, type HubCardDefinition } from "@/lib/hub-cards.config";
@@ -87,12 +82,13 @@ import {
   type MarketStatsReport,
   type MarketSocialGraphic,
 } from "@/lib/market-stats.functions";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/toolbox")({
 
 
   component: ToolboxPage,
-  head: () => ({ meta: [{ title: "Agent Toolbox Manager — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Agent toolbox — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
@@ -140,13 +136,13 @@ type EduItem = {
 const STATUS_OPTS = ["active", "coming_soon", "sold"] as const;
 const STATUS_LABEL: Record<string, string> = {
   active: "Active",
-  coming_soon: "Coming Soon",
+  coming_soon: "Coming soon",
   sold: "Sold",
 };
 const STATUS_CLASS: Record<string, string> = {
-  active: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  coming_soon: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  sold: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+  active: "bg-success-subtle text-success border-success-line",
+  coming_soon: "bg-warning-subtle text-warning border-warning-line",
+  sold: "bg-danger-subtle text-danger border-danger-line",
 };
 
 const BRAND_CATS = ["Logos", "Headshots", "Email Signatures", "Business Card Files", "Templates"];
@@ -178,45 +174,6 @@ async function uploadFile(path: string, file: File) {
   return { path, url: data?.signedUrl as string };
 }
 
-function PublicLinkBanner({ path, label }: { path: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = publicUrl(path);
-  const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Could not copy link");
-    }
-  };
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
-      <ExternalLink className="h-4 w-4 text-gold shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">Public {label}</p>
-        <p className="text-xs text-muted-foreground truncate">{url}</p>
-      </div>
-      <QrCode url={url} size={56} />
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-xs font-medium text-gold hover:underline shrink-0"
-      >
-        Open
-      </a>
-      <button
-        type="button"
-        onClick={onCopy}
-        className="flex items-center gap-1 text-xs font-medium text-gold hover:underline shrink-0"
-      >
-        <Copy className="h-3 w-3" />
-        {copied ? "Copied" : "Copy link"}
-      </button>
-    </div>
-  );
-}
 
 function ToolboxPage() {
   const { user } = useAuth();
@@ -226,32 +183,36 @@ function ToolboxPage() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Agent Toolbox Manager</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Upload and organize the assets agents will pull from.
-          </p>
-        </div>
-        <StorageIndicator />
-      </div>
-      <PublicLinkBanner path="/agent-toolbox" label="Agent Toolbox" />
+      <PageHeader
+        title="Agent toolbox"
+        description="The flyers, logos and guides agents download from their hub."
+        actions={
+          <>
+            <StorageIndicator />
+            <Button asChild variant="outline">
+              <a href="/agent-toolbox" target="_blank" rel="noreferrer">
+                See what agents see
+              </a>
+            </Button>
+          </>
+        }
+      />
 
       <Tabs value={tab} onValueChange={setTab} className="w-full mt-2">
         <TabsList className="bg-transparent border-b border-border w-full justify-start rounded-none p-0 h-auto gap-6 mb-6 overflow-x-auto max-w-full no-scrollbar flex whitespace-nowrap">
           {[
             { value: "listings", label: "Listings" },
-            { value: "open_houses", label: "Open Houses" },
-            { value: "market_stats", label: "MLS Market Stats" },
-            { value: "brand", label: "Logos & Branding" },
-            { value: "edu", label: "Educational Content" },
-            { value: "branded", label: "Agent Branded" },
-            { value: "hub_cards", label: "Agent Hub Cards" },
+            { value: "open_houses", label: "Open houses" },
+            { value: "market_stats", label: "Market stats" },
+            { value: "brand", label: "Logos" },
+            { value: "edu", label: "Guides" },
+            { value: "branded", label: "Agent branding" },
+            { value: "hub_cards", label: "Agent Hub order" },
           ].map((t) => (
             <TabsTrigger
               key={t.value}
               value={t.value}
-              className="rounded-none border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:border-gold data-[state=active]:text-foreground data-[state=active]:shadow-none bg-transparent data-[state=active]:bg-transparent transition-colors"
+              className="rounded-none border-b-2 border-transparent px-1 py-3 text-sm font-medium text-muted-foreground hover:text-foreground data-[state=active]:shadow-none bg-transparent transition-colors"
             >
               {t.label}
             </TabsTrigger>
@@ -316,14 +277,9 @@ function StorageIndicator() {
   const cap = 1024 * 1024 * 1024 * 2; // soft 2GB indicator
   const pct = Math.min(100, (used / cap) * 100);
   return (
-    <div className="min-w-[220px] rounded-md border border-border bg-card/50 p-3">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>Storage used</span>
-        <span className="text-gold">{bytesLabel(used)}</span>
-      </div>
-      <Progress value={pct} className="h-1.5 mt-2" />
-      <div className="text-[10px] text-muted-foreground mt-1">of {bytesLabel(cap)} soft cap</div>
-    </div>
+    <span className={cn("text-sm", pct > 85 ? "text-danger" : "text-text-secondary")}>
+      {bytesLabel(used)} of {bytesLabel(cap)} used
+    </span>
   );
 }
 
@@ -472,8 +428,8 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
               className={cn(
                 "px-3 py-1.5 text-sm transition-colors",
                 view === "active"
-                  ? "bg-gold text-navy font-medium"
-                  : "bg-transparent text-foreground hover:bg-accent/40",
+                  ? "bg-primary text-primary-foreground font-medium"
+                  : "bg-transparent text-foreground hover:bg-surface-2",
               )}
             >
               Active <span className="ml-1 text-xs opacity-70">({activeCount})</span>
@@ -484,8 +440,8 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
               className={cn(
                 "px-3 py-1.5 text-sm border-l border-border transition-colors",
                 view === "archived"
-                  ? "bg-gold text-navy font-medium"
-                  : "bg-transparent text-foreground hover:bg-accent/40",
+                  ? "bg-primary text-primary-foreground font-medium"
+                  : "bg-transparent text-foreground hover:bg-surface-2",
               )}
             >
               Archived <span className="ml-1 text-xs opacity-70">({archivedCount})</span>
@@ -511,9 +467,9 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
         </div>
         <Button
           onClick={() => setCreating(true)}
-          className="bg-gold text-navy hover:bg-gold/90 shrink-0"
+          className="bg-primary text-primary-foreground hover:bg-primary-hover shrink-0"
         >
-          <Plus className="h-4 w-4 mr-2" /> New Listing
+          <Plus className="h-4 w-4 mr-2" /> New listing
         </Button>
       </div>
 
@@ -534,33 +490,33 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
               <div
                 key={l.id}
                 className={cn(
-                  "group relative overflow-hidden rounded-xl border border-border/60 bg-card hover:bg-accent/30 hover:border-gold/50 cursor-pointer transition-all duration-300 shadow-sm",
+                  "group relative overflow-hidden rounded-lg border border-border bg-card hover:bg-surface-2 hover:border-text-muted cursor-pointer transition-colors duration-150",
                   isArchived && "opacity-80",
                 )}
                 onClick={() => onOpen(l.id)}
               >
-                <div className="aspect-[4/3] bg-muted/50 relative overflow-hidden">
+                <div className="aspect-[4/3] bg-muted relative overflow-hidden">
                   {c.thumb ? (
                     <img
                       src={c.thumb}
                       alt={l.address}
-                      className={cn("w-full h-full object-cover transition-transform duration-500 group-hover:scale-105", isArchived && "grayscale")}
+                      className={cn("w-full h-full object-cover transition-transform duration-150", isArchived && "grayscale")}
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
+                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
                       <Home className="h-10 w-10" />
                     </div>
                   )}
                   
                   {/* Gradient Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-150" />
                   
                   <div className="absolute top-3 left-3 z-10" onClick={(e) => e.stopPropagation()}>
                     <Select
                       value={l.status}
                       onValueChange={(val) => updateStatus.mutate({ id: l.id, status: val })}
                     >
-                      <SelectTrigger className={cn("h-6 text-[10px] font-semibold border shadow-sm backdrop-blur-md px-2 rounded-full", STATUS_CLASS[l.status])}>
+                      <SelectTrigger className={cn("h-6 text-xs font-semibold border px-2 rounded-md", STATUS_CLASS[l.status])}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -574,19 +530,19 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
                   </div>
                   
                   {isArchived && (
-                    <Badge className="absolute top-3 right-3 border border-gold/40 bg-navy/90 text-gold shadow-sm backdrop-blur-sm z-10">
+                    <Badge className="absolute top-3 right-3 border border-border bg-surface-1 text-accent z-10">
                       Archived
                     </Badge>
                   )}
                   
-                  <div className="absolute bottom-3 right-3 bg-black/70 backdrop-blur-md rounded-md px-2 py-1 text-[10px] font-medium text-white flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-sm border border-white/10">
+                  <div className="absolute bottom-3 right-3 bg-black/70 rounded-md px-2 py-1 text-xs font-medium text-white flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 border border-border">
                     <ImageIcon className="h-3 w-3" />
                     {c.assets}
                   </div>
                 </div>
                 
                 <div className="p-4 space-y-1.5">
-                  <h3 className="font-serif font-medium text-lg leading-tight truncate text-foreground group-hover:text-gold transition-colors">
+                  <h3 className="font-medium text-lg leading-tight truncate text-foreground group-hover:text-accent transition-colors">
                     {l.address}
                   </h3>
                   <div className="text-xs text-muted-foreground flex items-center justify-between">
@@ -599,17 +555,17 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-7 text-xs border-border/80 text-foreground hover:border-gold/50 hover:bg-gold/10"
+                      className="h-7 text-xs border-border text-foreground hover:border-text-muted hover:bg-surface-2"
                       onClick={(e) => copyAgentLink(e, l.id)}
                       title="Copy public link for agents"
                     >
-                      <Copy className="h-3 w-3 mr-1 text-gold" /> Copy Link
+                      <Copy className="h-3 w-3 mr-1 text-muted-foreground" /> Copy link
                     </Button>
                     {isArchived ? (
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs border-gold/50 text-gold hover:bg-gold/10"
+                        className="h-7 text-xs border-border hover:bg-surface-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           archive.mutate({ id: l.id, archived: false });
@@ -634,11 +590,11 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                      onClick={(e) => {
+                      className="h-7 w-7 text-danger hover:bg-danger-subtle"
+                      onClick={async (e) => {
                         e.stopPropagation();
                         if (
-                          confirm(
+                          await confirmAction(
                             "Delete this listing and all its assets? This cannot be undone — consider Archive instead.",
                           )
                         )
@@ -658,11 +614,11 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Listing</DialogTitle>
+            <DialogTitle>New listing</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Property Address</Label>
+              <Label>Property address</Label>
               <Input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -670,7 +626,7 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
               />
             </div>
             <div>
-              <Label>Agent Name</Label>
+              <Label>Agent name</Label>
               <Input
                 value={form.agent_name}
                 onChange={(e) => setForm({ ...form, agent_name: e.target.value })}
@@ -708,7 +664,7 @@ function ListingsTab({ onOpen, userId }: { onOpen: (id: string) => void; userId:
             <Button
               onClick={() => create.mutate()}
               disabled={create.isPending}
-              className="bg-gold text-navy hover:bg-gold/90"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover"
             >
               {create.isPending ? "Creating…" : "Create"}
             </Button>
@@ -861,7 +817,7 @@ function AssetTile({ asset, onDelete }: { asset: Asset; onDelete: () => void }) 
       <button
         type="button"
         onClick={onDelete}
-        className="absolute top-1 right-1 bg-black/60 hover:bg-rose-600/80 rounded p-1 opacity-0 group-hover:opacity-100 transition"
+        className="absolute top-1 right-1 bg-black/60 hover:bg-danger-subtle rounded p-1 opacity-0 group-hover:opacity-100 transition"
       >
         <Trash2 className="h-3 w-3 text-white" />
       </button>
@@ -925,7 +881,7 @@ function AssetSection({
   );
 
   const remove = async (a: Asset) => {
-    if (!confirm("Delete this asset?")) return;
+    if (!(await confirmAction("Delete this asset?"))) return;
     await sb.from("toolbox_assets").delete().eq("id", a.id);
     onChange();
   };
@@ -933,7 +889,7 @@ function AssetSection({
   return (
     <section>
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-semibold flex items-center gap-2 text-gold">
+        <h3 className="text-sm font-semibold flex items-center gap-2 text-accent">
           {icon} {title}
         </h3>
         {kind === "graphic" && (
@@ -967,8 +923,8 @@ function AssetSection({
         className={cn(
           "border-2 border-dashed rounded-md p-4 text-center cursor-pointer text-sm transition-colors",
           dragOver
-            ? "border-gold bg-gold/5"
-            : "border-border hover:border-gold/50 text-muted-foreground",
+            ? "border-accent bg-accent-subtle"
+            : "border-border hover:border-text-muted text-muted-foreground",
         )}
       >
         {uploading > 0 ? (
@@ -996,7 +952,7 @@ function AssetSection({
             <div key={a.id} className="space-y-1">
               <AssetTile asset={a} onDelete={() => remove(a)} />
               {kind === "graphic" && (
-                <div className="text-[10px] text-muted-foreground truncate">{a.name}</div>
+                <div className="text-xs text-muted-foreground truncate">{a.name}</div>
               )}
             </div>
           ))}
@@ -1032,13 +988,13 @@ function VideoSection({
     toast.success("Video link added");
   };
   const remove = async (a: Asset) => {
-    if (!confirm("Remove this video link?")) return;
+    if (!(await confirmAction("Remove this video link?"))) return;
     await sb.from("toolbox_assets").delete().eq("id", a.id);
     onChange();
   };
   return (
     <section>
-      <h3 className="text-sm font-semibold flex items-center gap-2 text-gold mb-2">
+      <h3 className="text-sm font-semibold flex items-center gap-2 text-accent mb-2">
         <VideoIcon className="h-4 w-4" /> Videos (Google Drive, YouTube, or direct link)
       </h3>
       <div className="flex gap-2">
@@ -1063,14 +1019,14 @@ function VideoSection({
           return (
             <div
               key={a.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card/60 p-2.5"
+              className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-2.5"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="h-10 w-14 rounded-lg bg-surface-2 border border-border/80 flex items-center justify-center shrink-0 overflow-hidden relative">
+                <div className="h-10 w-14 rounded-lg bg-surface-2 flex items-center justify-center shrink-0 overflow-hidden relative">
                   {thumb ? (
                     <img src={thumb} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <VideoIcon className="h-4 w-4 text-gold" />
+                    <VideoIcon className="h-4 w-4 text-muted-foreground" />
                   )}
                 </div>
                 <div className="min-w-0">
@@ -1081,7 +1037,7 @@ function VideoSection({
                     href={a.drive_url ?? "#"}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[11px] text-gold hover:underline truncate flex items-center gap-1"
+                    className="text-xs text-accent hover:underline truncate flex items-center gap-1"
                   >
                     <ExternalLink className="h-3 w-3 shrink-0" />{" "}
                     <span className="truncate">{a.drive_url}</span>
@@ -1091,7 +1047,7 @@ function VideoSection({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-destructive hover:bg-destructive/10 shrink-0"
+                className="h-7 w-7 text-danger hover:bg-danger-subtle shrink-0"
                 onClick={() => remove(a)}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -1112,7 +1068,7 @@ function GraphicSection(props: {
 }) {
   return (
     <AssetSection
-      title="Pre-made Graphics"
+      title="Pre-made graphics"
       icon={<ImageIcon className="h-4 w-4" />}
       listingId={props.listingId}
       userId={props.userId}
@@ -1190,15 +1146,15 @@ function CaptionsSection({
   return (
     <section>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <h3 className="text-sm font-semibold flex items-center gap-2 text-gold">
-          <FileText className="h-4 w-4" /> Ready-to-use Captions
+        <h3 className="text-sm font-semibold flex items-center gap-2 text-accent">
+          <FileText className="h-4 w-4" /> Ready-to-use captions
         </h3>
         <Button
           size="sm"
           variant="outline"
           disabled={generating}
           onClick={generateSocialSuite}
-          className="h-7 text-xs border-gold/40 text-gold hover:bg-gold/10"
+          className="h-7 text-xs border-border hover:bg-surface-2"
         >
           {generating ? (
             <>
@@ -1207,14 +1163,14 @@ function CaptionsSection({
           ) : (
             <>
               <Sparkles className="h-3.5 w-3.5 mr-1" />
-              Auto-Fill Social Suite
+              Auto-fill social suite
             </>
           )}
         </Button>
       </div>
       <div className="space-y-2">
         {captions.map((c) => (
-          <div key={c.id} className="rounded border border-border bg-card/50 p-3 group">
+          <div key={c.id} className="rounded border border-border bg-card p-3 group">
             <div className="text-sm whitespace-pre-wrap">{c.caption_text}</div>
             <div className="flex justify-end gap-1 mt-2">
               <Button size="sm" variant="ghost" onClick={() => copy(c.caption_text)}>
@@ -1235,7 +1191,7 @@ function CaptionsSection({
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <Button onClick={add} className="bg-gold text-navy hover:bg-gold/90">
+        <Button onClick={add} className="bg-primary text-primary-foreground hover:bg-primary-hover">
           <Plus className="h-4 w-4 mr-1" />
           Add caption
         </Button>
@@ -1291,7 +1247,7 @@ function BrandTab({ userId }: { userId: string | null }) {
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this asset?")) return;
+    if (!(await confirmAction("Delete this asset?"))) return;
     await sb.from("toolbox_brand_assets").delete().eq("id", id);
     qc.invalidateQueries({ queryKey: ["toolbox-brand"] });
     qc.invalidateQueries({ queryKey: ["toolbox-storage"] });
@@ -1337,7 +1293,7 @@ function BrandTab({ userId }: { userId: string | null }) {
           <Button
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="bg-gold text-navy hover:bg-gold/90"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             {uploading ? (
               <>
@@ -1363,7 +1319,7 @@ function BrandTab({ userId }: { userId: string | null }) {
 
       {BRAND_CATS.map((c) => (
         <section key={c}>
-          <h3 className="text-sm font-semibold text-gold mb-2">
+          <h3 className="text-sm font-semibold text-accent mb-2">
             {c} <span className="text-muted-foreground font-normal">· {grouped[c].length}</span>
           </h3>
           {grouped[c].length === 0 ? (
@@ -1386,7 +1342,7 @@ function BrandTab({ userId }: { userId: string | null }) {
                     )}
                     <button
                       onClick={() => remove(i.id)}
-                      className="absolute top-1 right-1 bg-black/60 hover:bg-rose-600/80 rounded p-1 opacity-0 group-hover:opacity-100"
+                      className="absolute top-1 right-1 bg-black/60 hover:bg-danger-subtle rounded p-1 opacity-0 group-hover:opacity-100"
                     >
                       <Trash2 className="h-3 w-3 text-white" />
                     </button>
@@ -1397,7 +1353,7 @@ function BrandTab({ userId }: { userId: string | null }) {
                       href={i.file_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-[10px] text-gold hover:underline"
+                      className="text-xs text-accent hover:underline"
                     >
                       Open
                     </a>
@@ -1484,7 +1440,7 @@ function EduTab({ userId }: { userId: string | null }) {
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this item?")) return;
+    if (!(await confirmAction("Delete this item?"))) return;
     await sb.from("toolbox_educational").delete().eq("id", id);
     qc.invalidateQueries({ queryKey: ["toolbox-edu"] });
     qc.invalidateQueries({ queryKey: ["toolbox-storage"] });
@@ -1545,7 +1501,7 @@ function EduTab({ userId }: { userId: string | null }) {
           <Button
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="bg-gold text-navy hover:bg-gold/90"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             {uploading ? (
               <>
@@ -1601,11 +1557,11 @@ function EduTab({ userId }: { userId: string | null }) {
                 )}
                 <button
                   onClick={() => remove(i.id)}
-                  className="absolute top-1 right-1 bg-black/60 hover:bg-rose-600/80 rounded p-1 opacity-0 group-hover:opacity-100"
+                  className="absolute top-1 right-1 bg-black/60 hover:bg-danger-subtle rounded p-1 opacity-0 group-hover:opacity-100"
                 >
                   <Trash2 className="h-3 w-3 text-white" />
                 </button>
-                <Badge className="absolute top-2 left-2 bg-navy/80 border border-gold/30 text-gold">
+                <Badge className="absolute top-2 left-2 bg-surface-1 border border-border text-text-secondary">
                   {i.category}
                 </Badge>
               </div>
@@ -1614,9 +1570,9 @@ function EduTab({ userId }: { userId: string | null }) {
                   <div className="font-medium text-sm leading-snug">{i.title}</div>
                 </div>
                 <div className="flex items-center gap-1.5 pt-0.5">
-                  <span className="text-[11px] text-muted-foreground shrink-0 font-medium">Category:</span>
+                  <span className="text-xs text-muted-foreground shrink-0 font-medium">Category:</span>
                   <Select value={i.category} onValueChange={(val) => updateCategory(i.id, val)}>
-                    <SelectTrigger className="h-6 text-[11px] py-0 px-2 w-auto min-w-[130px] bg-muted/40 border-border/60">
+                    <SelectTrigger className="h-6 text-xs py-0 px-2 w-auto min-w-[130px] bg-muted">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -1639,7 +1595,7 @@ function EduTab({ userId }: { userId: string | null }) {
                       href={i.file_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-gold hover:underline"
+                      className="text-xs text-accent hover:underline"
                     >
                       File
                     </a>
@@ -1649,7 +1605,7 @@ function EduTab({ userId }: { userId: string | null }) {
                       href={i.drive_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-xs text-gold hover:underline"
+                      className="text-xs text-accent hover:underline"
                     >
                       Drive
                     </a>
@@ -1711,8 +1667,8 @@ type OHCaption = {
 const OH_STATUS_OPTS = ["upcoming", "past"] as const;
 const OH_STATUS_LABEL: Record<string, string> = { upcoming: "Upcoming", past: "Past" };
 const OH_STATUS_CLASS: Record<string, string> = {
-  upcoming: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  past: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30",
+  upcoming: "bg-success-subtle text-success border-success-line",
+  past: "bg-surface-2 text-foreground border-border",
 };
 const OH_CATEGORIES = [
   "Agent QR Code",
@@ -1956,8 +1912,8 @@ function OpenHousesTab({
               className={cn(
                 "px-3 py-1.5 text-sm transition-colors",
                 view === "active"
-                  ? "bg-gold text-navy font-medium"
-                  : "bg-transparent text-foreground hover:bg-accent/40",
+                  ? "bg-primary text-primary-foreground font-medium"
+                  : "bg-transparent text-foreground hover:bg-surface-2",
               )}
             >
               Active <span className="ml-1 text-xs opacity-70">({activeCount})</span>
@@ -1968,8 +1924,8 @@ function OpenHousesTab({
               className={cn(
                 "px-3 py-1.5 text-sm border-l border-border transition-colors",
                 view === "archived"
-                  ? "bg-gold text-navy font-medium"
-                  : "bg-transparent text-foreground hover:bg-accent/40",
+                  ? "bg-primary text-primary-foreground font-medium"
+                  : "bg-transparent text-foreground hover:bg-surface-2",
               )}
             >
               Archived <span className="ml-1 text-xs opacity-70">({archivedCount})</span>
@@ -1993,8 +1949,8 @@ function OpenHousesTab({
             )}
           </div>
         </div>
-        <Button onClick={() => setCreating(true)} className="bg-gold text-navy hover:bg-gold/90 shrink-0">
-          <Plus className="h-4 w-4 mr-2" /> New Open House
+        <Button onClick={() => setCreating(true)} className="bg-primary text-primary-foreground hover:bg-primary-hover shrink-0">
+          <Plus className="h-4 w-4 mr-2" /> New open house
         </Button>
       </div>
 
@@ -2015,7 +1971,7 @@ function OpenHousesTab({
               <Card
                 key={l.id}
                 className={cn(
-                  "overflow-hidden cursor-pointer hover:border-gold/50 transition-colors group",
+                  "overflow-hidden cursor-pointer hover:border-text-muted transition-colors group",
                   isArchived && "opacity-80",
                 )}
                 onClick={() => onOpen(l.id)}
@@ -2036,7 +1992,7 @@ function OpenHousesTab({
                     {OH_STATUS_LABEL[l.status] ?? l.status}
                   </Badge>
                   {isArchived && (
-                    <Badge className="absolute top-2 right-2 border border-gold/40 bg-navy/90 text-gold shadow-sm backdrop-blur-sm">
+                    <Badge className="absolute top-2 right-2 border border-border bg-surface-1 text-accent">
                       Archived
                     </Badge>
                   )}
@@ -2047,10 +2003,10 @@ function OpenHousesTab({
                     {l.agent_name || "—"}
                   </div>
                   {l.open_house_at && (
-                    <div className="text-xs text-gold/90">{fmtDateTime(l.open_house_at)}</div>
+                    <div className="text-xs text-accent">{fmtDateTime(l.open_house_at)}</div>
                   )}
                   <div className="flex items-center justify-between pt-1">
-                    <span className="text-xs text-gold">
+                    <span className="text-xs text-accent">
                       {c.assets} asset{c.assets === 1 ? "" : "s"}
                     </span>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -2058,7 +2014,7 @@ function OpenHousesTab({
                         <Button
                           size="sm"
                           variant="outline"
-                          className="h-7 text-xs border-gold/50 text-gold hover:bg-gold/10"
+                          className="h-7 text-xs border-border hover:bg-surface-2"
                           onClick={(e) => {
                             e.stopPropagation();
                             archive.mutate({ id: l.id, archived: false });
@@ -2084,9 +2040,9 @@ function OpenHousesTab({
                         size="icon"
                         variant="ghost"
                         className="h-7 w-7"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
-                          if (confirm("Delete this open house and all its assets?")) del.mutate(l.id);
+                          if (await confirmAction("Delete this open house and all its assets?")) del.mutate(l.id);
                         }}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -2103,17 +2059,17 @@ function OpenHousesTab({
       <Dialog open={creating} onOpenChange={setCreating}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Open House</DialogTitle>
+            <DialogTitle>New open house</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <div className="space-y-1 bg-muted/40 p-2.5 rounded-lg border border-border">
-              <Label className="text-xs font-semibold text-foreground">Select from Existing Listing (Auto-Attaches Materials)</Label>
+            <div className="space-y-1 bg-muted p-2.5 rounded-lg border border-border">
+              <Label className="text-xs font-semibold text-foreground">Select from existing listing (auto-attaches materials)</Label>
               <Select value={selectedListingId} onValueChange={handleListingSelect}>
-                <SelectTrigger className="text-xs bg-card">
+                <SelectTrigger className="text-xs">
                   <SelectValue placeholder="Choose a listing..." />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">-- Enter Manually --</SelectItem>
+                  <SelectItem value="none">-- Enter manually --</SelectItem>
                   {activeListings.map((l) => (
                     <SelectItem key={l.id} value={l.id}>
                       {l.address} {l.agent_name ? `(${l.agent_name})` : ""}
@@ -2124,7 +2080,7 @@ function OpenHousesTab({
             </div>
 
             <div>
-              <Label>Property Address</Label>
+              <Label>Property address</Label>
               <Input
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -2132,7 +2088,7 @@ function OpenHousesTab({
               />
             </div>
             <div>
-              <Label>Hosting Agent</Label>
+              <Label>Hosting agent</Label>
               <Input
                 value={form.agent_name}
                 onChange={(e) => setForm({ ...form, agent_name: e.target.value })}
@@ -2140,7 +2096,7 @@ function OpenHousesTab({
               />
             </div>
             <div>
-              <Label>Open House Date &amp; Time</Label>
+              <Label>Open house date &amp; time</Label>
               <Input
                 type="datetime-local"
                 value={form.open_house_at}
@@ -2178,7 +2134,7 @@ function OpenHousesTab({
             <Button
               onClick={() => create.mutate()}
               disabled={create.isPending}
-              className="bg-gold text-navy hover:bg-gold/90"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover"
             >
               {create.isPending ? "Creating…" : "Create"}
             </Button>
@@ -2326,12 +2282,12 @@ function OpenHouseSheet({
               </Badge>
             )}
             {oh?.archived && (
-              <Badge className="border border-gold/40 bg-navy/90 text-gold shadow-sm">
+              <Badge className="border border-border bg-surface-1 text-accent">
                 Archived
               </Badge>
             )}
             {oh?.open_house_at && (
-              <span className="text-gold">{fmtDateTime(oh.open_house_at)}</span>
+              <span className="text-accent">{fmtDateTime(oh.open_house_at)}</span>
             )}
             {oh && (
               <div className="ml-auto flex items-center gap-2">
@@ -2342,7 +2298,7 @@ function OpenHouseSheet({
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-7 text-xs border-gold/50 text-gold hover:bg-gold/10"
+                    className="h-7 text-xs border-border hover:bg-surface-2"
                     onClick={() => archive.mutate(false)}
                   >
                     <ArchiveRestore className="h-3.5 w-3.5 mr-1" /> Restore
@@ -2388,25 +2344,25 @@ function OpenHouseSheet({
         <Dialog open={editing} onOpenChange={setEditing}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Edit Open House</DialogTitle>
+              <DialogTitle>Edit open house</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <div>
-                <Label>Property Address</Label>
+                <Label>Property address</Label>
                 <Input
                   value={edit.address}
                   onChange={(e) => setEdit({ ...edit, address: e.target.value })}
                 />
               </div>
               <div>
-                <Label>Hosting Agent</Label>
+                <Label>Hosting agent</Label>
                 <Input
                   value={edit.agent_name}
                   onChange={(e) => setEdit({ ...edit, agent_name: e.target.value })}
                 />
               </div>
               <div>
-                <Label>Open House Date &amp; Time</Label>
+                <Label>Open house date &amp; time</Label>
                 <Input
                   type="datetime-local"
                   value={edit.open_house_at}
@@ -2444,7 +2400,7 @@ function OpenHouseSheet({
               <Button
                 onClick={() => saveEdit.mutate()}
                 disabled={saveEdit.isPending}
-                className="bg-gold text-navy hover:bg-gold/90"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover"
               >
                 {saveEdit.isPending ? "Saving…" : "Save"}
               </Button>
@@ -2467,13 +2423,13 @@ function OHAssetTile({ asset, onDelete }: { asset: OHAsset; onDelete: () => void
       ) : (
         <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground gap-1 p-1">
           <FileText className="h-6 w-6" />
-          <span className="text-[9px] truncate w-full text-center">{asset.name ?? "File"}</span>
+          <span className="text-xs truncate w-full text-center">{asset.name ?? "File"}</span>
         </div>
       )}
       <button
         type="button"
         onClick={onDelete}
-        className="absolute top-1 right-1 bg-black/60 hover:bg-rose-600/80 rounded p-1 opacity-0 group-hover:opacity-100 transition"
+        className="absolute top-1 right-1 bg-black/60 hover:bg-danger-subtle rounded p-1 opacity-0 group-hover:opacity-100 transition"
       >
         <Trash2 className="h-3 w-3 text-white" />
       </button>
@@ -2538,7 +2494,7 @@ function OHCategorySection({
   );
 
   const removeAsset = async (a: OHAsset) => {
-    if (!confirm("Delete this asset?")) return;
+    if (!(await confirmAction("Delete this asset?"))) return;
     await sb.from("toolbox_open_house_assets").delete().eq("id", a.id);
     onChange();
   };
@@ -2567,7 +2523,7 @@ function OHCategorySection({
 
   return (
     <section>
-      <h3 className="text-sm font-semibold flex items-center gap-2 text-gold mb-2">
+      <h3 className="text-sm font-semibold flex items-center gap-2 text-accent mb-2">
         <ImageIcon className="h-4 w-4" /> {category}
       </h3>
       <div
@@ -2585,8 +2541,8 @@ function OHCategorySection({
         className={cn(
           "border-2 border-dashed rounded-md p-4 text-center cursor-pointer text-sm transition-colors",
           dragOver
-            ? "border-gold bg-gold/5"
-            : "border-border hover:border-gold/50 text-muted-foreground",
+            ? "border-accent bg-accent-subtle"
+            : "border-border hover:border-text-muted text-muted-foreground",
         )}
       >
         {uploading > 0 ? (
@@ -2616,8 +2572,8 @@ function OHCategorySection({
       )}
 
       {showCaptions && (
-        <div className="mt-4 rounded-md border border-border bg-card/40 p-3 space-y-3">
-          <h4 className="text-xs font-semibold text-gold flex items-center gap-1.5">
+        <div className="mt-4 rounded-md border border-border bg-card p-3 space-y-3">
+          <h4 className="text-xs font-semibold text-accent flex items-center gap-1.5">
             <FileText className="h-3.5 w-3.5" /> Ready-to-use captions / copy
           </h4>
           {captions.length > 0 && (
@@ -2644,7 +2600,7 @@ function OHCategorySection({
             value={captionText}
             onChange={(e) => setCaptionText(e.target.value)}
           />
-          <Button size="sm" onClick={addCaption} className="bg-gold text-navy hover:bg-gold/90">
+          <Button size="sm" onClick={addCaption} className="bg-primary text-primary-foreground hover:bg-primary-hover">
             <Plus className="h-4 w-4 mr-1" />
             Add caption
           </Button>
@@ -2729,7 +2685,7 @@ function BrandedTab({ userId }: { userId: string | null }) {
           </Button>
           <Button
             onClick={() => setAddingAgent(true)}
-            className="bg-gold text-navy hover:bg-gold/90"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             <Plus className="h-4 w-4 mr-2" /> Add agent
           </Button>
@@ -2803,7 +2759,7 @@ function AgentCard({
       count > 0
         ? `Remove ${agent.name}? This will also permanently delete their ${count} branded content item${count === 1 ? "" : "s"}.`
         : `Remove ${agent.name}?`;
-    if (!confirm(msg)) return;
+    if (!(await confirmAction(msg))) return;
     const { error } = await sb.from("toolbox_agents").delete().eq("id", agent.id);
     if (error) {
       toast.error(error.message);
@@ -2818,8 +2774,8 @@ function AgentCard({
       <Card
         onClick={onSelect}
         className={cn(
-          "p-3 cursor-pointer hover:border-gold/60 transition group relative",
-          selected && "border-gold shadow-sm ring-1 ring-gold/40",
+          "p-3 cursor-pointer hover:border-text-muted transition group relative",
+          selected && "border-accent ring-1 ring-accent",
         )}
       >
         <div className="flex items-center gap-3">
@@ -2830,7 +2786,7 @@ function AgentCard({
               setEditing(true);
             }}
             title="Click to update headshot or adjust thumbnail framing"
-            className="group/avatar relative h-12 w-12 rounded-full bg-muted overflow-hidden shrink-0 flex items-center justify-center border border-border group-hover:border-gold/50 transition-colors"
+            className="group/avatar relative h-12 w-12 rounded-full bg-muted overflow-hidden shrink-0 flex items-center justify-center border border-border group-hover:border-text-muted transition-colors"
           >
             {agent.headshot_url ? (
               <img
@@ -2862,7 +2818,7 @@ function AgentCard({
                 e.stopPropagation();
                 setEditing(true);
               }}
-              className="p-1.5 rounded hover:bg-gold/20 text-muted-foreground hover:text-gold transition-colors"
+              className="p-1.5 rounded hover:bg-surface-2 text-muted-foreground hover:text-accent transition-colors"
               aria-label="Edit agent and headshot"
               title="Edit profile & headshot"
             >
@@ -2873,7 +2829,7 @@ function AgentCard({
                 e.stopPropagation();
                 remove();
               }}
-              className="p-1.5 rounded hover:bg-rose-600/20 text-muted-foreground hover:text-rose-400 transition-colors"
+              className="p-1.5 rounded hover:bg-danger-subtle text-muted-foreground hover:text-danger transition-colors"
               aria-label="Remove agent"
               title="Remove agent"
             >
@@ -2986,7 +2942,7 @@ function AddAgentDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={busy} className="bg-gold text-navy hover:bg-gold/90">
+          <Button onClick={submit} disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary-hover">
             {busy ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1 animate-spin" />
@@ -3083,15 +3039,15 @@ function BulkAddAgentsDialog({
           </div>
 
           {parsed.valid.length > 0 && (
-            <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3">
-              <div className="text-sm font-medium text-emerald-300">
+            <div className="rounded-lg bg-success-subtle p-3">
+              <div className="text-sm font-medium text-success">
                 {parsed.valid.length} agent{parsed.valid.length === 1 ? "" : "s"} ready to add
               </div>
               <div className="mt-2 max-h-40 overflow-y-auto space-y-1">
                 {parsed.valid.map((v, i) => (
-                  <div key={i} className="text-xs text-emerald-200/80 flex gap-2">
+                  <div key={i} className="text-xs text-success flex gap-2">
                     <span className="font-medium">{v.name}</span>
-                    <span className="text-emerald-200/50">{v.email}</span>
+                    <span className="text-success">{v.email}</span>
                   </div>
                 ))}
               </div>
@@ -3099,15 +3055,15 @@ function BulkAddAgentsDialog({
           )}
 
           {parsed.invalid.length > 0 && (
-            <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
-              <div className="text-sm font-medium text-amber-300 flex items-center gap-1.5">
+            <div className="rounded-lg bg-warning-subtle p-3">
+              <div className="text-sm font-medium text-warning flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4" />
                 {parsed.invalid.length} line{parsed.invalid.length === 1 ? "" : "s"} could not be
                 parsed
               </div>
               <div className="mt-2 max-h-40 overflow-y-auto space-y-1">
                 {parsed.invalid.map((inv, i) => (
-                  <div key={i} className="text-xs text-amber-200/80">
+                  <div key={i} className="text-xs text-warning">
                     <span className="font-medium">Line {inv.line}:</span> {inv.reason} — "{inv.text}
                     "
                   </div>
@@ -3123,7 +3079,7 @@ function BulkAddAgentsDialog({
           <Button
             onClick={submit}
             disabled={busy || parsed.valid.length === 0}
-            className="bg-gold text-navy hover:bg-gold/90"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             {busy ? (
               <>
@@ -3238,7 +3194,7 @@ function EditAgentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Agent & Headshot</DialogTitle>
+          <DialogTitle>Edit agent & headshot</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-1">
           <div>
@@ -3267,14 +3223,14 @@ function EditAgentDialog({
             </div>
           </div>
 
-          <div className="space-y-3 pt-2 border-t border-border">
+          <div className="space-y-3 pt-2">
             <div className="flex items-center justify-between">
-              <Label className="text-xs font-semibold">Headshot Photo</Label>
+              <Label className="text-xs font-semibold">Headshot photo</Label>
               {previewUrl && (
                 <button
                   type="button"
                   onClick={clearHeadshot}
-                  className="text-[11px] text-muted-foreground hover:text-rose-400 transition-colors flex items-center gap-1"
+                  className="text-xs text-muted-foreground hover:text-danger transition-colors flex items-center gap-1"
                 >
                   <Trash2 className="h-3 w-3" /> Remove photo
                 </button>
@@ -3283,9 +3239,9 @@ function EditAgentDialog({
 
             <div className="flex items-center gap-3">
               <label className="flex-1 cursor-pointer">
-                <div className="px-3 py-2 rounded-lg border border-dashed border-border hover:border-gold/60 bg-surface-2/40 text-center text-xs text-muted-foreground hover:text-foreground transition-all flex items-center justify-center gap-2">
-                  <Camera className="h-4 w-4 text-gold" />
-                  <span>{previewUrl ? "Replace Headshot File…" : "Upload Headshot File…"}</span>
+                <div className="px-3 py-2 rounded-lg border border-dashed border-border hover:border-text-muted bg-surface-2 text-center text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center justify-center gap-2">
+                  <Camera className="h-4 w-4 text-muted-foreground" />
+                  <span>{previewUrl ? "Replace headshot file…" : "Upload headshot file…"}</span>
                 </div>
                 <input
                   type="file"
@@ -3298,21 +3254,21 @@ function EditAgentDialog({
 
             {/* Interactive Thumbnail Framing Tool */}
             {previewCleanUrl ? (
-              <div className="space-y-3 p-3.5 rounded-xl border border-border bg-surface-2/50">
+              <div className="space-y-3 p-3.5 rounded-lg bg-surface-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-gold" />
-                    Thumbnail View &amp; Framing
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+                    Thumbnail view &amp; framing
                   </span>
-                  <span className="text-[11px] font-mono text-gold font-medium">
+                  <span className="text-xs tabular-nums text-accent font-medium">
                     Focus: {Math.round(yPercent)}%
                   </span>
                 </div>
 
                 {/* Live Preview Row */}
-                <div className="flex items-center justify-around gap-4 py-1 bg-background/50 rounded-lg p-2.5 border border-border/40">
+                <div className="flex items-center justify-around gap-4 py-1 bg-background rounded-lg p-2.5 border border-border">
                   <div className="flex flex-col items-center gap-1">
-                    <div className="h-16 w-16 rounded-full bg-muted overflow-hidden shrink-0 border-2 border-gold/50 shadow-sm relative">
+                    <div className="h-16 w-16 rounded-full bg-muted overflow-hidden shrink-0 border-2 border-border relative">
                       <img
                         src={previewCleanUrl}
                         alt="Preview"
@@ -3324,7 +3280,7 @@ function EditAgentDialog({
                         }}
                       />
                     </div>
-                    <span className="text-[10px] text-muted-foreground font-mono">Avatar Circle</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">Avatar circle</span>
                   </div>
 
                   <div className="flex flex-col items-center gap-1 flex-1 max-w-[140px]">
@@ -3340,14 +3296,14 @@ function EditAgentDialog({
                         }}
                       />
                     </div>
-                    <span className="text-[10px] text-muted-foreground font-mono">Card Preview</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">Card preview</span>
                   </div>
                 </div>
 
                 {/* Quick Alignment Presets */}
                 <div className="space-y-1.5">
-                  <span className="text-[11px] text-muted-foreground font-medium block">
-                    Vertical Focal Point Presets
+                  <span className="text-xs text-muted-foreground font-medium block">
+                    Vertical focal point presets
                   </span>
                   <div className="grid grid-cols-4 gap-1.5 text-xs">
                     <button
@@ -3356,11 +3312,11 @@ function EditAgentDialog({
                       className={cn(
                         "px-2 py-1 rounded border text-xs transition-colors",
                         yPercent <= 20
-                          ? "border-gold bg-gold/20 text-gold font-semibold"
+                          ? "border-accent bg-accent-subtle text-accent font-semibold"
                           : "border-border text-muted-foreground hover:bg-surface-3",
                       )}
                     >
-                      Top (Face)
+                      Top (face)
                     </button>
                     <button
                       type="button"
@@ -3368,7 +3324,7 @@ function EditAgentDialog({
                       className={cn(
                         "px-2 py-1 rounded border text-xs transition-colors",
                         yPercent > 20 && yPercent < 45
-                          ? "border-gold bg-gold/20 text-gold font-semibold"
+                          ? "border-accent bg-accent-subtle text-accent font-semibold"
                           : "border-border text-muted-foreground hover:bg-surface-3",
                       )}
                     >
@@ -3380,7 +3336,7 @@ function EditAgentDialog({
                       className={cn(
                         "px-2 py-1 rounded border text-xs transition-colors",
                         yPercent >= 45 && yPercent <= 60
-                          ? "border-gold bg-gold/20 text-gold font-semibold"
+                          ? "border-accent bg-accent-subtle text-accent font-semibold"
                           : "border-border text-muted-foreground hover:bg-surface-3",
                       )}
                     >
@@ -3392,7 +3348,7 @@ function EditAgentDialog({
                       className={cn(
                         "px-2 py-1 rounded border text-xs transition-colors",
                         yPercent > 60
-                          ? "border-gold bg-gold/20 text-gold font-semibold"
+                          ? "border-accent bg-accent-subtle text-accent font-semibold"
                           : "border-border text-muted-foreground hover:bg-surface-3",
                       )}
                     >
@@ -3403,9 +3359,9 @@ function EditAgentDialog({
 
                 {/* Vertical Position Slider */}
                 <div className="space-y-1.5">
-                  <div className="flex justify-between text-[11px] text-muted-foreground">
-                    <span>Fine-tune Vertical Position</span>
-                    <span className="font-mono">{yPercent}%</span>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>Fine-tune vertical position</span>
+                    <span className="tabular-nums">{yPercent}%</span>
                   </div>
                   <Slider
                     min={0}
@@ -3419,9 +3375,9 @@ function EditAgentDialog({
                 {/* Zoom & Fit Row */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-muted-foreground">
-                      <span>Zoom Scale</span>
-                      <span className="font-mono">{zoom.toFixed(1)}x</span>
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>Zoom scale</span>
+                      <span className="tabular-nums">{zoom.toFixed(1)}x</span>
                     </div>
                     <Slider
                       min={1}
@@ -3433,7 +3389,7 @@ function EditAgentDialog({
                   </div>
 
                   <div className="space-y-1">
-                    <span className="text-[11px] text-muted-foreground block">Display Fit</span>
+                    <span className="text-xs text-muted-foreground block">Display fit</span>
                     <div className="grid grid-cols-2 gap-1 text-xs">
                       <button
                         type="button"
@@ -3441,7 +3397,7 @@ function EditAgentDialog({
                         className={cn(
                           "px-2 py-1 rounded border transition-colors",
                           fit === "cover"
-                            ? "border-gold bg-gold/20 text-gold font-semibold"
+                            ? "border-accent bg-accent-subtle text-accent font-semibold"
                             : "border-border text-muted-foreground hover:bg-surface-3",
                         )}
                       >
@@ -3453,7 +3409,7 @@ function EditAgentDialog({
                         className={cn(
                           "px-2 py-1 rounded border transition-colors",
                           fit === "contain"
-                            ? "border-gold bg-gold/20 text-gold font-semibold"
+                            ? "border-accent bg-accent-subtle text-accent font-semibold"
                             : "border-border text-muted-foreground hover:bg-surface-3",
                         )}
                       >
@@ -3464,7 +3420,7 @@ function EditAgentDialog({
                 </div>
               </div>
             ) : (
-              <div className="p-4 rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
+              <div className="p-4 rounded-lg border border-dashed border-border text-center text-xs text-muted-foreground">
                 Upload a headshot above to enable focal adjustment &amp; thumbnail view framing.
               </div>
             )}
@@ -3474,7 +3430,7 @@ function EditAgentDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={busy} className="bg-gold text-navy hover:bg-gold/90 font-semibold">
+          <Button onClick={submit} disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold">
             {busy ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1 animate-spin" />
@@ -3564,7 +3520,7 @@ function EditAgentContentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit Content &amp; Thumbnail View</DialogTitle>
+          <DialogTitle>Edit content &amp; thumbnail view</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-1">
           <div>
@@ -3573,7 +3529,7 @@ function EditAgentContentDialog({
           </div>
 
           <div>
-            <Label className="text-xs font-semibold">Content Type</Label>
+            <Label className="text-xs font-semibold">Content type</Label>
             <Select value={contentType} onValueChange={setContentType}>
               <SelectTrigger className="mt-1">
                 <SelectValue />
@@ -3589,7 +3545,7 @@ function EditAgentContentDialog({
           </div>
 
           <div>
-            <Label className="text-xs font-semibold">Optional Caption</Label>
+            <Label className="text-xs font-semibold">Optional caption</Label>
             <Textarea
               rows={2}
               value={caption}
@@ -3600,14 +3556,14 @@ function EditAgentContentDialog({
 
           {/* Image Thumbnail Framing Tool */}
           {isImg && cleanImgUrl && (
-            <div className="space-y-3 p-3.5 rounded-xl border border-border bg-surface-2/50">
+            <div className="space-y-3 p-3.5 rounded-lg bg-surface-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <SlidersHorizontal className="h-3.5 w-3.5 text-gold" />
-                  Thumbnail View &amp; Crop Framing
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-muted-foreground" />
+                  Thumbnail view &amp; crop framing
                 </span>
-                <span className="text-[11px] font-mono text-gold font-medium">
-                  {fit === "contain" ? "Letterbox (Full Graphic)" : `Focus: ${Math.round(yPercent)}%`}
+                <span className="text-xs tabular-nums text-accent font-medium">
+                  {fit === "contain" ? "Letterbox (full graphic)" : `Focus: ${Math.round(yPercent)}%`}
                 </span>
               </div>
 
@@ -3616,23 +3572,23 @@ function EditAgentContentDialog({
                 <img
                   src={cleanImgUrl}
                   alt="Preview"
-                  className="w-full h-full transition-all"
+                  className="w-full h-full transition-colors"
                   style={{
                     objectFit: fit,
                     objectPosition: `50% ${yPercent}%`,
                     ...(zoom > 1 ? { transform: `scale(${zoom})`, transformOrigin: `50% ${yPercent}%` } : {}),
                   }}
                 />
-                <Badge className="absolute top-2 left-2 bg-navy/80 border border-gold/30 text-gold text-[10px]">
+                <Badge className="absolute top-2 left-2 bg-surface-1 border border-border text-text-secondary text-xs">
                   {contentType}
                 </Badge>
               </div>
 
               {/* Fit Mode Toggle */}
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground font-medium">
-                  <span>Display Fit Mode</span>
-                  <span className="text-[10px] text-muted-foreground">
+                <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
+                  <span>Display fit mode</span>
+                  <span className="text-xs text-muted-foreground">
                     {fit === "contain" ? "Shows full flyer without clipping" : "Fills card viewport"}
                   </span>
                 </div>
@@ -3641,25 +3597,25 @@ function EditAgentContentDialog({
                     type="button"
                     onClick={() => setFit("contain")}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg border text-xs font-medium transition-all text-center",
+                      "px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors text-center",
                       fit === "contain"
-                        ? "border-gold bg-gold/20 text-gold font-semibold shadow-sm"
+                        ? "border-accent bg-accent-subtle text-accent font-semibold"
                         : "border-border text-muted-foreground hover:bg-surface-3",
                     )}
                   >
-                    Contain (Full Flyer)
+                    Contain (full flyer)
                   </button>
                   <button
                     type="button"
                     onClick={() => setFit("cover")}
                     className={cn(
-                      "px-3 py-1.5 rounded-lg border text-xs font-medium transition-all text-center",
+                      "px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors text-center",
                       fit === "cover"
-                        ? "border-gold bg-gold/20 text-gold font-semibold shadow-sm"
+                        ? "border-accent bg-accent-subtle text-accent font-semibold"
                         : "border-border text-muted-foreground hover:bg-surface-3",
                     )}
                   >
-                    Cover (Fill Card)
+                    Cover (fill card)
                   </button>
                 </div>
               </div>
@@ -3668,8 +3624,8 @@ function EditAgentContentDialog({
               {fit === "cover" && (
                 <>
                   <div className="space-y-1.5">
-                    <span className="text-[11px] text-muted-foreground font-medium block">
-                      Vertical Framing Presets
+                    <span className="text-xs text-muted-foreground font-medium block">
+                      Vertical framing presets
                     </span>
                     <div className="grid grid-cols-3 gap-1.5 text-xs">
                       <button
@@ -3678,11 +3634,11 @@ function EditAgentContentDialog({
                         className={cn(
                           "px-2 py-1 rounded border text-xs transition-colors",
                           yPercent <= 20
-                            ? "border-gold bg-gold/20 text-gold font-semibold"
+                            ? "border-accent bg-accent-subtle text-accent font-semibold"
                             : "border-border text-muted-foreground hover:bg-surface-3",
                         )}
                       >
-                        Top Headline
+                        Top headline
                       </button>
                       <button
                         type="button"
@@ -3690,7 +3646,7 @@ function EditAgentContentDialog({
                         className={cn(
                           "px-2 py-1 rounded border text-xs transition-colors",
                           yPercent > 20 && yPercent < 80
-                            ? "border-gold bg-gold/20 text-gold font-semibold"
+                            ? "border-accent bg-accent-subtle text-accent font-semibold"
                             : "border-border text-muted-foreground hover:bg-surface-3",
                         )}
                       >
@@ -3702,19 +3658,19 @@ function EditAgentContentDialog({
                         className={cn(
                           "px-2 py-1 rounded border text-xs transition-colors",
                           yPercent >= 80
-                            ? "border-gold bg-gold/20 text-gold font-semibold"
+                            ? "border-accent bg-accent-subtle text-accent font-semibold"
                             : "border-border text-muted-foreground hover:bg-surface-3",
                         )}
                       >
-                        Bottom Footer
+                        Bottom footer
                       </button>
                     </div>
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-muted-foreground">
-                      <span>Vertical Focal Position</span>
-                      <span className="font-mono">{yPercent}%</span>
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>Vertical focal position</span>
+                      <span className="tabular-nums">{yPercent}%</span>
                     </div>
                     <Slider
                       min={0}
@@ -3733,7 +3689,7 @@ function EditAgentContentDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={submit} disabled={busy} className="bg-gold text-navy hover:bg-gold/90 font-semibold">
+          <Button onClick={submit} disabled={busy} className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold">
             {busy ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1 animate-spin" />
@@ -3850,7 +3806,7 @@ function AgentBrandedContentPanel({
   };
 
   const remove = async (id: string) => {
-    if (!confirm("Delete this item?")) return;
+    if (!(await confirmAction("Delete this item?"))) return;
     const { error } = await sb.from("toolbox_agent_content").delete().eq("id", id);
     if (error) {
       toast.error(error.message);
@@ -3865,15 +3821,15 @@ function AgentBrandedContentPanel({
   };
 
   return (
-    <Card className="p-4 sm:p-5 space-y-4 border-gold/40">
+    <Card className="p-4 sm:p-5 space-y-4 border-border">
       {/* Agent Header with direct 1-click Headshot & Thumbnail Framing updater */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border/70">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => setEditingAgent(true)}
             title="Click to update headshot or adjust thumbnail framing"
-            className="group/avatar relative h-12 w-12 rounded-full bg-muted overflow-hidden flex items-center justify-center border-2 border-gold/40 hover:border-gold transition-all cursor-pointer focus:outline-none"
+            className="group/avatar relative h-12 w-12 rounded-full bg-muted overflow-hidden flex items-center justify-center border-2 border-border hover:border-text-muted transition-colors cursor-pointer focus:outline-none"
           >
             {agent.headshot_url ? (
               <img
@@ -3895,7 +3851,7 @@ function AgentBrandedContentPanel({
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-base text-foreground">{agent.name}</h3>
               {agent.identifier && (
-                <Badge variant="outline" className="text-[10px] font-mono text-muted-foreground">
+                <Badge variant="outline" className="text-xs tabular-nums text-muted-foreground">
                   {agent.identifier}
                 </Badge>
               )}
@@ -3911,16 +3867,16 @@ function AgentBrandedContentPanel({
             size="sm"
             variant="outline"
             onClick={() => setEditingAgent(true)}
-            className="h-8 text-xs gap-1.5 border-border hover:border-gold/60 text-foreground"
+            className="h-8 text-xs gap-1.5 border-border hover:border-text-muted text-foreground"
           >
-            <Camera className="h-3.5 w-3.5 text-gold" />
-            <span>Update Headshot &amp; Framing</span>
+            <Camera className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>Update headshot &amp; framing</span>
           </Button>
         </div>
       </div>
 
       {/* Upload New Content Box */}
-      <div className="rounded-lg border border-border p-3 space-y-3 bg-card/40">
+      <div className="rounded-lg border border-border p-3 space-y-3 bg-card">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <Label className="text-xs font-semibold">Title</Label>
@@ -3932,7 +3888,7 @@ function AgentBrandedContentPanel({
             />
           </div>
           <div>
-            <Label className="text-xs font-semibold">Content Type</Label>
+            <Label className="text-xs font-semibold">Content type</Label>
             <Select
               value={form.content_type}
               onValueChange={(v) => setForm({ ...form, content_type: v })}
@@ -3951,7 +3907,7 @@ function AgentBrandedContentPanel({
           </div>
         </div>
         <div>
-          <Label className="text-xs font-semibold">Optional Caption</Label>
+          <Label className="text-xs font-semibold">Optional caption</Label>
           <Textarea
             rows={2}
             value={form.caption}
@@ -3964,7 +3920,7 @@ function AgentBrandedContentPanel({
           <Button
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className="bg-gold text-navy hover:bg-gold/90 font-semibold"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold"
           >
             {uploading ? (
               <>
@@ -4004,7 +3960,7 @@ function AgentBrandedContentPanel({
           onClick={() => setFilter("all")}
           className={cn(
             "text-xs px-2.5 py-1 rounded border transition-colors",
-            filter === "all" ? "border-gold text-gold bg-gold/10 font-semibold" : "border-border text-muted-foreground",
+            filter === "all" ? "border-accent text-accent bg-accent-subtle font-semibold" : "border-border text-muted-foreground",
           )}
         >
           All · {items.length}
@@ -4018,7 +3974,7 @@ function AgentBrandedContentPanel({
               onClick={() => setFilter(t)}
               className={cn(
                 "text-xs px-2.5 py-1 rounded border transition-colors",
-                filter === t ? "border-gold text-gold bg-gold/10 font-semibold" : "border-border text-muted-foreground",
+                filter === t ? "border-accent text-accent bg-accent-subtle font-semibold" : "border-border text-muted-foreground",
               )}
             >
               {t} · {n}
@@ -4039,14 +3995,14 @@ function AgentBrandedContentPanel({
             const imgParsed = isImg ? parseImageSettings(i.file_url) : null;
 
             return (
-              <Card key={i.id} className="overflow-hidden group border-border hover:border-border/80 transition-all flex flex-col">
+              <Card key={i.id} className="overflow-hidden group border-border hover:border-border transition-colors flex flex-col">
                 <div className="aspect-video bg-black/40 relative overflow-hidden flex items-center justify-center">
                   {isImg && imgParsed ? (
                     <img
                       src={imgParsed.cleanUrl}
                       alt={i.title}
                       style={imgParsed.style}
-                      className="w-full h-full transition-all"
+                      className="w-full h-full transition-colors"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-muted-foreground">
@@ -4064,7 +4020,7 @@ function AgentBrandedContentPanel({
                       <button
                         type="button"
                         onClick={() => setEditingContent(i)}
-                        className="bg-black/80 hover:bg-gold/90 hover:text-navy text-white rounded p-1.5 transition-colors shadow-md"
+                        className="bg-black/80 hover:bg-primary hover:text-primary-foreground text-white rounded p-1.5 transition-colors"
                         title="Adjust thumbnail view & framing"
                       >
                         <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -4073,14 +4029,14 @@ function AgentBrandedContentPanel({
                     <button
                       type="button"
                       onClick={() => remove(i.id)}
-                      className="bg-black/80 hover:bg-rose-600 rounded p-1.5 transition-colors shadow-md text-white"
+                      className="bg-black/80 hover:bg-danger rounded p-1.5 transition-colors text-white"
                       title="Delete item"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
-                  <Badge className="absolute top-2 left-2 bg-navy/85 border border-gold/30 text-gold text-[10px]">
+                  <Badge className="absolute top-2 left-2 bg-surface-1 border border-border text-text-secondary text-xs">
                     {i.content_type}
                   </Badge>
                 </div>
@@ -4095,14 +4051,14 @@ function AgentBrandedContentPanel({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-border/50 text-xs">
+                  <div className="flex items-center justify-between pt-2 text-xs">
                     <div className="flex items-center gap-2">
                       {i.file_url && (
                         <a
                           href={i.file_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-gold hover:underline font-medium"
+                          className="text-accent hover:underline font-medium"
                         >
                           File
                         </a>
@@ -4112,7 +4068,7 @@ function AgentBrandedContentPanel({
                           href={i.drive_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-gold hover:underline font-medium"
+                          className="text-accent hover:underline font-medium"
                         >
                           Drive
                         </a>
@@ -4134,10 +4090,10 @@ function AgentBrandedContentPanel({
                       <button
                         type="button"
                         onClick={() => setEditingContent(i)}
-                        className="text-[11px] text-muted-foreground hover:text-gold flex items-center gap-1 transition-colors"
+                        className="text-xs text-muted-foreground hover:text-accent flex items-center gap-1 transition-colors"
                       >
                         <SlidersHorizontal className="h-3 w-3" />
-                        <span>Adjust View</span>
+                        <span>Adjust view</span>
                       </button>
                     )}
                   </div>
@@ -4307,8 +4263,8 @@ function HubCardsOrderTab() {
     setHasChanges(true);
   };
 
-  const resetToDefault = () => {
-    if (confirm("Reset card sequence, visibility, and custom badges back to defaults?")) {
+  const resetToDefault = async () => {
+    if (await confirmAction("Reset card sequence, visibility, and custom badges back to defaults?")) {
       const defaultIds = DEFAULT_HUB_CARDS.map((c) => c.id);
       setOrderedIds(defaultIds);
       setHiddenIds([]);
@@ -4322,7 +4278,7 @@ function HubCardsOrderTab() {
   if (isLoading) {
     return (
       <div className="p-8 text-center text-muted-foreground flex items-center justify-center gap-2">
-        <Loader2 className="h-5 w-5 animate-spin text-gold" />
+        <Loader2 className="h-5 w-5 animate-spin text-accent" />
         <span>Loading card order settings…</span>
       </div>
     );
@@ -4331,31 +4287,31 @@ function HubCardsOrderTab() {
   return (
     <div className="space-y-6">
       {/* Top Hero Card with Actions */}
-      <div className="rounded-2xl border border-gold/20 bg-gradient-to-br from-card via-card to-gold/5 p-5 sm:p-6 shadow-sm">
+      <div className="rounded-lg border border-border bg-surface-1 p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <LayoutGrid className="h-5 w-5 text-gold" />
-              <h2 className="text-lg font-semibold tracking-tight text-foreground">
-                Agent Hub Card Layout &amp; Order
+              <LayoutGrid className="h-5 w-5 text-muted-foreground" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Agent Hub card layout &amp; order
               </h2>
               {hasChanges ? (
-                <Badge className="bg-amber-500/20 text-amber-300 border-amber-500/40 text-[11px] animate-pulse">
-                  Unsaved Changes
+                <Badge className="bg-warning-subtle text-warning border-warning-line text-xs">
+                  Unsaved changes
                 </Badge>
               ) : (
-                <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-500/30 text-[11px]">
-                  Live Synced
+                <Badge className="bg-success-subtle text-success border-success-line text-xs">
+                  Live synced
                 </Badge>
               )}
             </div>
-            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+            <p className="text-muted-foreground max-w-2xl text-sm">
               Arrange cards in the sequence agents will see on{" "}
               <a
                 href="/agents"
                 target="_blank"
                 rel="noreferrer"
-                className="text-gold underline underline-offset-2 font-medium"
+                className="text-accent underline underline-offset-2 font-medium"
               >
                 /agents
               </a>
@@ -4372,7 +4328,7 @@ function HubCardsOrderTab() {
               title="Revert to factory sequence"
             >
               <RotateCcw className="h-3.5 w-3.5 mr-1.5 opacity-70" />
-              Reset Defaults
+              Reset defaults
             </Button>
 
             <a
@@ -4381,8 +4337,8 @@ function HubCardsOrderTab() {
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-gold" />
-              Preview Hub
+              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+              Preview hub
             </a>
 
             <Button
@@ -4390,8 +4346,8 @@ function HubCardsOrderTab() {
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending || !hasChanges}
               className={cn(
-                "bg-gold text-navy hover:bg-gold/90 font-semibold shadow-xs transition-all",
-                hasChanges && "ring-2 ring-gold/40 shadow-gold/20",
+                "bg-primary text-primary-foreground hover:bg-primary-hover font-semibold transition-colors",
+                hasChanges && "ring-2 ring-accent",
               )}
             >
               {saveMutation.isPending ? (
@@ -4402,7 +4358,7 @@ function HubCardsOrderTab() {
               ) : (
                 <>
                   <Check className="h-3.5 w-3.5 mr-1.5" />
-                  Save Card Layout
+                  Save card layout
                 </>
               )}
             </Button>
@@ -4410,14 +4366,14 @@ function HubCardsOrderTab() {
         </div>
 
         {/* Status Metrics Bar */}
-        <div className="mt-4 pt-4 border-t border-border/50 flex items-center justify-between gap-4 text-xs text-muted-foreground flex-wrap">
+        <div className="mt-4 pt-4 flex items-center justify-between gap-4 text-xs text-muted-foreground flex-wrap">
           <div className="flex items-center gap-4">
             <span>
-              Total Cards: <strong className="text-foreground">{orderedIds.length}</strong>
+              Total cards: <strong className="text-foreground">{orderedIds.length}</strong>
             </span>
             <span>·</span>
             <span>
-              Visible: <strong className="text-emerald-400">{visibleCount}</strong>
+              Visible: <strong className="text-success">{visibleCount}</strong>
             </span>
             <span>·</span>
             <span>
@@ -4425,7 +4381,7 @@ function HubCardsOrderTab() {
             </span>
           </div>
           {serverSettings?.updatedAt && (
-            <div className="text-[11px] text-muted-foreground/70">
+            <div className="text-xs text-muted-foreground">
               Last saved: {new Date(serverSettings.updatedAt).toLocaleString()}
             </div>
           )}
@@ -4458,45 +4414,45 @@ function HubCardsOrderTab() {
                 setDragOverId(null);
               }}
               className={cn(
-                "group relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 rounded-xl border transition-all duration-200",
+                "group relative flex flex-col md:flex-row items-start md:items-center justify-between gap-4 p-4 rounded-lg border transition-colors duration-200",
                 isHidden
-                  ? "bg-card/40 border-dashed border-border/60 opacity-65 hover:opacity-90"
-                  : "bg-card border-border/80 hover:border-gold/50 shadow-xs",
-                isDragged && "opacity-30 scale-[0.99] border-gold",
-                isOver && "border-gold ring-2 ring-gold/30 bg-gold/5",
+                  ? "bg-card border-dashed border-border opacity-65 hover:opacity-90"
+                  : "bg-card border-border hover:border-text-muted",
+                isDragged && "opacity-30 scale-[0.99] border-accent",
+                isOver && "border-accent ring-2 ring-accent bg-accent-subtle",
               )}
             >
               {/* Left Side: Grip Handle + Rank + Icon + Details */}
               <div className="flex items-center gap-3.5 flex-1 min-w-0">
                 {/* Drag Handle */}
                 <div
-                  className="cursor-grab active:cursor-grabbing p-1.5 rounded text-muted-foreground/50 group-hover:text-muted-foreground hover:bg-surface-2 transition-colors shrink-0"
+                  className="cursor-grab active:cursor-grabbing p-1.5 rounded text-muted-foreground group-hover:text-muted-foreground hover:bg-surface-2 transition-colors shrink-0"
                   title="Drag to reorder"
                 >
                   <GripVertical className="h-5 w-5" />
                 </div>
 
                 {/* Rank Number */}
-                <div className="h-7 w-7 rounded-lg bg-surface-2 border border-border/80 flex items-center justify-center text-xs font-bold text-foreground shrink-0 shadow-2xs">
+                <div className="h-7 w-7 rounded-lg bg-surface-2 flex items-center justify-center text-xs font-semibold text-foreground shrink-0">
                   #{index + 1}
                 </div>
 
                 {/* Card Icon */}
-                <div className="h-10 w-10 rounded-xl bg-surface-2 border border-white/[0.08] flex items-center justify-center text-foreground group-hover:text-gold group-hover:bg-gold/10 transition-colors shrink-0 shadow-2xs">
+                <div className="h-10 w-10 rounded-lg bg-surface-2 flex items-center justify-center text-foreground group-hover:text-accent group-hover:bg-surface-2 transition-colors shrink-0">
                   <IconComp className="h-5 w-5" />
                 </div>
 
                 {/* Title and Metadata */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="text-sm font-semibold text-foreground truncate group-hover:text-gold transition-colors">
+                    <h3 className="text-sm font-semibold text-foreground truncate group-hover:text-accent transition-colors">
                       {card.title}
                     </h3>
-                    <Badge variant="outline" className="text-[10px] px-2 py-0 uppercase tracking-wider font-semibold border-border/80 text-muted-foreground">
+                    <Badge variant="outline" className="text-xs px-2 py-0 font-semibold border-border text-muted-foreground">
                       {card.category}
                     </Badge>
                     {isHidden && (
-                      <Badge className="bg-rose-500/15 text-rose-300 border-rose-500/30 text-[10px] px-2 py-0">
+                      <Badge className="bg-danger-subtle text-danger border-danger-line text-xs px-2 py-0">
                         Hidden
                       </Badge>
                     )}
@@ -4504,17 +4460,17 @@ function HubCardsOrderTab() {
                   <p className="text-xs text-muted-foreground truncate mt-0.5">
                     {card.subtitle}
                   </p>
-                  <div className="text-[11px] text-muted-foreground/70 truncate mt-0.5 flex items-center gap-1.5">
-                    <span className="font-mono">{card.to || card.href}</span>
+                  <div className="text-xs text-muted-foreground truncate mt-0.5 flex items-center gap-1.5">
+                    <span className="tabular-nums">{card.to || card.href}</span>
                   </div>
                 </div>
               </div>
 
               {/* Middle & Right: Badge editor + Visibility + Reorder controls */}
-              <div className="flex items-center gap-3 flex-wrap w-full md:w-auto justify-between md:justify-end pt-2 md:pt-0 border-t md:border-t-0 border-border/40">
+              <div className="flex items-center gap-3 flex-wrap w-full md:w-auto justify-between md:justify-end pt-2 md:pt-0 md:border-t-0">
                 {/* Inline Badge Customizer */}
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                  <span className="text-xs text-muted-foreground whitespace-nowrap">
                     Badge:
                   </span>
                   <div className="relative">
@@ -4523,7 +4479,7 @@ function HubCardsOrderTab() {
                       value={currentBadge}
                       onChange={(e) => handleBadgeChange(id, e.target.value)}
                       placeholder={card.defaultBadge}
-                      className="h-7 w-32 sm:w-36 text-xs px-2 bg-surface-2/90 border-border/70 rounded-md focus-visible:ring-gold"
+                      className="h-7 w-32 sm:w-36 text-xs px-2 rounded-md"
                     />
                   </div>
                 </div>
@@ -4536,33 +4492,33 @@ function HubCardsOrderTab() {
                   className={cn(
                     "h-8 px-2.5 text-xs font-medium gap-1.5 rounded-lg border",
                     isHidden
-                      ? "border-rose-500/40 text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
+                      ? "border-danger-line text-danger hover:bg-danger-subtle hover:text-danger"
                       : "border-border text-foreground hover:bg-surface-2",
                   )}
                   title={isHidden ? "Click to show card to agents" : "Click to hide card from agents"}
                 >
                   {isHidden ? (
                     <>
-                      <EyeOff className="h-3.5 w-3.5 text-rose-400" />
+                      <EyeOff className="h-3.5 w-3.5 text-danger" />
                       <span>Hidden</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="h-3.5 w-3.5 text-emerald-400" />
+                      <Eye className="h-3.5 w-3.5 text-success" />
                       <span>Visible</span>
                     </>
                   )}
                 </Button>
 
                 {/* Direct Directional Reorder Buttons */}
-                <div className="flex items-center gap-0.5 bg-surface-2/80 rounded-lg p-0.5 border border-border/70">
+                <div className="flex items-center gap-0.5 bg-surface-2 rounded-lg p-0.5">
                   <Button
                     size="icon"
                     variant="ghost"
                     disabled={isFirst}
                     onClick={() => moveItem(index, "top")}
                     className="h-7 w-7 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                    title="Move to Top"
+                    title="Move to top"
                   >
                     <ChevronsUp className="h-3.5 w-3.5" />
                   </Button>
@@ -4573,7 +4529,7 @@ function HubCardsOrderTab() {
                     disabled={isFirst}
                     onClick={() => moveItem(index, "up")}
                     className="h-7 w-7 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                    title="Move Up"
+                    title="Move up"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
                   </Button>
@@ -4584,7 +4540,7 @@ function HubCardsOrderTab() {
                     disabled={isLast}
                     onClick={() => moveItem(index, "down")}
                     className="h-7 w-7 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                    title="Move Down"
+                    title="Move down"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />
                   </Button>
@@ -4595,7 +4551,7 @@ function HubCardsOrderTab() {
                     disabled={isLast}
                     onClick={() => moveItem(index, "bottom")}
                     className="h-7 w-7 text-muted-foreground hover:text-foreground disabled:opacity-30"
-                    title="Move to Bottom"
+                    title="Move to bottom"
                   >
                     <ChevronsDown className="h-3.5 w-3.5" />
                   </Button>
@@ -4891,18 +4847,18 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
   return (
     <div className="space-y-6">
       {/* Top Banner with Actions */}
-      <div className="rounded-2xl border border-gold/20 bg-gradient-to-br from-card via-card to-gold/5 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="rounded-lg border border-border bg-surface-1 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <BarChart3 className="h-5 w-5 text-gold" />
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">
-              MLS Market Stats &amp; Social Kits
+            <BarChart3 className="h-5 w-5 text-muted-foreground" />
+            <h2 className="text-lg font-semibold text-foreground">
+              MLS market stats &amp; social kits
             </h2>
-            <Badge className="bg-gold/15 text-gold border-gold/30 text-[11px]">
-              {reports.length} Monthly Report{reports.length === 1 ? "" : "s"}
+            <Badge className="bg-surface-2 text-text-secondary border-border text-xs">
+              {reports.length} Monthly report{reports.length === 1 ? "" : "s"}
             </Badge>
           </div>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+          <p className="text-muted-foreground max-w-2xl text-sm">
             Upload monthly MLS executive summaries, configure key price/inventory numbers, and upload ready-to-post social media graphics for agents to download and share.
           </p>
         </div>
@@ -4914,16 +4870,16 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-2 transition-colors"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-gold" />
-            View Agent Page
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+            View agent page
           </a>
 
           <Button
             onClick={openCreate}
-            className="bg-gold text-navy hover:bg-gold/90 font-semibold text-xs shadow-xs"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs"
           >
             <Plus className="h-3.5 w-3.5 mr-1.5" />
-            New Monthly Stats Report
+            New monthly stats report
           </Button>
         </div>
       </div>
@@ -4931,12 +4887,12 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
       {/* Reports List */}
       {isLoading ? (
         <div className="p-8 text-center text-muted-foreground flex items-center justify-center gap-2">
-          <Loader2 className="h-5 w-5 animate-spin text-gold" />
+          <Loader2 className="h-5 w-5 animate-spin text-accent" />
           <span>Loading market stats reports…</span>
         </div>
       ) : reports.length === 0 ? (
         <Card className="p-10 text-center text-muted-foreground border-dashed">
-          <BarChart3 className="h-8 w-8 mx-auto opacity-40 text-gold mb-2" />
+          <BarChart3 className="h-8 w-8 mx-auto opacity-40 text-muted-foreground mb-2" />
           <p className="text-sm font-medium text-foreground">No market stats reports published yet.</p>
           <p className="text-xs mt-1">Click "New Monthly Stats Report" to create your first report.</p>
         </Card>
@@ -4945,13 +4901,13 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
           {reports.map((report) => (
             <Card
               key={report.id}
-              className="p-5 rounded-2xl border border-border/80 hover:border-gold/50 transition-all duration-200 flex flex-col justify-between space-y-4 shadow-xs"
+              className="p-5 rounded-lg border border-border hover:border-text-muted transition-colors duration-200 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-gold uppercase tracking-wider">
+                      <span className="text-xs font-semibold text-accent">
                         {report.month}
                       </span>
                       <span className="text-muted-foreground text-xs">·</span>
@@ -4959,7 +4915,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                         {report.area || "Central Missouri MLS"}
                       </span>
                     </div>
-                    <h3 className="text-base font-bold text-foreground mt-0.5">{report.title}</h3>
+                    <h3 className="text-base font-semibold text-foreground mt-0.5">{report.title}</h3>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -4967,21 +4923,21 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                       size="icon"
                       variant="ghost"
                       onClick={() => openEdit(report)}
-                      className="h-8 w-8 text-muted-foreground hover:text-gold hover:bg-surface-2"
-                      title="Edit Report"
+                      className="h-8 w-8 text-muted-foreground hover:text-accent hover:bg-surface-2"
+                      title="Edit report"
                     >
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
                       size="icon"
                       variant="ghost"
-                      onClick={() => {
-                        if (confirm(`Delete market report "${report.title}"?`)) {
+                      onClick={async () => {
+                        if (await confirmAction(`Delete market report "${report.title}"?`)) {
                           deleteMutation.mutate(report.id);
                         }
                       }}
-                      className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                      title="Delete Report"
+                      className="h-8 w-8 text-danger hover:bg-danger-subtle"
+                      title="Delete report"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -4989,21 +4945,21 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                 </div>
 
                 {/* Key Metrics Quick View */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2 px-3 rounded-xl bg-surface-2/70 border border-border/60 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2 px-3 rounded-md bg-surface-2 text-xs">
                   <div>
-                    <span className="text-[10px] text-muted-foreground block uppercase">Median Price</span>
+                    <span className="text-xs text-muted-foreground block">Median price</span>
                     <strong className="text-foreground text-xs">{report.metrics?.medianSalePrice || "—"}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted-foreground block uppercase">Avg DOM</span>
+                    <span className="text-xs text-muted-foreground block">Avg DOM</span>
                     <strong className="text-foreground text-xs">{report.metrics?.avgDaysOnMarket || "—"}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted-foreground block uppercase">Inventory</span>
+                    <span className="text-xs text-muted-foreground block">Inventory</span>
                     <strong className="text-foreground text-xs">{report.metrics?.activeInventory || "—"}</strong>
                   </div>
                   <div>
-                    <span className="text-[10px] text-muted-foreground block uppercase">Closed Sales</span>
+                    <span className="text-xs text-muted-foreground block">Closed sales</span>
                     <strong className="text-foreground text-xs">{report.metrics?.closedSales || "—"}</strong>
                   </div>
                 </div>
@@ -5011,15 +4967,15 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                 {/* Attachments status */}
                 <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap pt-1">
                   <div className="flex items-center gap-1.5">
-                    <FileText className="h-3.5 w-3.5 text-gold" />
+                    <FileText className="h-3.5 w-3.5 text-muted-foreground" />
                     {report.pdfUrl ? (
                       <a
                         href={report.pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-foreground hover:text-gold hover:underline font-medium"
+                        className="text-foreground hover:text-accent hover:underline font-medium"
                       >
-                        PDF Attached
+                        PDF attached
                       </a>
                     ) : (
                       <span className="opacity-60">No PDF uploaded</span>
@@ -5027,21 +4983,21 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   </div>
                   <span>·</span>
                   <div className="flex items-center gap-1.5">
-                    <ImageIcon className="h-3.5 w-3.5 text-gold" />
-                    <span>{report.graphics?.length || 0} Social Graphic(s)</span>
+                    <ImageIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>{report.graphics?.length || 0} Social graphic(s)</span>
                   </div>
                 </div>
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-border/50 text-xs">
+              <div className="flex items-center justify-between gap-2 pt-3 text-xs">
                 <a
                   href="/market-stats"
                   target="_blank"
                   rel="noreferrer"
-                  className="text-gold hover:underline font-medium flex items-center gap-1"
+                  className="text-accent hover:underline font-medium flex items-center gap-1"
                 >
-                  <span>Preview Page</span>
+                  <span>Preview page</span>
                   <ExternalLink className="h-3 w-3" />
                 </a>
 
@@ -5051,7 +5007,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   onClick={() => openEdit(report)}
                   className="text-xs h-7 border-border hover:bg-surface-2"
                 >
-                  Edit Report
+                  Edit report
                 </Button>
               </div>
             </Card>
@@ -5064,17 +5020,17 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editingReport ? "Edit Market Stats Report" : "New Monthly MLS Market Report"}
+              {editingReport ? "Edit market stats report" : "New monthly MLS market report"}
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-6 py-2">
             {/* Quick Auto-Scan Banner */}
-            <div className="rounded-xl border border-gold/30 bg-gradient-to-r from-gold/15 via-gold/5 to-transparent p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+            <div className="rounded-lg border border-border bg-surface-1 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-gold uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-accent">
                   <Sparkles className="h-4 w-4" />
-                  <span>AI Auto-Scan &amp; Extract MLS PDF</span>
+                  <span>AI auto-scan &amp; extract MLS PDF</span>
                 </div>
                 <p className="text-xs text-muted-foreground max-w-lg">
                   Drop or select your MLS Report PDF (MARIS County Update or Lake of the Ozarks Report) to auto-fill all price, inventory, and volume statistics instantly.
@@ -5087,18 +5043,18 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   variant="outline"
                   disabled={uploadingPdf || scanningPdf}
                   asChild
-                  className="cursor-pointer text-xs border-gold text-gold bg-gold/10 hover:bg-gold/20 font-semibold shadow-xs"
+                  className="cursor-pointer text-xs border-accent text-accent bg-accent-subtle hover:bg-surface-2 font-semibold"
                 >
                   <span>
                     {scanningPdf || uploadingPdf ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
-                        {scanningPdf ? "Scanning PDF Stats…" : "Uploading…"}
+                        {scanningPdf ? "Scanning PDF stats…" : "Uploading…"}
                       </>
                     ) : (
                       <>
                         <Wand2 className="h-3.5 w-3.5 mr-1.5" />
-                        Auto-Scan MLS PDF
+                        Auto-scan MLS PDF
                       </>
                     )}
                   </span>
@@ -5115,9 +5071,9 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
 
             {/* Section 1: Basic Period & Area Info */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+              <h3 className="text-xs font-semibold text-accent flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5" />
-                <span>1. Report Period &amp; Area</span>
+                <span>Report period &amp; area</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -5130,7 +5086,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-xs">Report Title</Label>
+                  <Label className="text-xs">Report title</Label>
                   <Input
                     value={form.title}
                     onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -5139,7 +5095,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <Label className="text-xs">MLS Region / Area</Label>
+                  <Label className="text-xs">MLS region / area</Label>
                   <Input
                     value={form.area}
                     onChange={(e) => setForm({ ...form, area: e.target.value })}
@@ -5152,9 +5108,9 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
 
             {/* Section 2: Executive Summary / Agent Talking Points */}
             <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+              <Label className="text-xs font-semibold text-accent flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5" />
-                <span>2. Executive Summary &amp; Agent Talking Points</span>
+                <span>Executive summary &amp; agent talking points</span>
               </Label>
               <Textarea
                 rows={3}
@@ -5167,13 +5123,13 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
 
             {/* Section 3: Headline Visual Numbers */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+              <h3 className="text-xs font-semibold text-accent flex items-center gap-1.5">
                 <TrendingUp className="h-3.5 w-3.5" />
-                <span>3. Key Headline Stats (Instant Visualization)</span>
+                <span>Key headline stats (instant visualization)</span>
               </h3>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-surface-2/40 p-4 rounded-xl border border-border/60">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-surface-2 p-4 rounded-lg">
                 <div>
-                  <Label className="text-[11px]">Median Sale Price</Label>
+                  <Label className="text-xs">Median sale price</Label>
                   <Input
                     value={form.metrics.medianSalePrice}
                     onChange={(e) =>
@@ -5187,7 +5143,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">Price MoM Change</Label>
+                  <Label className="text-xs">Price MoM change</Label>
                   <Input
                     value={form.metrics.medianPriceChange}
                     onChange={(e) =>
@@ -5201,7 +5157,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">Avg Days on Market</Label>
+                  <Label className="text-xs">Avg days on market</Label>
                   <Input
                     value={form.metrics.avgDaysOnMarket}
                     onChange={(e) =>
@@ -5215,7 +5171,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">DOM MoM Change</Label>
+                  <Label className="text-xs">DOM MoM change</Label>
                   <Input
                     value={form.metrics.domChange}
                     onChange={(e) =>
@@ -5230,7 +5186,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                 </div>
 
                 <div>
-                  <Label className="text-[11px]">Active Inventory</Label>
+                  <Label className="text-xs">Active inventory</Label>
                   <Input
                     value={form.metrics.activeInventory}
                     onChange={(e) =>
@@ -5244,7 +5200,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">Inventory Change</Label>
+                  <Label className="text-xs">Inventory change</Label>
                   <Input
                     value={form.metrics.inventoryChange}
                     onChange={(e) =>
@@ -5258,7 +5214,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">Closed Sales</Label>
+                  <Label className="text-xs">Closed sales</Label>
                   <Input
                     value={form.metrics.closedSales}
                     onChange={(e) =>
@@ -5272,7 +5228,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">Closed Sales Change</Label>
+                  <Label className="text-xs">Closed sales change</Label>
                   <Input
                     value={form.metrics.closedSalesChange}
                     onChange={(e) =>
@@ -5287,7 +5243,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                 </div>
 
                 <div>
-                  <Label className="text-[11px]">List-to-Sale Ratio</Label>
+                  <Label className="text-xs">List-to-sale ratio</Label>
                   <Input
                     value={form.metrics.listToSaleRatio}
                     onChange={(e) =>
@@ -5301,7 +5257,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   />
                 </div>
                 <div>
-                  <Label className="text-[11px]">Months Supply</Label>
+                  <Label className="text-xs">Months supply</Label>
                   <Input
                     value={form.metrics.monthsSupply}
                     onChange={(e) =>
@@ -5319,21 +5275,21 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
 
             {/* Section 4: Full MLS PDF Upload */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+              <h3 className="text-xs font-semibold text-accent flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5" />
-                <span>4. Official MLS PDF Document</span>
+                <span>Official MLS PDF document</span>
               </h3>
-              <div className="p-4 rounded-xl border border-dashed border-border bg-surface-2/30 space-y-3">
+              <div className="p-4 rounded-lg border border-dashed border-border bg-surface-2 space-y-3">
                 {form.pdfUrl ? (
-                  <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface-2 border border-border">
+                  <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-surface-2">
                     <div className="flex items-center gap-2.5 truncate">
-                      <FileText className="h-5 w-5 text-gold shrink-0" />
+                      <FileText className="h-5 w-5 text-muted-foreground shrink-0" />
                       <div className="truncate">
                         <p className="text-xs font-semibold text-foreground truncate">
                           {form.pdfName || "MLS_Report.pdf"}
                         </p>
                         {form.pdfSize && (
-                          <p className="text-[10px] text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {(form.pdfSize / 1024 / 1024).toFixed(2)} MB
                           </p>
                         )}
@@ -5344,7 +5300,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                         href={form.pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-gold hover:underline"
+                        className="text-xs text-accent hover:underline"
                       >
                         Preview
                       </a>
@@ -5359,7 +5315,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                             pdfSize: null,
                           }))
                         }
-                        className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                        className="h-7 w-7 text-danger hover:bg-danger-subtle"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -5367,7 +5323,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   </div>
                 ) : (
                   <div className="text-center py-4 space-y-2">
-                    <Upload className="h-6 w-6 mx-auto text-muted-foreground/60" />
+                    <Upload className="h-6 w-6 mx-auto text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">
                       Upload the full monthly MLS report PDF (agents can download &amp; view)
                     </p>
@@ -5377,7 +5333,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                         variant="outline"
                         disabled={uploadingPdf}
                         asChild
-                        className="cursor-pointer text-xs border-gold/40 text-gold hover:bg-gold/10"
+                        className="cursor-pointer text-xs border-border hover:bg-surface-2"
                       >
                         <span>
                           {uploadingPdf ? (
@@ -5388,7 +5344,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                           ) : (
                             <>
                               <Upload className="h-3.5 w-3.5 mr-1.5" />
-                              Select PDF File
+                              Select PDF file
                             </>
                           )}
                         </span>
@@ -5408,9 +5364,9 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
             {/* Section 5: Ready-to-Post Social Media Graphics */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-gold flex items-center gap-1.5">
+                <h3 className="text-xs font-semibold text-accent flex items-center gap-1.5">
                   <ImageIcon className="h-3.5 w-3.5" />
-                  <span>5. Ready-to-Post Social Media Graphics &amp; Captions</span>
+                  <span>Ready-to-post social media graphics &amp; captions</span>
                 </h3>
 
                 <label className="inline-flex">
@@ -5430,7 +5386,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                       ) : (
                         <>
                           <Plus className="h-3 w-3 mr-1" />
-                          Upload Graphic Images
+                          Upload graphic images
                         </>
                       )}
                     </span>
@@ -5446,7 +5402,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
               </div>
 
               {form.graphics.length === 0 ? (
-                <div className="p-4 text-center text-xs text-muted-foreground bg-surface-2/20 border border-dashed border-border rounded-xl">
+                <div className="p-4 text-center text-xs text-muted-foreground bg-surface-2 border border-dashed border-border rounded-lg">
                   No social graphics added yet. Upload 1:1 Square or 9:16 Story images for agents to download.
                 </div>
               ) : (
@@ -5454,7 +5410,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                   {form.graphics.map((g, idx) => (
                     <div
                       key={g.id || idx}
-                      className="p-3.5 rounded-xl border border-border bg-surface-2/60 flex flex-col sm:flex-row gap-3 items-start"
+                      className="p-3.5 rounded-lg bg-surface-2 flex flex-col sm:flex-row gap-3 items-start"
                     >
                       <div className="h-20 w-20 rounded-lg overflow-hidden bg-black/40 shrink-0 border border-border">
                         <img src={g.imageUrl} alt={g.title} className="h-full w-full object-cover" />
@@ -5463,7 +5419,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                       <div className="flex-1 space-y-2 w-full">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           <div>
-                            <Label className="text-[10px]">Graphic Title</Label>
+                            <Label className="text-xs">Graphic title</Label>
                             <Input
                               value={g.title}
                               onChange={(e) => updateGraphic(g.id, "title", e.target.value)}
@@ -5472,7 +5428,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                             />
                           </div>
                           <div>
-                            <Label className="text-[10px]">Format Tag</Label>
+                            <Label className="text-xs">Format tag</Label>
                             <Input
                               value={g.format || ""}
                               onChange={(e) => updateGraphic(g.id, "format", e.target.value)}
@@ -5483,7 +5439,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                         </div>
 
                         <div>
-                          <Label className="text-[10px]">Pre-written Caption &amp; Hashtags for Agents</Label>
+                          <Label className="text-xs">Pre-written caption &amp; hashtags for agents</Label>
                           <Textarea
                             rows={2}
                             value={g.caption || ""}
@@ -5498,7 +5454,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
                         size="icon"
                         variant="ghost"
                         onClick={() => removeGraphic(g.id)}
-                        className="h-7 w-7 text-destructive hover:bg-destructive/10 shrink-0 self-end sm:self-start"
+                        className="h-7 w-7 text-danger hover:bg-danger-subtle shrink-0 self-end sm:self-start"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -5509,14 +5465,14 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
             </div>
           </div>
 
-          <DialogFooter className="pt-3 border-t border-border">
+          <DialogFooter className="pt-3">
             <Button variant="ghost" onClick={() => setDialogOpen(false)} className="text-xs">
               Cancel
             </Button>
             <Button
               onClick={() => saveMutation.mutate()}
               disabled={saveMutation.isPending}
-              className="bg-gold text-navy hover:bg-gold/90 font-bold text-xs"
+              className="bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-xs"
             >
               {saveMutation.isPending ? (
                 <>
@@ -5526,7 +5482,7 @@ function MarketStatsTab({ userId }: { userId: string | null }) {
               ) : (
                 <>
                   <Check className="h-3.5 w-3.5 mr-1.5" />
-                  Save &amp; Publish Stats Report
+                  Save &amp; publish stats report
                 </>
               )}
             </Button>

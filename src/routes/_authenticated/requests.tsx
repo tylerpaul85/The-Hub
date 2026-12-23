@@ -1,4 +1,9 @@
+import { formatDay } from "@/lib/dates";
 import { createFileRoute } from "@tanstack/react-router";
+import { CopyButton } from "@/components/copy-button";
+import { Link } from "@tanstack/react-router";
+import { PageHeader } from "@/components/page-header";
+import { SegmentedControl } from "@/components/segmented-control";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,57 +28,16 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
-import { Inbox, Check, X, FileText, ExternalLink, Copy, Trash2 } from "lucide-react";
-import { QrCode } from "@/components/qr-code";
-import { publicUrl } from "@/lib/public-url";
+import { Check, X, FileText, ExternalLink, Trash2 } from "lucide-react";
+import { confirmAction } from "@/components/confirm-action";
 
 export const Route = createFileRoute("/_authenticated/requests")({
   component: RequestsInbox,
-  head: () => ({ meta: [{ title: "Requests Inbox — MSREG Hub" }] }),
+  head: () => ({ meta: [{ title: "Requests — MSREG Hub" }] }),
 });
 
 const sb = supabase as any;
 
-function PublicLinkBanner({ path, label }: { path: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  const url = publicUrl(path);
-  const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error("Could not copy link");
-    }
-  };
-  return (
-    <div className="flex items-center gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3">
-      <ExternalLink className="h-4 w-4 text-gold shrink-0" />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium">Public {label}</p>
-        <p className="text-xs text-muted-foreground truncate">{url}</p>
-      </div>
-      <QrCode url={url} size={56} />
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-xs font-medium text-gold hover:underline shrink-0"
-      >
-        Open
-      </a>
-      <button
-        type="button"
-        onClick={onCopy}
-        className="flex items-center gap-1 text-xs font-medium text-gold hover:underline shrink-0"
-      >
-        <Copy className="h-3 w-3" />
-        {copied ? "Copied" : "Copy link"}
-      </button>
-    </div>
-  );
-}
 
 type ClosingGift = {
   closing_date?: string | null;
@@ -106,9 +70,9 @@ type Req = {
 };
 
 const priorityColor: Record<string, string> = {
-  high: "bg-destructive/20 text-destructive border-destructive/30",
+  high: "bg-danger-subtle text-danger border-danger-line",
   normal: "bg-muted text-foreground border-border",
-  low: "bg-muted/50 text-muted-foreground border-border",
+  low: "bg-muted text-muted-foreground border-border",
 };
 
 function safeFmtDate(d: string | null | undefined, fmtStr = "MMM d, p") {
@@ -396,7 +360,7 @@ function RequestsInbox() {
             status: "draft",
             platforms: [],
             scheduled_at: req.deadline
-              ? new Date(req.deadline).toISOString()
+              ? new Date(`${req.deadline.slice(0, 10)}T09:00:00`).toISOString()
               : new Date().toISOString(),
             target_publish_date: req.deadline ?? null,
             priority: req.priority,
@@ -458,52 +422,36 @@ function RequestsInbox() {
 
   return (
     <div className="p-6 max-w-6xl mx-auto">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
-        <PublicLinkBanner path="/request" label="Marketing Request" />
-        <PublicLinkBanner path="/referral-form" label="Outbound Referral Sheet" />
-      </div>
+      <PageHeader
+        title="Requests"
+        description="What agents have asked marketing for. Open one to approve it or say no."
+        actions={
+          <>
+            <CopyButton
+              variant="outline"
+              text={() => `${window.location.origin}/request`}
+              label="Copy form link"
+            />
+            <Button asChild>
+              <Link to="/request">New request</Link>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-2">
-          <Inbox className="h-5 w-5 text-gold" />
-          <h1 className="text-xl font-semibold">Marketing Requests</h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 bg-muted/40 p-1 rounded-lg border border-border">
-          {[
-            { key: "pending", label: "Pending", count: pendingCount, highlight: true },
-            { key: "all", label: "All Active", count: activeAllCount },
-            { key: "approved", label: "Approved", count: approvedCount },
-            { key: "declined", label: "Declined", count: declinedCount },
-            { key: "completed_gifts", label: "Completed Gifts", count: giftCompletedCount },
-          ].map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setFilter(t.key as any)}
-              className={cn(
-                "px-3 py-1 text-xs font-medium rounded-md transition-colors flex items-center gap-1.5",
-                filter === t.key
-                  ? "bg-card text-foreground border border-border shadow-sm font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent/30",
-              )}
-            >
-              {t.label}
-              <span
-                className={cn(
-                  "px-1.5 py-0.2 rounded-full text-[10px] tabular-nums font-semibold",
-                  filter === t.key
-                    ? "bg-gold/20 text-gold"
-                    : t.highlight && t.count > 0
-                      ? "bg-gold text-navy font-bold"
-                      : "bg-muted text-muted-foreground",
-                )}
-              >
-                {t.count}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      <SegmentedControl
+        className="mb-4"
+        label="Request status"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "pending", label: "Pending", count: pendingCount },
+          { value: "all", label: "All", count: activeAllCount },
+          { value: "approved", label: "Approved", count: approvedCount },
+          { value: "declined", label: "Declined", count: declinedCount },
+          { value: "completed_gifts", label: "Finished gifts", count: giftCompletedCount },
+        ]}
+      />
 
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading...</div>
@@ -512,34 +460,42 @@ function RequestsInbox() {
           No requests in this view.
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="stagger-rows space-y-2">
           {filtered.map((r) => (
-            <button
+            <div
               key={r.id}
-              onClick={() => setSelected(r)}
-              className="w-full text-left bg-card border border-border rounded-lg p-4 hover:border-gold/50 transition-colors"
+              className="relative rounded-lg border border-border bg-card p-4 transition-colors hover:border-text-muted"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium">{r.agent_name}</span>
+                    {/* The ::after covers the row, so all of it opens the request. */}
+                    <button
+                      type="button"
+                      onClick={() => setSelected(r)}
+                      className="cursor-pointer text-left font-medium after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                    >
+                      {r.agent_name}
+                    </button>
                     <span className="text-xs text-muted-foreground">{r.agent_email}</span>
-                    <Badge variant="outline" className={priorityColor[r.priority]}>
-                      {r.priority}
-                    </Badge>
+                    {r.priority === "high" && (
+                      <Badge variant="outline" className={priorityColor[r.priority]}>
+                        Rush
+                      </Badge>
+                    )}
                     {r.status !== "pending" && (
                       <Badge variant={r.status === "approved" ? "default" : "destructive"}>
-                        {r.status}
+                        {r.status === "approved" ? "Approved" : "Declined"}
                       </Badge>
                     )}
                     {r.closing_gift_completed_at && (
-                      <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/30">
+                      <Badge className="bg-success-subtle text-success border-success-line hover:bg-success-subtle">
                         Gift completed
                       </Badge>
                     )}
                   </div>
                   <div className="text-sm text-muted-foreground mt-1 truncate">
-                    {r.request_types.join(", ")} ·{" "}
+                    {r.request_types.join(", ")},{" "}
                     {r.scope === "listing" ? r.property_address : "Personal branding"}
                   </div>
                 </div>
@@ -551,11 +507,12 @@ function RequestsInbox() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                      className="relative z-[1] h-8 w-8 text-muted-foreground hover:text-danger hover:bg-danger-subtle transition-colors"
                       title="Delete request"
-                      onClick={(e) => {
+                      aria-label={`Delete request from ${r.agent_name}`}
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        if (confirm(`Delete request from ${r.agent_name}?`)) {
+                        if (await confirmAction(`Delete request from ${r.agent_name}?`)) {
                           deleteReq.mutate(r);
                         }
                       }}
@@ -565,7 +522,7 @@ function RequestsInbox() {
                   )}
                 </div>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}
@@ -585,11 +542,11 @@ function RequestsInbox() {
                     </Badge>
                   ))}
                   <Badge variant="outline" className={priorityColor[selected.priority]}>
-                    {selected.priority} priority
+                    {selected.priority === "high" ? "Rush" : selected.priority === "low" ? "Low priority" : "Normal priority"}
                   </Badge>
                 </div>
                 <Field label="Email">
-                  <a href={`mailto:${selected.agent_email}`} className="text-gold underline">
+                  <a href={`mailto:${selected.agent_email}`} className="text-accent underline">
                     {selected.agent_email}
                   </a>
                 </Field>
@@ -600,7 +557,7 @@ function RequestsInbox() {
                   <Field label="Property">{selected.property_address}</Field>
                 )}
                 {selected.deadline && (
-                  <Field label="Deadline">{safeFmtDate(selected.deadline, "PPP")}</Field>
+                  <Field label="Deadline">{formatDay(selected.deadline, "MMMM d, yyyy")}</Field>
                 )}
                 <Field label="Description">
                   <p className="whitespace-pre-wrap">{selected.description}</p>
@@ -611,15 +568,15 @@ function RequestsInbox() {
                   </Field>
                 )}
                 {selected.closing_gift && (
-                  <div className="rounded-md border border-gold/30 bg-gold/5 p-3 space-y-2">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-gold">
-                      Closing Gift Package
+                  <div className="rounded-md bg-accent-subtle p-3 space-y-2">
+                    <div className="text-xs font-semibold text-accent">
+                      Closing gift package
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div>
                         <span className="text-muted-foreground">Closing date: </span>
                         {selected.closing_gift.closing_date
-                          ? safeFmtDate(selected.closing_gift.closing_date, "PPP")
+                          ? formatDay(selected.closing_gift.closing_date, "MMMM d, yyyy")
                           : "—"}
                       </div>
                       <div>
@@ -648,7 +605,7 @@ function RequestsInbox() {
                           <button
                             key={k}
                             onClick={() => openFile(k)}
-                            className="flex items-center gap-2 text-gold hover:underline"
+                            className="flex items-center gap-2 text-accent hover:underline"
                           >
                             <FileText className="h-4 w-4" /> {name}{" "}
                             <ExternalLink className="h-3 w-3" />
@@ -658,15 +615,15 @@ function RequestsInbox() {
                     </div>
                   </Field>
                 )}
-                <Field label="Submitted">{safeFmtDate(selected.created_at, "PPP p")}</Field>
+                <Field label="Submitted">{safeFmtDate(selected.created_at, "MMMM d, yyyy, h:mm a")}</Field>
                 {selected.status === "declined" && selected.decline_note && (
                   <Field label="Decline note">
-                    <p className="whitespace-pre-wrap text-destructive">{selected.decline_note}</p>
+                    <p className="whitespace-pre-wrap text-danger">{selected.decline_note}</p>
                   </Field>
                 )}
                 {selected.closing_gift_completed_at && (
-                  <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm">
-                    <span className="font-semibold text-emerald-300">Closing gift completed</span>
+                  <div className="rounded-md bg-success-subtle p-3 text-sm">
+                    <span className="font-semibold text-success">Closing gift completed</span>
                     <span className="text-muted-foreground">
                       {" "}
                       · {safeFmtDate(selected.closing_gift_completed_at, "PPP p")}
@@ -674,19 +631,19 @@ function RequestsInbox() {
                   </div>
                 )}
               </div>
-              <DialogFooter className="gap-2 justify-between sm:justify-between w-full pt-4 border-t border-border mt-4">
+              <DialogFooter className="gap-2 justify-between sm:justify-between w-full pt-4 mt-4">
                 {(isAdmin || isClientCare || isMarketing) && (
                   <Button
                     variant="outline"
-                    className="border-destructive/40 text-destructive hover:bg-destructive/10 mr-auto"
+                    className="border-danger-line text-danger hover:bg-danger-subtle mr-auto"
                     disabled={deleteReq.isPending}
-                    onClick={() => {
-                      if (confirm(`Delete this request from ${selected.agent_name}?`)) {
+                    onClick={async () => {
+                      if (await confirmAction(`Delete this request from ${selected.agent_name}?`)) {
                         deleteReq.mutate(selected);
                       }
                     }}
                   >
-                    <Trash2 className="h-4 w-4 mr-1" /> Delete Request
+                    <Trash2 className="h-4 w-4 mr-1" /> Delete request
                   </Button>
                 )}
                 <div className="flex items-center gap-2 ml-auto">
@@ -695,7 +652,7 @@ function RequestsInbox() {
                       {selected.closing_gift_completed_at ? (
                         <Button
                           variant="outline"
-                          className="border-gold/40 text-gold hover:bg-gold/10"
+                          className="border-border hover:bg-surface-2"
                           disabled={reopenGift.isPending}
                           onClick={() => reopenGift.mutate(selected.id)}
                         >
@@ -703,7 +660,7 @@ function RequestsInbox() {
                         </Button>
                       ) : (
                         <Button
-                          className="bg-gold text-navy hover:bg-gold/90"
+                          className="bg-primary text-primary-foreground hover:bg-primary-hover"
                           disabled={completeGift.isPending}
                           onClick={() => completeGift.mutate(selected.id)}
                         >
@@ -778,7 +735,7 @@ function RequestsInbox() {
           </DialogHeader>
           <div className="space-y-3">
             <div>
-              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+              <div className="text-xs text-muted-foreground mb-1">
                 Convert to
               </div>
               <Select value={approveTarget} onValueChange={(v) => setApproveTarget(v as any)}>
@@ -795,7 +752,7 @@ function RequestsInbox() {
             {approveTarget === "task" && (
               <>
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                  <div className="text-xs text-muted-foreground mb-1">
                     Assign to
                   </div>
                   <Select value={taskOwner} onValueChange={setTaskOwner}>
@@ -813,7 +770,7 @@ function RequestsInbox() {
                   </Select>
                 </div>
                 <div>
-                  <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
+                  <div className="text-xs text-muted-foreground mb-1">
                     Due date
                   </div>
                   <Input
@@ -853,7 +810,7 @@ function RequestsInbox() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">{label}</div>
+      <div className="text-xs text-muted-foreground mb-1">{label}</div>
       <div>{children}</div>
     </div>
   );

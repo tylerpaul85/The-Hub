@@ -11,17 +11,12 @@ import {
   History,
   ShieldCheck,
   CheckCircle2,
-  Clock,
   AlertTriangle,
   Film,
-  FileText,
   ChevronDown,
   ChevronUp,
-  Settings,
   MoreVertical,
   Check,
-  Sparkles,
-  Tag,
   Users,
   ClipboardCheck,
   UserPlus,
@@ -50,6 +45,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { confirmAction } from "@/components/confirm-action";
 
 interface PlaybookBuilderViewProps {
   product: PlaybookProduct;
@@ -144,29 +140,29 @@ export function PlaybookBuilderView({
   return (
     <div className="space-y-6">
       {/* Top Breadcrumb & Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4">
         <div className="flex items-center gap-3">
           <Button
             variant="outline"
             size="sm"
             onClick={onBack}
-            className="h-8 px-2.5 rounded-xl border-border bg-surface-1 hover:bg-surface-2 text-xs flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="h-8 px-2.5 rounded-md border-border bg-surface-1 hover:bg-surface-2 text-xs flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>All Playbooks</span>
+            <span>All playbooks</span>
           </Button>
 
           <div className="h-4 w-px bg-border/80 hidden sm:block" />
 
           <div>
-            <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <h1 className="text-xl font-semibold text-foreground flex items-center gap-2">
               <span>{product.name}</span>
               <Badge
                 variant="outline"
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
                   product.status === "published"
-                    ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40"
-                    : "bg-amber-500/20 text-amber-400 border-amber-500/40"
+                    ? "bg-success-subtle text-success border-success-line"
+                    : "bg-warning-subtle text-warning border-warning-line"
                 }`}
               >
                 {product.status === "published" ? "Published" : "Draft"}
@@ -181,10 +177,10 @@ export function PlaybookBuilderView({
               variant="outline"
               size="sm"
               onClick={onAssignCourse}
-              className="h-8 px-3 rounded-xl border-gold/40 bg-gold/10 hover:bg-gold/20 text-gold text-xs font-bold cursor-pointer flex items-center gap-1.5"
+              className="h-8 px-3 rounded-md border-border hover:bg-surface-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
             >
               <UserPlus className="h-3.5 w-3.5" />
-              <span>Assign to People</span>
+              <span>Assign to people</span>
             </Button>
           )}
 
@@ -192,7 +188,7 @@ export function PlaybookBuilderView({
             <Button
               variant="outline"
               size="sm"
-              className="h-8 px-3 rounded-xl border-border bg-surface-1 hover:bg-surface-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+              className="h-8 px-3 rounded-md border-border bg-surface-1 hover:bg-surface-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
             >
               <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
               <span>Preview as Agent</span>
@@ -202,18 +198,18 @@ export function PlaybookBuilderView({
           <Button
             onClick={() => setAddSectionOpen(true)}
             size="sm"
-            className="h-8 px-3 rounded-xl bg-gold hover:bg-gold-light text-black text-xs font-bold shadow-md cursor-pointer flex items-center gap-1.5"
+            className="h-8 px-3 rounded-md bg-primary hover:bg-gold-light text-primary-foreground text-xs font-semibold cursor-pointer flex items-center gap-1.5"
           >
             <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-            <span>Add Section</span>
+            <span>Add section</span>
           </Button>
         </div>
       </div>
 
       {/* Product Hero Info Card */}
-      <div className="rounded-2xl border border-border/70 bg-gradient-to-r from-surface-1 via-surface-1/95 to-surface-2/60 p-4 sm:p-5 flex flex-col md:flex-row items-center gap-5 shadow-lg">
+      <div className="rounded-lg border border-border bg-surface-1 p-4 sm:p-5 flex flex-col md:flex-row items-center gap-5">
         {/* Cover thumbnail */}
-        <div className="w-full md:w-56 aspect-video rounded-xl overflow-hidden border border-border/80 bg-surface-2 shrink-0 relative shadow-inner">
+        <div className="w-full md:w-56 aspect-video rounded-lg overflow-hidden bg-surface-2 shrink-0 relative">
           {product.cover_image_url ? (
             <img
               src={product.cover_image_url}
@@ -221,7 +217,7 @@ export function PlaybookBuilderView({
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="h-full w-full flex items-center justify-center bg-black/40 text-gold">
+            <div className="h-full w-full flex items-center justify-center bg-black/40 text-accent">
               <BookOpen className="h-8 w-8" />
             </div>
           )}
@@ -230,10 +226,10 @@ export function PlaybookBuilderView({
         {/* Details & Metrics */}
         <div className="flex-1 space-y-2.5 text-center md:text-left w-full">
           <div>
-            <span className="text-[10px] font-bold tracking-wider uppercase text-gold">
-              Course & Playbook Structure
+            <span className="text-xs font-semibold text-accent">
+              Course & playbook structure
             </span>
-            <h2 className="text-lg sm:text-xl font-bold text-foreground">{product.name}</h2>
+            <h2 className="text-lg sm:text-xl font-semibold text-foreground">{product.name}</h2>
             {product.description && (
               <p className="text-xs text-muted-foreground mt-1 max-w-2xl leading-relaxed">
                 {product.description}
@@ -243,22 +239,22 @@ export function PlaybookBuilderView({
 
           {/* Metric Badges */}
           <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap pt-1">
-            <span className="text-xs bg-surface-2 px-2.5 py-1 rounded-lg border border-border/60 text-foreground font-semibold flex items-center gap-1.5">
-              <Layers className="h-3.5 w-3.5 text-gold" />
+            <span className="text-xs bg-surface-2 px-2.5 py-1 rounded-lg text-foreground font-semibold flex items-center gap-1.5">
+              <Layers className="h-3.5 w-3.5 text-muted-foreground" />
               <span>{sections.length} Sections</span>
             </span>
 
-            <span className="text-xs bg-surface-2 px-2.5 py-1 rounded-lg border border-border/60 text-foreground font-semibold flex items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5 text-blue-400" />
-              <span>{totalLessons} Total Lessons</span>
+            <span className="text-xs bg-surface-2 px-2.5 py-1 rounded-lg text-foreground font-semibold flex items-center gap-1.5">
+              <BookOpen className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>{totalLessons} Total lessons</span>
             </span>
 
-            <span className="text-xs bg-emerald-500/10 text-emerald-400 px-2.5 py-1 rounded-lg border border-emerald-500/30 font-semibold flex items-center gap-1.5">
+            <span className="text-xs bg-success-subtle text-success px-2.5 py-1 rounded-lg font-semibold flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{publishedLessons} Published</span>
             </span>
 
-            <span className="text-xs bg-surface-2 px-2.5 py-1 rounded-lg border border-border/60 text-muted-foreground font-medium flex items-center gap-1.5">
+            <span className="text-xs bg-surface-2 px-2.5 py-1 rounded-lg text-muted-foreground font-medium flex items-center gap-1.5">
               <Users className="h-3.5 w-3.5" />
               <span>{product.members_count || 0} enrolled members</span>
             </span>
@@ -270,9 +266,9 @@ export function PlaybookBuilderView({
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-base font-bold text-foreground flex items-center gap-2">
-              <Layers className="h-4 w-4 text-gold" />
-              <span>Curriculum Outline</span>
+            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Layers className="h-4 w-4 text-muted-foreground" />
+              <span>Curriculum outline</span>
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               Click &quot;Add Lesson&quot; within any section to insert instructions, video tracks, and files.
@@ -285,24 +281,24 @@ export function PlaybookBuilderView({
             onClick={() => setAddSectionOpen(true)}
             className="text-xs h-7 px-2.5 rounded-lg border-border bg-surface-1 hover:bg-surface-2 cursor-pointer flex items-center gap-1.5"
           >
-            <Plus className="h-3.5 w-3.5 text-gold" />
-            <span>New Section</span>
+            <Plus className="h-3.5 w-3.5 text-muted-foreground" />
+            <span>New section</span>
           </Button>
         </div>
 
         {sections.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-border/80 bg-surface-1/40 p-12 text-center space-y-3">
-            <Layers className="h-10 w-10 text-muted-foreground/60 mx-auto" />
-            <h4 className="text-sm font-bold text-foreground">No sections yet</h4>
+          <div className="rounded-lg border-2 border-dashed border-border bg-surface-1 p-12 text-center space-y-3">
+            <Layers className="h-10 w-10 text-muted-foreground mx-auto" />
+            <h4 className="text-sm font-semibold text-foreground">No sections yet</h4>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
               Start building this playbook by adding your first section or module.
             </p>
             <Button
               onClick={() => setAddSectionOpen(true)}
-              className="mt-2 h-8 px-4 rounded-xl bg-gold hover:bg-gold-light text-black text-xs font-bold shadow-md cursor-pointer"
+              className="mt-2 h-8 px-4 rounded-md bg-primary hover:bg-gold-light text-primary-foreground text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5 mr-1.5" />
-              <span>Create First Section</span>
+              <span>Create first section</span>
             </Button>
           </div>
         ) : (
@@ -313,10 +309,10 @@ export function PlaybookBuilderView({
               return (
                 <div
                   key={section.id || section.name}
-                  className="rounded-2xl border border-border/80 bg-surface-1/80 overflow-hidden shadow-sm"
+                  className="rounded-lg border border-border bg-surface-1 overflow-hidden"
                 >
                   {/* Section Header Accordion */}
-                  <div className="px-4 py-3 bg-surface-2/60 border-b border-border/60 flex items-center justify-between gap-3">
+                  <div className="px-4 py-3 bg-surface-2 border-b border-border flex items-center justify-between gap-3">
                     <div
                       onClick={() => toggleSection(section.name)}
                       className="flex items-center gap-2.5 flex-1 cursor-pointer select-none"
@@ -332,17 +328,17 @@ export function PlaybookBuilderView({
                         )}
                       </button>
 
-                      <span className="text-xs font-bold text-gold bg-gold/10 px-2 py-0.5 rounded-md border border-gold/20">
+                      <span className="text-xs font-semibold text-accent bg-accent-subtle px-2 py-0.5 rounded-md">
                         Section {sIndex + 1}
                       </span>
 
-                      <h4 className="text-sm font-bold text-foreground hover:text-gold transition-colors">
+                      <h4 className="text-sm font-semibold text-foreground hover:text-accent transition-colors">
                         {section.name}
                       </h4>
 
                       <Badge
                         variant="secondary"
-                        className="text-[10px] bg-surface-1 text-muted-foreground border-border px-1.5 py-0"
+                        className="text-xs bg-surface-1 text-muted-foreground border-border px-1.5 py-0"
                       >
                         {section.lessons.length} {section.lessons.length === 1 ? "lesson" : "lessons"}
                       </Badge>
@@ -355,10 +351,10 @@ export function PlaybookBuilderView({
                           size="sm"
                           variant="outline"
                           onClick={() => onAddQuiz(section.name)}
-                          className="h-7 px-2.5 rounded-lg border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold cursor-pointer flex items-center gap-1"
+                          className="h-7 px-2.5 rounded-lg border-success-line bg-success-subtle hover:bg-success-subtle text-success text-xs font-semibold cursor-pointer flex items-center gap-1"
                         >
                           <ClipboardCheck className="h-3 w-3" />
-                          <span>Add Quiz</span>
+                          <span>Add quiz</span>
                         </Button>
                       )}
 
@@ -366,10 +362,10 @@ export function PlaybookBuilderView({
                         size="sm"
                         variant="outline"
                         onClick={() => onAddLesson(section.name)}
-                        className="h-7 px-2.5 rounded-lg border-gold/40 bg-gold/10 hover:bg-gold/20 text-gold text-xs font-semibold cursor-pointer flex items-center gap-1"
+                        className="h-7 px-2.5 rounded-lg border-border hover:bg-surface-2 text-xs font-semibold cursor-pointer flex items-center gap-1"
                       >
                         <Plus className="h-3 w-3 stroke-[2.5]" />
-                        <span>Add Lesson</span>
+                        <span>Add lesson</span>
                       </Button>
 
                       <DropdownMenu>
@@ -392,21 +388,21 @@ export function PlaybookBuilderView({
                             className="text-xs cursor-pointer flex items-center gap-2"
                           >
                             <Edit className="h-3.5 w-3.5 text-muted-foreground" />
-                            <span>Rename Section</span>
+                            <span>Rename section</span>
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            onClick={() => {
+                            onClick={async () => {
                               const count = section.lessons.length;
-                              const ok = window.confirm(
+                              const ok = await confirmAction(
                                 `Delete section "${section.name}" and its ${count} ${count === 1 ? "lesson" : "lessons"} (plus any section quizzes)? This cannot be undone.`,
                               );
                               if (ok) onDeleteSection(section.name);
                             }}
-                            className="text-xs cursor-pointer flex items-center gap-2 text-destructive focus:text-destructive"
+                            className="text-xs cursor-pointer flex items-center gap-2 text-danger focus:text-danger"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            <span>Delete Section</span>
+                            <span>Delete section</span>
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -415,7 +411,7 @@ export function PlaybookBuilderView({
 
                   {/* Section Lessons List */}
                   {!isCollapsed && (
-                    <div className="divide-y divide-border/40 p-1">
+                    <div className="divide-y divide-border p-1">
                       {section.lessons.length === 0 ? (
                         <div className="py-6 px-4 text-center text-xs text-muted-foreground space-y-2">
                           <p>No lessons in this section yet.</p>
@@ -423,10 +419,10 @@ export function PlaybookBuilderView({
                             variant="outline"
                             size="sm"
                             onClick={() => onAddLesson(section.name)}
-                            className="h-7 px-3 text-xs border-dashed border-border bg-surface-1 text-gold hover:bg-surface-2 cursor-pointer"
+                            className="h-7 px-3 text-xs border-dashed border-border bg-surface-1 text-accent hover:bg-surface-2 cursor-pointer"
                           >
                             <Plus className="h-3 w-3 mr-1" />
-                            <span>Add First Lesson</span>
+                            <span>Add first lesson</span>
                           </Button>
                         </div>
                       ) : (
@@ -441,11 +437,11 @@ export function PlaybookBuilderView({
                           return (
                             <div
                               key={lesson.id}
-                              className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-2/40 transition-colors rounded-xl group"
+                              className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-surface-2 transition-colors rounded-md group"
                             >
                               {/* Left: Index & Title */}
                               <div className="flex items-center gap-3 min-w-0 flex-1">
-                                <span className="h-6 w-6 rounded-md bg-surface-2 text-[11px] font-bold text-muted-foreground flex items-center justify-center shrink-0 border border-border/60">
+                                <span className="h-6 w-6 rounded-md bg-surface-2 text-xs font-semibold text-muted-foreground flex items-center justify-center shrink-0">
                                   {lIndex + 1}
                                 </span>
 
@@ -453,22 +449,22 @@ export function PlaybookBuilderView({
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <span
                                       onClick={() => onEditLesson(lesson, section.name)}
-                                      className="text-sm font-semibold text-foreground group-hover:text-gold transition-colors cursor-pointer truncate"
+                                      className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors cursor-pointer truncate"
                                     >
                                       {lesson.title}
                                     </span>
 
                                     {hasVideo && (
-                                      <span className="flex items-center gap-1 text-[10px] font-semibold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
+                                      <span className="flex items-center gap-1 text-xs font-semibold text-info bg-info-subtle px-1.5 py-0.5 rounded">
                                         <Film className="h-2.5 w-2.5" />
                                         <span>Video</span>
                                       </span>
                                     )}
 
                                     {lesson.is_review_overdue && (
-                                      <span className="flex items-center gap-1 text-[10px] font-semibold text-destructive bg-destructive/10 px-1.5 py-0.5 rounded border border-destructive/20">
+                                      <span className="flex items-center gap-1 text-xs font-semibold text-danger bg-danger-subtle px-1.5 py-0.5 rounded">
                                         <AlertTriangle className="h-2.5 w-2.5" />
-                                        <span>Review Overdue</span>
+                                        <span>Review overdue</span>
                                       </span>
                                     )}
                                   </div>
@@ -485,10 +481,10 @@ export function PlaybookBuilderView({
                               <div className="flex items-center gap-2 shrink-0">
                                 <Badge
                                   variant="outline"
-                                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                                  className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
                                     lesson.status === "published"
-                                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                      : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                                      ? "bg-success-subtle text-success border-success-line"
+                                      : "bg-warning-subtle text-warning border-warning-line"
                                   }`}
                                 >
                                   {lesson.status}
@@ -501,7 +497,7 @@ export function PlaybookBuilderView({
                                     onClick={() => onEditLesson(lesson, section.name)}
                                     className="h-7 px-2 text-xs text-foreground hover:bg-surface-2 cursor-pointer flex items-center gap-1"
                                   >
-                                    <Edit className="h-3 w-3 text-gold" />
+                                    <Edit className="h-3 w-3 text-muted-foreground" />
                                     <span className="hidden sm:inline">Edit</span>
                                   </Button>
 
@@ -520,37 +516,37 @@ export function PlaybookBuilderView({
                                         onClick={() => onEditLesson(lesson, section.name)}
                                         className="text-xs cursor-pointer flex items-center gap-2"
                                       >
-                                        <Edit className="h-3.5 w-3.5 text-gold" />
-                                        <span>Edit Markdown</span>
+                                        <Edit className="h-3.5 w-3.5 text-muted-foreground" />
+                                        <span>Edit markdown</span>
                                       </DropdownMenuItem>
                                       <DropdownMenuItem
                                         onClick={() => onViewVersions(lesson)}
                                         className="text-xs cursor-pointer flex items-center gap-2"
                                       >
-                                        <History className="h-3.5 w-3.5 text-blue-400" />
-                                        <span>Version History</span>
+                                        <History className="h-3.5 w-3.5 text-muted-foreground" />
+                                        <span>Version history</span>
                                       </DropdownMenuItem>
                                       <DropdownMenuItem
                                         onClick={() => onViewAck(lesson)}
                                         className="text-xs cursor-pointer flex items-center gap-2"
                                       >
-                                        <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                                        <span>Agent Report</span>
+                                        <ShieldCheck className="h-3.5 w-3.5 text-success" />
+                                        <span>Agent report</span>
                                       </DropdownMenuItem>
                                       <DropdownMenuItem
                                         onClick={() => onMarkReviewed(lesson)}
                                         className="text-xs cursor-pointer flex items-center gap-2"
                                       >
-                                        <Check className="h-3.5 w-3.5 text-gold" />
-                                        <span>Mark Reviewed</span>
+                                        <Check className="h-3.5 w-3.5 text-muted-foreground" />
+                                        <span>Mark reviewed</span>
                                       </DropdownMenuItem>
                                       <DropdownMenuSeparator />
                                       <DropdownMenuItem
                                         onClick={() => onDeleteLesson(lesson)}
-                                        className="text-xs cursor-pointer flex items-center gap-2 text-destructive focus:text-destructive"
+                                        className="text-xs cursor-pointer flex items-center gap-2 text-danger focus:text-danger"
                                       >
                                         <Trash2 className="h-3.5 w-3.5" />
-                                        <span>Delete Lesson</span>
+                                        <span>Delete lesson</span>
                                       </DropdownMenuItem>
                                     </DropdownMenuContent>
                                   </DropdownMenu>
@@ -567,25 +563,25 @@ export function PlaybookBuilderView({
                         .map((qz) => (
                           <div
                             key={qz.id}
-                            className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08] transition-colors rounded-xl"
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-success-subtle hover:bg-success-subtle transition-colors rounded-md"
                           >
                             <div className="flex items-center gap-3 min-w-0 flex-1">
-                              <span className="h-6 w-6 rounded-md bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                              <span className="h-6 w-6 rounded-md bg-success-subtle text-success flex items-center justify-center shrink-0">
                                 <ClipboardCheck className="h-3.5 w-3.5" />
                               </span>
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span
                                     onClick={() => onEditQuiz?.(qz)}
-                                    className="text-sm font-bold text-foreground hover:text-emerald-400 transition-colors cursor-pointer truncate"
+                                    className="text-sm font-semibold text-foreground hover:text-success transition-colors cursor-pointer truncate"
                                   >
                                     Quiz: {qz.title}
                                   </span>
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-2 border border-border text-muted-foreground">
-                                    {qz.questions.length} Qs • Pass {qz.passing_score}%
+                                  <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-surface-2 border border-border text-muted-foreground">
+                                    {qz.questions.length} Qs • pass {qz.passing_score}%
                                   </span>
                                   {qz.required_to_advance && (
-                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                                    <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-warning-subtle text-warning">
                                       Required
                                     </span>
                                   )}
@@ -598,10 +594,10 @@ export function PlaybookBuilderView({
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => onEditQuiz(qz)}
-                                className="h-7 px-2.5 text-xs text-emerald-400 hover:bg-emerald-500/15 cursor-pointer flex items-center gap-1 shrink-0"
+                                className="h-7 px-2.5 text-xs text-success hover:bg-success-subtle cursor-pointer flex items-center gap-1 shrink-0"
                               >
                                 <Edit className="h-3 w-3" />
-                                <span>Edit Quiz</span>
+                                <span>Edit quiz</span>
                               </Button>
                             )}
                           </div>
@@ -619,10 +615,10 @@ export function PlaybookBuilderView({
           <Button
             variant="outline"
             onClick={() => setAddSectionOpen(true)}
-            className="w-full h-11 border-2 border-dashed border-border hover:border-gold/50 bg-surface-1/50 hover:bg-surface-2/60 text-xs font-bold text-muted-foreground hover:text-gold rounded-2xl flex items-center justify-center gap-2 cursor-pointer transition-all"
+            className="w-full h-11 border-2 border-dashed border-border hover:border-text-muted bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-muted-foreground hover:text-accent rounded-md flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <Plus className="h-4 w-4" />
-            <span>Add New Section to {product.name}</span>
+            <span>Add new section to {product.name}</span>
           </Button>
         </div>
       </div>
@@ -631,25 +627,25 @@ export function PlaybookBuilderView({
       <Dialog open={addSectionOpen} onOpenChange={setAddSectionOpen}>
         <DialogContent className="max-w-md bg-surface-1 border-border">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Layers className="h-4 w-4 text-gold" />
-              <span>Add New Section</span>
+            <DialogTitle className="text-base font-semibold flex items-center gap-2">
+              <Layers className="h-4 w-4 text-muted-foreground" />
+              <span>Add new section</span>
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleCreateSectionSubmit} className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-muted-foreground">
-                Section / Module Title
+                Section / module title
               </label>
               <Input
                 autoFocus
                 value={newSectionName}
                 onChange={(e) => setNewSectionName(e.target.value)}
                 placeholder="e.g. 08 Valuation & Pricing Strategies"
-                className="bg-surface-2 border-border text-xs rounded-xl"
+                className="text-xs rounded-md"
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Tip: Use numbers (e.g. 01, 02) to control the display order.
               </p>
             </div>
@@ -660,7 +656,7 @@ export function PlaybookBuilderView({
                 variant="ghost"
                 size="sm"
                 onClick={() => setAddSectionOpen(false)}
-                className="text-xs rounded-xl"
+                className="text-xs rounded-md"
               >
                 Cancel
               </Button>
@@ -668,9 +664,9 @@ export function PlaybookBuilderView({
                 type="submit"
                 size="sm"
                 disabled={!newSectionName.trim() || isAddingSection}
-                className="bg-gold hover:bg-gold-light text-black font-bold text-xs rounded-xl cursor-pointer"
+                className="bg-primary hover:bg-gold-light text-primary-foreground font-semibold text-xs rounded-md cursor-pointer"
               >
-                {isAddingSection ? "Creating..." : "Create Section"}
+                {isAddingSection ? "Creating..." : "Create section"}
               </Button>
             </DialogFooter>
           </form>
@@ -681,23 +677,23 @@ export function PlaybookBuilderView({
       <Dialog open={renameSectionOpen} onOpenChange={setRenameSectionOpen}>
         <DialogContent className="max-w-md bg-surface-1 border-border">
           <DialogHeader>
-            <DialogTitle className="text-base font-bold flex items-center gap-2">
-              <Edit className="h-4 w-4 text-gold" />
-              <span>Rename Section</span>
+            <DialogTitle className="text-base font-semibold flex items-center gap-2">
+              <Edit className="h-4 w-4 text-muted-foreground" />
+              <span>Rename section</span>
             </DialogTitle>
           </DialogHeader>
 
           <form onSubmit={handleRenameSectionSubmit} className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-muted-foreground">
-                Updated Section Name
+                Updated section name
               </label>
               <Input
                 autoFocus
                 value={renamingSectionNewName}
                 onChange={(e) => setRenamingSectionNewName(e.target.value)}
                 placeholder="Enter new section name"
-                className="bg-surface-2 border-border text-xs rounded-xl"
+                className="text-xs rounded-md"
               />
             </div>
 
@@ -707,7 +703,7 @@ export function PlaybookBuilderView({
                 variant="ghost"
                 size="sm"
                 onClick={() => setRenameSectionOpen(false)}
-                className="text-xs rounded-xl"
+                className="text-xs rounded-md"
               >
                 Cancel
               </Button>
@@ -715,9 +711,9 @@ export function PlaybookBuilderView({
                 type="submit"
                 size="sm"
                 disabled={!renamingSectionNewName.trim() || isRenamingSection}
-                className="bg-gold hover:bg-gold-light text-black font-bold text-xs rounded-xl cursor-pointer"
+                className="bg-primary hover:bg-gold-light text-primary-foreground font-semibold text-xs rounded-md cursor-pointer"
               >
-                {isRenamingSection ? "Saving..." : "Save Name"}
+                {isRenamingSection ? "Saving..." : "Save name"}
               </Button>
             </DialogFooter>
           </form>
