@@ -605,8 +605,7 @@ function AdminCheckinsPage() {
     onSuccess: (res) => {
       invalidateAll();
       toast.success(
-        `Dry-run scan complete: ${res.scan?.open_count ?? 0} open appointments across ${
-          res.scan?.sisu_rows ?? 0
+        `Dry-run scan complete: ${res.scan?.open_count ?? 0} open appointments across ${res.scan?.sisu_rows ?? 0
         } SISU clients`,
       );
     },
@@ -621,8 +620,7 @@ function AdminCheckinsPage() {
     onSuccess: (res) => {
       invalidateAll();
       toast.success(
-        `Roster synced with SISU: ${res.roster?.matched ?? 0} matched, ${
-          res.roster?.consented ?? 0
+        `Roster synced with SISU: ${res.roster?.matched ?? 0} matched, ${res.roster?.consented ?? 0
         } consented`,
       );
     },
@@ -791,15 +789,15 @@ function AdminCheckinsPage() {
         dry_run: simDryRun,
         ...(simMode === "synthetic"
           ? {
-              synthetic: {
-                client_id: "6873942",
-                client_name: simClientName,
-                client_type: simClientType,
-                appt_date: simApptDate,
-                appt_set: simApptSet,
-                stage: simStage === "outcome" ? null : simStage,
-              },
-            }
+            synthetic: {
+              client_id: "6873942",
+              client_name: simClientName,
+              client_type: simClientType,
+              appt_date: simApptDate,
+              appt_set: simApptSet,
+              stage: simStage === "outcome" ? null : simStage,
+            },
+          }
           : {}),
       }),
     onSuccess: (res) => {
@@ -826,8 +824,7 @@ function AdminCheckinsPage() {
         toast.error(`Check-in created, but Twilio failed: ${res.send_error}`);
       } else {
         toast.success(
-          `Test check-in created for ${res.client_name} (phone ••••${res.phone_last4}${
-            res.sent ? ", SMS sent!" : ""
+          `Test check-in created for ${res.client_name} (phone ••••${res.phone_last4}${res.sent ? ", SMS sent!" : ""
           })`,
         );
       }
@@ -1320,8 +1317,7 @@ function AdminCheckinsPage() {
               status={healthResult?.sisu?.status}
               detail={
                 healthResult?.sisu?.detail ||
-                `Team ${activeDraft?.sisu_team_id ?? 1200} · Admin ${
-                  activeDraft?.sisu_admin_agent_id ?? 6301
+                `Team ${activeDraft?.sisu_team_id ?? 1200} · Admin ${activeDraft?.sisu_admin_agent_id ?? 6301
                 }`
               }
             />
@@ -1349,9 +1345,8 @@ function AdminCheckinsPage() {
               status={healthResult?.twilio?.account_status}
               detail={
                 healthResult?.twilio
-                  ? `Send ready: ${healthResult.twilio.send_ready ? "Yes" : "No"} · Test phone: ${
-                      healthResult.twilio.test_phone_set ? "Set" : "Not set"
-                    }`
+                  ? `Send ready: ${healthResult.twilio.send_ready ? "Yes" : "No"} · Test phone: ${healthResult.twilio.test_phone_set ? "Set" : "Not set"
+                  }`
                   : "Click Health Check to verify Twilio secrets"
               }
             />
@@ -1610,9 +1605,8 @@ function AdminCheckinsPage() {
                 disabled={syncRosterMutation.isPending}
               >
                 <RefreshCw
-                  className={`h-3.5 w-3.5 mr-1.5 ${
-                    syncRosterMutation.isPending ? "animate-spin" : ""
-                  }`}
+                  className={`h-3.5 w-3.5 mr-1.5 ${syncRosterMutation.isPending ? "animate-spin" : ""
+                    }`}
                 />
                 Sync with SISU
               </Button>
@@ -1783,11 +1777,9 @@ function AdminCheckinsPage() {
                 <CardTitle className="text-base">Latest SISU Scan Report</CardTitle>
                 <CardDescription className="text-xs">
                   {lastScan
-                    ? `Scanned ${format(new Date(lastScan.at), "MMM d, yyyy h:mm a")} · Window: ${
-                        lastScan.window.appt_set_from
-                      } to ${lastScan.window.appt_set_to} · Mode: ${lastScan.mode.toUpperCase()} · FUB: ${
-                        lastScan.fub_enabled ? "Enabled" : "Off"
-                      }`
+                    ? `Scanned ${format(new Date(lastScan.at), "MMM d, yyyy h:mm a")} · Window: ${lastScan.window.appt_set_from
+                    } to ${lastScan.window.appt_set_to} · Mode: ${lastScan.mode.toUpperCase()} · FUB: ${lastScan.fub_enabled ? "Enabled" : "Off"
+                    }`
                     : "No scan report yet. Click Run Dry Scan to inspect open SISU appointments."}
                 </CardDescription>
               </div>
@@ -1807,9 +1799,8 @@ function AdminCheckinsPage() {
                   disabled={dryScanMutation.isPending}
                 >
                   <RefreshCw
-                    className={`h-3.5 w-3.5 mr-1.5 ${
-                      dryScanMutation.isPending ? "animate-spin" : ""
-                    }`}
+                    className={`h-3.5 w-3.5 mr-1.5 ${dryScanMutation.isPending ? "animate-spin" : ""
+                      }`}
                   />
                   Run Scan Now (Dry)
                 </Button>
@@ -2362,9 +2353,8 @@ function AdminCheckinsPage() {
                   disabled={runTestsMutation.isPending}
                 >
                   <Play
-                    className={`h-3.5 w-3.5 mr-1.5 ${
-                      runTestsMutation.isPending ? "animate-spin" : ""
-                    }`}
+                    className={`h-3.5 w-3.5 mr-1.5 ${runTestsMutation.isPending ? "animate-spin" : ""
+                      }`}
                   />
                   {runTestsMutation.isPending ? "Running Tests (~15s)..." : "Run Reply-Reader Tests"}
                 </Button>
@@ -2813,11 +2803,10 @@ function AdminCheckinsPage() {
                   type="button"
                   disabled={pickingCandidate?.roster !== "consented"}
                   onClick={() => setPickSendToAgent(true)}
-                  className={`rounded-lg border p-3 text-left transition-colors ${
-                    pickSendToAgent && pickingCandidate?.roster === "consented"
+                  className={`rounded-lg border p-3 text-left transition-colors ${pickSendToAgent && pickingCandidate?.roster === "consented"
                       ? "border-gold bg-gold/10 text-foreground"
                       : "border-border text-muted-foreground"
-                  } disabled:opacity-40 disabled:cursor-not-allowed`}
+                    } disabled:opacity-40 disabled:cursor-not-allowed`}
                 >
                   <div className="font-semibold">Agent&apos;s Consented Cell</div>
                   <div className="text-[11px] mt-0.5">
@@ -2829,11 +2818,10 @@ function AdminCheckinsPage() {
                 <button
                   type="button"
                   onClick={() => setPickSendToAgent(false)}
-                  className={`rounded-lg border p-3 text-left transition-colors ${
-                    !pickSendToAgent
+                  className={`rounded-lg border p-3 text-left transition-colors ${!pickSendToAgent
                       ? "border-gold bg-gold/10 text-foreground"
                       : "border-border text-muted-foreground"
-                  }`}
+                    }`}
                 >
                   <div className="font-semibold">TEST_PHONE Only</div>
                   <div className="text-[11px] mt-0.5">Route to your test cell</div>
@@ -2915,11 +2903,10 @@ function AdminCheckinsPage() {
               conversationMessages.map((m) => (
                 <div
                   key={m.id}
-                  className={`rounded-xl border p-3 text-xs space-y-1.5 ${
-                    m.direction === "outbound"
+                  className={`rounded-xl border p-3 text-xs space-y-1.5 ${m.direction === "outbound"
                       ? "bg-card/80 border-gold/30 ml-6"
                       : "bg-muted/40 border-border mr-6"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between text-[10px] text-muted-foreground">
                     <span className="font-semibold uppercase tracking-wider">
@@ -3415,9 +3402,8 @@ function StatTile({
       <CardContent className="p-3.5">
         <div className="text-[11px] text-muted-foreground">{label}</div>
         <div
-          className={`text-xl font-bold mt-1 ${
-            warn ? "text-amber-400" : highlight ? "text-emerald-400" : "text-foreground"
-          }`}
+          className={`text-xl font-bold mt-1 ${warn ? "text-amber-400" : highlight ? "text-emerald-400" : "text-foreground"
+            }`}
         >
           {value}
         </div>
