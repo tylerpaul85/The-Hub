@@ -132,10 +132,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={cn("hidden shrink-0 flex-col bg-sidebar md:flex", collapsed ? "w-16" : "w-60")}
       >
         <div
-          className={cn("flex h-14 shrink-0 items-center", collapsed ? "justify-center" : "px-5")}
+          className={cn(
+            "flex shrink-0 items-center",
+            collapsed ? "h-14 justify-center" : "px-5 pb-3 pt-4",
+          )}
         >
           <Link to="/dashboard" aria-label="MSREG Hub, go to Today" className="flex rounded-sm">
-            <BrandLogo variant="mark" label="" className={collapsed ? "w-10" : "w-24"} />
+            <BrandLogo label="" className={collapsed ? "w-11" : "w-28"} />
           </Link>
         </div>
 

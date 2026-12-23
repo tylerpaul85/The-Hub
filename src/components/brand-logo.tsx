@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * and lets us crop to the house alone where the full lockup would be illegible.
  */
 const CROPS = {
-  full: { aspectRatio: "700 / 460", maskSize: "126.3%", maskPosition: "39% 51%" },
+  full: { aspectRatio: "700 / 460", maskSize: "126.3%", maskPosition: "41% 51%" },
   mark: { aspectRatio: "640 / 185", maskSize: "138.1%", maskPosition: "44% 31.5%" },
 } as const;
 

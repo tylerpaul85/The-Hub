@@ -47,7 +47,7 @@ function AuthLayout() {
         role="status"
         aria-label="Loading"
       >
-        <BrandLogo variant="mark" className="w-28 text-muted-foreground" />
+        <BrandLogo className="w-32 text-muted-foreground" />
       </div>
     );
   }

@@ -136,7 +136,7 @@ function AgentsHome() {
   return (
     <div className="min-h-screen bg-background pb-[max(2rem,env(safe-area-inset-bottom))] text-foreground">
       <header className="mx-auto flex max-w-6xl items-center gap-1 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <BrandLogo variant="mark" className="w-24" />
+        <BrandLogo className="w-28 sm:w-32" />
         <div className="ml-auto flex items-center gap-1">
           <Button asChild variant="ghost">
             <Link to={user ? "/dashboard" : "/auth"}>{user ? "Staff side" : "Staff sign in"}</Link>
