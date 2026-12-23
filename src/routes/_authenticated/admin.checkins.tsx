@@ -350,7 +350,7 @@ function AdminCheckinsPage() {
   const [simApptDate, setSimApptDate] = useState("unknown");
   const [simApptSet, setSimApptSet] = useState(() => new Date().toISOString().slice(0, 10));
   const [simStage, setSimStage] = useState<string>("outcome");
-  const [simReplyText, setSimReplyText] = useState("Met Monday signed bba and showing houses today");
+  const [simReplyText, setSimReplyText] = useState("Yes");
   const [simDryRun, setSimDryRun] = useState(true);
   const [simResult, setSimResult] = useState<any>(null);
 

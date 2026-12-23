@@ -25,9 +25,15 @@ import {
   LOST_RE,
   mentionsDay,
   MET_FORM_REMINDER,
+  NO_SHOW_OR_CANCEL_RE,
+  noMeetFollowupQuestion,
   pickByName,
+  PLAIN_NO_RE,
+  PLAIN_SKIP_RE,
+  PLAIN_YES_RE,
   queueOrder,
   reschedQuestion,
+  signingOptions,
   withOptOutNotice,
 } from "./messages.ts";
 import { syncRosterFromHub } from "./roster.ts";
@@ -214,15 +220,13 @@ export async function nextInQueue(
   ).length;
   const left = waitingNow > 1 ? ` (${waitingNow} left)` : "";
 
+  const labelPart = next.appt_label ? ` ${next.appt_label}` : "";
   const question =
     next.stage === "resched_followup"
       ? `Next: ${reschedQuestion(next)}${left}`
       : isSigningStage(next)
-        ? `Next: did ${next.client_name} sign the ${agreementOf(next)} yet? Reply "yes", "not yet", or "no longer working with them."${left}`
-        : `Next: how did your appt with ${next.client_name} ${next.appt_label || ""} go?${left}`.replace(
-            /\s+go\?/,
-            " go?",
-          );
+        ? `Next: did ${next.client_name} sign the ${agreementOf(next)} yet? Reply ${signingOptions(next)}.${left}`
+        : `Next: did you meet with ${next.client_name}${labelPart}? Reply YES or NO.${left}`;
 
   const nextSentCount = (next.sent_count || 0) + 1;
   const nextHistory: ConversationLine[] = [
@@ -835,31 +839,97 @@ export async function handleReply(
   const today = todayInfo(settings.tz_name);
   const clean = cleanReaction(text);
   const history: ConversationLine[] = Array.isArray(item.history) ? item.history : [];
+  const hasApptDate = Boolean(item.appt_date && item.appt_date !== "unknown");
 
-  let parsed: ParsedReply;
-  try {
-    parsed = await readReplyWithClaude(settings.claude_model, {
-      today,
-      client: item.client_name,
-      appt_set: item.appt_set || "unknown",
-      appt_date: item.appt_date || "unknown",
-      appt_type: item.appt_type,
-      lead_source: item.lead_source,
-      history,
-      reply: clean,
-    });
-  } catch (err) {
-    console.error("AI reply reader failed", String(err));
-    return finish({
-      action: "ai_reader_error",
-      client_id: item.client_id,
-      error: String(err),
-      reply: "Thanks, got your message. We'll follow up shortly.",
-    });
+  const makeFastParsed = (partial: Partial<ParsedReply>): ParsedReply => ({
+    outcome: "unclear",
+    appt_met_date: null,
+    signed: null,
+    signed_date: null,
+    agreement_type: null,
+    reschedule_date: null,
+    next_step: null,
+    next_step_date: null,
+    other_client_mentioned: null,
+    answer: null,
+    confidence: 1,
+    clarifying_question: null,
+    ...partial,
+  });
+
+  // Deterministic fast-path for unambiguous YES / NO / SKIP / LOST / NO-SHOW replies
+  let fastPath = false;
+  let parsed: ParsedReply | null = null;
+
+  if (!item.stage && !item.known_met) {
+    if (PLAIN_YES_RE.test(clean)) {
+      parsed = makeFastParsed({
+        outcome: "met",
+        appt_met_date: hasApptDate ? item.appt_date : null,
+      });
+      fastPath = true;
+    } else if (PLAIN_NO_RE.test(clean)) {
+      parsed = makeFastParsed({ outcome: "not_met" });
+      fastPath = true;
+    } else if (PLAIN_SKIP_RE.test(clean)) {
+      parsed = makeFastParsed({ outcome: "skip" });
+      fastPath = true;
+    }
+  } else if (item.stage === "ask_signed" || item.stage === "sign_followup") {
+    if (LOST_RE.test(clean)) {
+      parsed = makeFastParsed({ outcome: "cancelled" });
+      fastPath = true;
+    } else if (
+      /^\s*(y|ya|yes|yep|yeah|yup|signed|they did|she did|he did|they signed|she signed|he signed|at the appt|at the appointment|at appt)\s*[.!]?\s*$/i.test(
+        clean,
+      )
+    ) {
+      parsed = makeFastParsed({ outcome: "met", signed: true });
+      fastPath = true;
+    } else if (
+      /^\s*(n|no|nope|nah|not yet|not signed|negative|sent|being sent|sending|sent out|docusign|dotloop)\s*[.!]?\s*$/i.test(
+        clean,
+      )
+    ) {
+      parsed = makeFastParsed({ outcome: "met", signed: false });
+      fastPath = true;
+    }
+  } else if (item.stage === "resched_followup") {
+    if (LOST_RE.test(clean)) {
+      parsed = makeFastParsed({ outcome: "cancelled" });
+      fastPath = true;
+    } else if (PLAIN_NO_RE.test(clean) || NO_SHOW_OR_CANCEL_RE.test(clean)) {
+      parsed = makeFastParsed({
+        outcome: NO_SHOW_OR_CANCEL_RE.test(clean) ? "no_show" : "not_met",
+      });
+      fastPath = true;
+    }
+  }
+
+  if (!parsed) {
+    try {
+      parsed = await readReplyWithClaude(settings.claude_model, {
+        today,
+        client: item.client_name,
+        appt_set: item.appt_set || "unknown",
+        appt_date: item.appt_date || "unknown",
+        appt_type: item.appt_type,
+        lead_source: item.lead_source,
+        history,
+        reply: clean,
+      });
+    } catch (err) {
+      console.error("AI reply reader failed", String(err));
+      return finish({
+        action: "ai_reader_error",
+        client_id: item.client_id,
+        error: String(err),
+        reply: "Thanks, got your message. We'll follow up shortly.",
+      });
+    }
   }
 
   const name = item.client_name;
-  const hasApptDate = Boolean(item.appt_date && item.appt_date !== "unknown");
   const knownDate = hasApptDate && item.appt_date === today.date;
   const agentWords = [
     ...history.filter((h) => h.w === "agent").map((h) => h.t),
@@ -867,8 +937,13 @@ export async function handleReply(
   ].join(" ");
   const lastUs = [...history].reverse().find((h) => h.w === "us");
   const offeredDate =
-    hasApptDate && Boolean(lastUs && lastUs.t.includes(`scheduled for ${shortDate(item.appt_date)}`));
-  const confirmedOffered = offeredDate && parsed.appt_met_date === item.appt_date;
+    hasApptDate &&
+    Boolean(
+      lastUs &&
+        (lastUs.t.includes(`scheduled for ${shortDate(item.appt_date)}`) ||
+          lastUs.t.includes(`on ${shortDate(item.appt_date)}`)),
+    );
+  const confirmedOffered = (fastPath || offeredDate) && parsed.appt_met_date === item.appt_date;
 
   // Safeguard 1: Never trust a met/signed date unless agent named a day or confirmed offered date
   if (!knownDate && !mentionsDay(agentWords) && !confirmedOffered) {
@@ -954,9 +1029,9 @@ export async function handleReply(
     return finish({ action: "clarify", client_id: item.client_id, parsed, reply: question });
   };
 
-  const defaultAsk = `Sorry, I didn't catch that. How did your appt with ${name} go? e.g. "met Tue, signed ${agreementOf(
-    item,
-  )}", "no show", or "skip" to come back to it later.`;
+  const defaultAsk = item.known_met
+    ? `Sorry, I didn't catch the day. What day did you meet with ${name}? (e.g. today, yesterday, or M/D — or reply "skip")`
+    : `Sorry, I didn't catch that. Did you meet with ${name}? Please reply YES or NO (or "skip" for later).`;
 
   const signFollowUp = (out: HandleReplyResult, metDate?: string | null) =>
     settle(out, {
@@ -1014,7 +1089,7 @@ export async function handleReply(
         clean,
       );
     const saysNo =
-      /^\s*(no|nope|nah|not yet|not signed|negative|being sent|sending|getting it sent|sent out)\b/i.test(
+      /^\s*(n|no|nope|nah|not yet|not signed|negative|sent|being sent|sending|getting it sent|sent out|docusign|dotloop)\b/i.test(
         clean,
       );
     const yes = saysYes || (!saysNo && parsed.signed === true);
@@ -1086,7 +1161,7 @@ export async function handleReply(
 
     const again = `Just checking: did ${name} sign the ${agreementOf(
       item,
-    )}? Reply "yes" or "not yet."`;
+    )}? Please reply ${signingOptions(item)}.`;
     if (!opts.dryRun && !opts.syntheticItem) {
       await makeActive(supabase, phone, item.client_id, {
         followups: 1,
@@ -1110,13 +1185,36 @@ export async function handleReply(
         { type: "close", reason: "resched_lost" },
       );
     }
-    if (!["rescheduled", "met", "question"].includes(parsed.outcome)) {
+    if (
+      PLAIN_NO_RE.test(clean) ||
+      NO_SHOW_OR_CANCEL_RE.test(clean) ||
+      ["no_show", "cancelled", "not_met", "skip"].includes(parsed.outcome)
+    ) {
       return reschedFollowUp({
         action: "resched_not_yet",
         client_id: item.client_id,
         parsed,
-        reply: `No problem, I'll check back on ${name} next week.`,
+        reply: `Thanks, noted. I'll check back on ${name} next week — or reply with a new date or "lost" anytime.`,
       });
+    }
+    if (!["rescheduled", "met", "question"].includes(parsed.outcome)) {
+      if (Number(item.followups || 0) >= 1) {
+        return reschedFollowUp({
+          action: "resched_not_yet",
+          client_id: item.client_id,
+          parsed,
+          reply: `No problem, I'll check back on ${name} next week.`,
+        });
+      }
+      const again = `Sorry, I didn't catch that. For ${name}, reply with the new date if rescheduled, "no show", or "lost".`;
+      if (!opts.dryRun && !opts.syntheticItem) {
+        await makeActive(supabase, phone, item.client_id, {
+          followups: 1,
+          last_touch: touch,
+          history: withHistory(again),
+        });
+      }
+      return finish({ action: "clarify_resched", client_id: item.client_id, parsed, reply: again });
     }
   }
 
@@ -1158,7 +1256,7 @@ export async function handleReply(
       parsed.answer ||
       `All I have is that the appt with ${name}${
         item.appt_set ? ` was set on ${shortDate(item.appt_set)}` : ""
-      }. How did it go?`;
+      }. Did you meet with ${name}? Reply YES or NO.`;
     if (!opts.dryRun && !opts.syntheticItem) {
       await makeActive(supabase, phone, item.client_id, {
         last_touch: touch,
@@ -1228,8 +1326,8 @@ export async function handleReply(
 
     if (parsed.signed !== true && parsed.signed !== false && !sisuResult.has_signed) {
       const ask = isSeller(item)
-        ? `${reply} Did they sign the listing agreement at the appointment, or is it being sent out to sign?`
-        : `${reply} Did they sign the ${agreementOf(item)}? Reply "yes" or "not yet."`;
+        ? `${reply} Did they sign the listing agreement? Reply YES, NO, or SENT (if sent for signature).`
+        : `${reply} Did they sign the ${agreementOf(item)}? Reply YES or NO.`;
       if (!opts.dryRun && !opts.syntheticItem) {
         await makeActive(supabase, phone, item.client_id, {
           stage: "ask_signed",
@@ -1280,6 +1378,24 @@ export async function handleReply(
     );
   };
 
+  if (parsed.outcome === "not_met") {
+    const followUp = noMeetFollowupQuestion(item);
+    if (!opts.dryRun && !opts.syntheticItem) {
+      await makeActive(supabase, phone, item.client_id, {
+        stage: "resched_followup",
+        followups: 0,
+        last_touch: touch,
+        history: withHistory(followUp),
+      });
+    }
+    return finish({
+      action: "not_met_asking_reason",
+      client_id: item.client_id,
+      parsed,
+      reply: followUp,
+    });
+  }
+
   if (parsed.outcome === "rescheduled") {
     if (!parsed.reschedule_date) {
       return clarify(
@@ -1306,8 +1422,8 @@ export async function handleReply(
         hasApptDate
           ? `Great! What day did you meet with ${name}? It was scheduled for ${shortDate(
               item.appt_date,
-            )}; reply "yes" if that's right, or the actual day.`
-          : `Great! What day did you meet with ${name}? Your best guess is fine.`,
+            )} — reply YES if that's right, or the actual day.`
+          : `Great! What day did you meet with ${name}? (e.g. today, yesterday, or M/D)`,
       );
     }
     return recordMet(metDate);

@@ -112,6 +112,7 @@ export interface CheckinPendingRow {
 
 export type ReplyOutcome =
   | "met"
+  | "not_met"
   | "no_show"
   | "rescheduled"
   | "cancelled"

@@ -141,7 +141,7 @@ export const DEFAULT_REPLY_TESTS: ReplyTestCase[] = [
     appt_date: "2026-11-23",
     appt_type: "Seller Listing Consultation",
     conversation: [
-      { w: "us", t: "Hi Tyler, how did your appt with Mark Reynolds on 11/23 go?" },
+      { w: "us", t: "Hi Tyler, did you meet with Mark Reynolds on 11/23? Reply YES or NO." },
       { w: "agent", t: "Met yesterday and got the listing" },
       {
         w: "us",
@@ -163,7 +163,7 @@ export const DEFAULT_REPLY_TESTS: ReplyTestCase[] = [
     appt_date: "2026-11-23",
     appt_type: "Seller Listing Consultation",
     conversation: [
-      { w: "us", t: "Hi Tyler, how did your appt with Mark Reynolds on 11/23 go?" },
+      { w: "us", t: "Hi Tyler, did you meet with Mark Reynolds on 11/23? Reply YES or NO." },
       { w: "agent", t: "Met yesterday and took the listing" },
       {
         w: "us",
@@ -437,7 +437,7 @@ export const DEFAULT_REPLY_TESTS: ReplyTestCase[] = [
     appt_set: "2026-11-15",
     appt_date: "unknown",
     conversation: [
-      { w: "us", t: "Hi Alex, how did your appt with Laura Palmer (set 11/15) go?" },
+      { w: "us", t: "Hi Alex, did you meet with Laura Palmer (set 11/15)? Reply YES or NO." },
       { w: "agent", t: "she signed!" },
       { w: "us", t: "Great! What day did you meet with Laura Palmer? Your best guess is fine." },
     ],
@@ -458,17 +458,72 @@ export const DEFAULT_REPLY_TESTS: ReplyTestCase[] = [
     appt_set: "2026-11-18",
     appt_date: "2026-11-21",
     conversation: [
-      { w: "us", t: "Hi Alex, how did your appt with Brian Cole on 11/21 go?" },
+      { w: "us", t: "Hi Alex, did you meet with Brian Cole on 11/21? Reply YES or NO." },
       { w: "agent", t: "went well" },
       {
         w: "us",
-        t: 'Great! What day did you meet with Brian Cole? It was scheduled for 11/21; reply "yes" if that\'s right, or the actual day.',
+        t: 'Great! What day did you meet with Brian Cole? It was scheduled for 11/21 — reply YES if that\'s right, or the actual day.',
       },
     ],
     reply: "yep",
     expect: {
       outcome: "met",
       appt_met_date: "2026-11-21",
+      min_confidence: 0.75,
+    },
+  },
+  {
+    id: "29",
+    name: "Simple YES to 'did you meet on 11/23? Reply YES or NO.'",
+    today: { date: "2026-11-24", weekday: "Tuesday" },
+    client: "Brian Cole",
+    appt_set: "2026-11-18",
+    appt_date: "2026-11-23",
+    conversation: [
+      { w: "us", t: "Hi Alex, did you meet with Brian Cole on 11/23? Reply YES or NO." },
+    ],
+    reply: "Yes",
+    expect: {
+      outcome: "met",
+      appt_met_date: "2026-11-23",
+      min_confidence: 0.75,
+    },
+  },
+  {
+    id: "30",
+    name: "Simple NO to 'did you meet? Reply YES or NO.' -> not_met",
+    today: { date: "2026-11-24", weekday: "Tuesday" },
+    client: "Susan Steg",
+    appt_set: "2026-11-20",
+    appt_date: "2026-11-24",
+    conversation: [
+      { w: "us", t: "Hi Alex, did you meet with Susan Steg on 11/24? Reply YES or NO." },
+    ],
+    reply: "No",
+    expect: {
+      outcome: "not_met",
+      has_clarifying_question: false,
+    },
+  },
+  {
+    id: "31",
+    name: "Bare weekday after NO follow-up -> rescheduled",
+    today: { date: "2026-11-24", weekday: "Tuesday" },
+    client: "Susan Steg",
+    appt_set: "2026-11-20",
+    appt_date: "2026-11-24",
+    conversation: [
+      { w: "us", t: "Hi Alex, did you meet with Susan Steg on 11/24? Reply YES or NO." },
+      { w: "agent", t: "No" },
+      {
+        w: "us",
+        t: 'Got it — what happened with Susan Steg? Reply with the new date if rescheduled, "no show", or "lost".',
+      },
+    ],
+    reply: "Friday",
+    expect: {
+      outcome: "rescheduled",
+      reschedule_date: "2026-11-27",
       min_confidence: 0.75,
     },
   },

@@ -9,6 +9,13 @@ export const SENT_OUT =
   /\b(send|sending|sent|being sent|docusign|dotloop|out for signature|waiting on signatures?)\b/i;
 export const LOST_RE =
   /\b(lost|no longer|not working with|went with another|another agent|not moving|dead lead|fell through)\b/i;
+export const PLAIN_YES_RE =
+  /^\s*(y|ya|yea|yeah|yes|yep|yup|we did|i did|yes we did|yes we met|we met|met)\s*[.!]?\s*$/i;
+export const PLAIN_NO_RE =
+  /^\s*(n|no|nope|nah|we didn'?t|did not|didn'?t meet|did not meet|haven'?t met|haven'?t met yet|not yet|no we didn'?t)\s*[.!]?\s*$/i;
+export const PLAIN_SKIP_RE = /^\s*(skip|next|pass|later)\s*[.!]?\s*$/i;
+export const NO_SHOW_OR_CANCEL_RE =
+  /^\s*(no[\s-]?show|noshow|ghosted|cancel(?:led|ed)?|didn'?t show|did not show)\s*[.!]?\s*$/i;
 
 export const isSigningStage = (i: { stage?: string | null }) =>
   i.stage === "ask_signed" || i.stage === "sign_followup";
@@ -38,8 +45,14 @@ export const listingGoingOut = (
 ) =>
   isSeller(item) && (SENT_OUT.test(text || "") || SENT_OUT.test(parsed.next_step || ""));
 
+export const signingOptions = (item: { client_type?: string; appt_type?: string }) =>
+  isSeller(item) ? "YES, NO, SENT, or LOST" : "YES, NO, or LOST";
+
+export const noMeetFollowupQuestion = (item: { client_name: string }) =>
+  `Got it — what happened with ${item.client_name}? Reply with the new date if rescheduled, "no show", or "lost".`;
+
 export const reschedQuestion = (item: { client_name: string }) =>
-  `did the appt with ${item.client_name} get rescheduled? Reply with the new date, or "lost" if they're no longer working with you.`;
+  `did the appt with ${item.client_name} get rescheduled? Reply with the new date, "no", or "lost".`;
 
 export function queueOrder<T extends CheckinPendingRow>(items: T[]): T[] {
   const key = (i: T) =>
@@ -78,17 +91,17 @@ export function checkinMessage(
 ): string {
   const first = item.agent_first_name || "there";
   if (item.stage === "resched_followup") {
-    return `Hi ${first}, ${reschedQuestion(item)} - Matt Smith Real Estate Group`;
+    return `Hi ${first}, ${reschedQuestion(item)} - ${BRAND_SUFFIX}`;
   }
   if (isSigningStage(item)) {
-    return `Hi ${first}, did ${item.client_name} sign the ${agreementOf(item)} yet? - Matt Smith Real Estate Group`;
+    return `Hi ${first}, did ${item.client_name} sign the ${agreementOf(item)} yet? Reply ${signingOptions(item)}. - ${BRAND_SUFFIX}`;
   }
-  const appt = `your appt with ${item.client_name} ${item.appt_label || ""}`.trim();
+  const labelPart = item.appt_label ? ` ${item.appt_label}` : "";
   const queueNote = openCount > 1 ? ` (1 of ${openCount} open appts)` : "";
   if (n === 1) {
-    return `Hi ${first}, how did ${appt} go?${queueNote} - Matt Smith Real Estate Group`;
+    return `Hi ${first}, did you meet with ${item.client_name}${labelPart}? Reply YES or NO.${queueNote} - ${BRAND_SUFFIX}`;
   }
-  return `Hi ${first}, just following up: how did ${appt} go?${queueNote} - Matt Smith Real Estate Group`;
+  return `Hi ${first}, just following up: did you meet with ${item.client_name}${labelPart}? Reply YES or NO.${queueNote} - ${BRAND_SUFFIX}`;
 }
 
 export function pickByName<T extends { client_name: string }>(

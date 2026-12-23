@@ -6,6 +6,7 @@ const ANTHROPIC_VERSION = "2023-06-01";
 
 const VALID_OUTCOMES = new Set<ReplyOutcome>([
   "met",
+  "not_met",
   "no_show",
   "rescheduled",
   "cancelled",
@@ -40,6 +41,7 @@ const REPLY_JSON_SCHEMA = {
       type: "string",
       enum: [
         "met",
+        "not_met",
         "no_show",
         "rescheduled",
         "cancelled",
