@@ -17,6 +17,8 @@ import {
   Link as LinkIcon,
   HelpCircle,
   Loader2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -25,6 +27,7 @@ import {
   type PlaybookGroup,
 } from "@/lib/playbooks.functions";
 import { updateLessonRichFieldsFn } from "@/lib/playbooks-lms.functions";
+import { htmlToMarkdown } from "@/lib/html-to-markdown";
 import { PlaybookContentRenderer } from "./playbook-content-renderer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,9 +80,9 @@ export function PlaybookEditorDialog({
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [changeSummary, setChangeSummary] = useState("");
   const [lessonVideoUrl, setLessonVideoUrl] = useState("");
-  const [estimatedMinutes, setEstimatedMinutes] = useState(5);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
-  const [viewMode, setViewMode] = useState<"edit" | "preview" | "split">("edit");
+  const [viewMode, setViewMode] = useState<"edit" | "preview" | "split">("split");
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
@@ -102,23 +105,45 @@ export function PlaybookEditorDialog({
       setSelectedGroupIds(playbook.assigned_group_ids || []);
       setChangeSummary("");
       setLessonVideoUrl((playbook as any).video_url || "");
-      setEstimatedMinutes(Number((playbook as any).estimated_minutes || 5));
+      setShowAdvanced(false);
     } else {
       setTitle("");
       setCategory(defaultCategory || "General");
       setSummary("");
-      setContent(
-        `# Overview\n\nProvide the core objective and background of this playbook.\n\n## Step-by-Step Instructions\n\n1. First action step\n2. Second action step\n\n## Scripts & Key Talking Points\n\n*"Our team's standard is to deliver an exceptional experience..."*\n`
-      );
+      setContent("");
       setTagsInput(defaultProduct ? `${defaultProduct.split(" ")[0]}, SOP` : "");
       setOwner("Matt Smith");
       setStatus("published");
       setSelectedGroupIds(groups.map((g) => g.id).slice(0, 1));
       setChangeSummary("");
       setLessonVideoUrl("");
-      setEstimatedMinutes(5);
+      setShowAdvanced(false);
     }
   }, [playbook, groups, open, defaultCategory, defaultProduct]);
+
+  // Preserve bold, headings, numbered lists, bullet lists, links, and tables when pasting from GHL / Google Docs / Word
+  const handleContentPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const html = e.clipboardData?.getData("text/html");
+    if (!html) return;
+
+    const md = htmlToMarkdown(html);
+    if (!md) return;
+
+    e.preventDefault();
+    const el = e.currentTarget;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const next = content.substring(0, start) + md + content.substring(end);
+    setContent(next);
+
+    setTimeout(() => {
+      el.focus();
+      const pos = start + md.length;
+      el.setSelectionRange(pos, pos);
+    }, 10);
+
+    toast.success("Formatting preserved (bold, numbers, bullets & headings)");
+  };
 
   // Insert markdown text at cursor position in textarea
   const insertTextAtCursor = (insertion: string) => {
@@ -231,7 +256,6 @@ export function PlaybookEditorDialog({
           data: {
             playbookId: savedId,
             videoUrl: lessonVideoUrl.trim() || null,
-            estimatedMinutes: Math.max(1, Number(estimatedMinutes) || 5),
           },
         }).catch(() => {});
       }
@@ -294,141 +318,161 @@ export function PlaybookEditorDialog({
           </div>
 
           {/* Form & Workspace */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            {/* Top Row Settings */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-surface-2/40 p-4 rounded-xl border border-border/70">
-              <div className="space-y-1.5 md:col-span-2">
-                <Label className="text-xs font-semibold text-muted-foreground">Playbook Title *</Label>
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Listing Presentation & Pricing Consultation SOP"
-                  className="bg-surface-1 border-border font-semibold text-sm"
-                />
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+            {/* Simplified Essentials Bar */}
+            <div className="bg-surface-2/40 p-4 rounded-xl border border-border/70 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div className="space-y-1 md:col-span-6">
+                  <Label className="text-xs font-semibold text-muted-foreground">Lesson Title *</Label>
+                  <Input
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. 10 Day Blitz or Listing Presentation SOP"
+                    className="bg-surface-1 border-border font-semibold text-sm h-9"
+                  />
+                </div>
+
+                <div className="space-y-1 md:col-span-3">
+                  <Label className="text-xs font-semibold text-muted-foreground">Section *</Label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full h-9 rounded-md border border-border bg-surface-1 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+                  >
+                    {category && !CATEGORIES.includes(category) && (
+                      <option value={category}>{category}</option>
+                    )}
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1 md:col-span-3">
+                  <Label className="text-xs font-semibold text-muted-foreground">Status</Label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as any)}
+                    className="w-full h-9 rounded-md border border-border bg-surface-1 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-accent font-medium"
+                  >
+                    <option value="published">Published (Live)</option>
+                    <option value="draft">Draft (Hidden)</option>
+                    <option value="archived">Archived</option>
+                  </select>
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground">Category *</Label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full h-9 rounded-md border border-border bg-surface-1 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+                <div className="space-y-1 flex-1">
+                  <Label className="text-xs font-semibold text-muted-foreground">
+                    Video URL (Optional — Loom, YouTube, Vimeo, or MP4)
+                  </Label>
+                  <Input
+                    value={lessonVideoUrl}
+                    onChange={(e) => setLessonVideoUrl(e.target.value)}
+                    placeholder="Paste Loom / YouTube / Vimeo link if this lesson has a video..."
+                    className="bg-surface-1 border-border text-xs h-9"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="h-9 px-3 rounded-md border border-border bg-surface-1 hover:bg-surface-2 text-xs font-semibold text-muted-foreground hover:text-foreground inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                 >
-                  {category && !CATEGORIES.includes(category) && (
-                    <option value={category}>{category}</option>
+                  <span>More Options</span>
+                  {showAdvanced ? (
+                    <ChevronUp className="h-3.5 w-3.5" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5" />
                   )}
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+                </button>
               </div>
 
-              <div className="space-y-1.5 md:col-span-3">
-                <Label className="text-xs font-semibold text-muted-foreground">Executive Summary</Label>
-                <Input
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
-                  placeholder="One or two sentences explaining when and how agents should execute this playbook"
-                  className="bg-surface-1 border-border text-xs"
-                />
-              </div>
+              {/* Optional Extras (collapsed by default) */}
+              {showAdvanced && (
+                <div className="pt-3 border-t border-border/60 space-y-3">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="space-y-1 md:col-span-3">
+                      <Label className="text-xs font-semibold text-muted-foreground">
+                        Short Summary (Optional)
+                      </Label>
+                      <Input
+                        value={summary}
+                        onChange={(e) => setSummary(e.target.value)}
+                        placeholder="One sentence shown on the course syllabus card"
+                        className="bg-surface-1 border-border text-xs h-9"
+                      />
+                    </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground">Owner / Creator</Label>
-                <Input
-                  value={owner}
-                  onChange={(e) => setOwner(e.target.value)}
-                  placeholder="e.g. Matt Smith"
-                  className="bg-surface-1 border-border text-xs"
-                />
-              </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs font-semibold text-muted-foreground">Owner</Label>
+                      <Input
+                        value={owner}
+                        onChange={(e) => setOwner(e.target.value)}
+                        placeholder="e.g. Matt Smith"
+                        className="bg-surface-1 border-border text-xs h-9"
+                      />
+                    </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground">Publish Status</Label>
-                <select
-                  value={status}
-                  onChange={(e) => setStatus(e.target.value as any)}
-                  className="w-full h-9 rounded-md border border-border bg-surface-1 px-3 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-accent font-medium"
-                >
-                  <option value="draft">Draft (Hidden from Agents)</option>
-                  <option value="published">Published (Visible to Assigned Groups)</option>
-                  <option value="archived">Archived</option>
-                </select>
-              </div>
+                    <div className="space-y-1 md:col-span-2">
+                      <Label className="text-xs font-semibold text-muted-foreground">
+                        Tags (comma-separated)
+                      </Label>
+                      <Input
+                        value={tagsInput}
+                        onChange={(e) => setTagsInput(e.target.value)}
+                        placeholder="e.g. Listings, Scripts, Blitz"
+                        className="bg-surface-1 border-border text-xs h-9"
+                      />
+                    </div>
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground">Tags (comma-separated)</Label>
-                <Input
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  placeholder="e.g. Listings, Scripts, In-Home"
-                  className="bg-surface-1 border-border text-xs"
-                />
-              </div>
+                  {groups.length > 0 && (
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                        <Users className="h-3.5 w-3.5 text-accent" /> Access Groups
+                      </Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {groups.map((g) => {
+                          const isSelected = selectedGroupIds.includes(g.id);
+                          return (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onClick={() => toggleGroup(g.id)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                isSelected
+                                  ? "bg-accent text-white border-accent shadow-xs"
+                                  : "bg-surface-1 text-muted-foreground border-border hover:border-accent/40"
+                              }`}
+                            >
+                              {isSelected ? <Check className="h-3 w-3" /> : null}
+                              <span>{g.name}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-              <div className="space-y-1.5 md:col-span-2">
-                <Label className="text-xs font-semibold text-muted-foreground">
-                  Lesson Hero Video URL (Optional — YouTube, Vimeo, Loom, or MP4)
-                </Label>
-                <Input
-                  value={lessonVideoUrl}
-                  onChange={(e) => setLessonVideoUrl(e.target.value)}
-                  placeholder="https://www.loom.com/share/... or YouTube / Vimeo URL"
-                  className="bg-surface-1 border-border text-xs"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground">
-                  Est. Time (Minutes)
-                </Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={estimatedMinutes}
-                  onChange={(e) => setEstimatedMinutes(Math.max(1, Number(e.target.value) || 5))}
-                  className="bg-surface-1 border-border text-xs"
-                />
-              </div>
-            </div>
-
-            {/* Access Group Multi-Select */}
-            <div className="bg-surface-2/40 p-4 rounded-xl border border-border/70 space-y-2">
-              <div className="flex items-center justify-between">
-                <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5 text-accent" /> Assigned Access Groups
-                </Label>
-                <span className="text-[11px] text-muted-foreground">
-                  Select which agent groups can view and must acknowledge this playbook
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-2 pt-1">
-                {groups.map((g) => {
-                  const isSelected = selectedGroupIds.includes(g.id);
-                  return (
-                    <button
-                      key={g.id}
-                      type="button"
-                      onClick={() => toggleGroup(g.id)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
-                        isSelected
-                          ? "bg-accent text-white border-accent shadow-xs"
-                          : "bg-surface-1 text-muted-foreground border-border hover:border-accent/40"
-                      }`}
-                    >
-                      {isSelected ? <Check className="h-3 w-3" /> : null}
-                      <span>{g.name}</span>
-                    </button>
-                  );
-                })}
-                {groups.length === 0 ? (
-                  <p className="text-xs text-muted-foreground italic">No groups created yet. Default applies to all agents.</p>
-                ) : null}
-              </div>
+                  {playbook && (
+                    <div className="space-y-1">
+                      <Label className="text-xs font-semibold text-muted-foreground">
+                        Version Note (Optional)
+                      </Label>
+                      <Input
+                        value={changeSummary}
+                        onChange={(e) => setChangeSummary(e.target.value)}
+                        placeholder="Briefly describe what changed..."
+                        className="bg-surface-1 border-border text-xs h-9"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Markdown Content Editor & Live Preview */}
@@ -559,16 +603,17 @@ export function PlaybookEditorDialog({
               </div>
 
               {/* Editor Workspace Area */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-h-[400px]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-h-[420px]">
                 {/* Editor Textarea */}
                 {(viewMode === "edit" || viewMode === "split") && (
-                  <div className={`space-y-1 ${viewMode === "edit" ? "col-span-full" : ""}`}>
+                  <div className={`space-y-1.5 ${viewMode === "edit" ? "col-span-full" : ""}`}>
                     <Textarea
                       ref={textareaRef}
                       value={content}
                       onChange={(e) => setContent(e.target.value)}
-                      placeholder="# Enter your markdown here..."
-                      className="min-h-[420px] h-full font-mono text-xs leading-relaxed bg-surface-1 border-border p-4 rounded-xl resize-y"
+                      onPaste={handleContentPaste}
+                      placeholder="Paste directly from GHL, Google Docs, or Word — bold, headings, numbered lists & bullet points stay intact!"
+                      className="min-h-[440px] h-full font-mono text-xs leading-relaxed bg-surface-1 border-border p-4 rounded-xl resize-y"
                     />
                   </div>
                 )}
@@ -582,28 +627,13 @@ export function PlaybookEditorDialog({
                   >
                     <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-bold border-b border-border/60 pb-2 mb-4 flex items-center justify-between">
                       <span>Live Render Preview</span>
-                      <span className="text-[10px] text-accent">Real-time Markdown &amp; Video</span>
+                      <span className="text-[10px] text-accent">Paste keeps bold, numbers &amp; bullets</span>
                     </div>
                     <PlaybookContentRenderer content={content} />
                   </div>
                 )}
               </div>
             </div>
-
-            {/* Version Change Summary */}
-            {playbook ? (
-              <div className="p-3.5 rounded-xl bg-surface-2/60 border border-border/70 space-y-1.5">
-                <Label className="text-xs font-semibold text-muted-foreground">
-                  Version History Note (Optional)
-                </Label>
-                <Input
-                  value={changeSummary}
-                  onChange={(e) => setChangeSummary(e.target.value)}
-                  placeholder="Briefly describe what changed in this version (e.g. Updated commission objection script)..."
-                  className="bg-surface-1 border-border text-xs"
-                />
-              </div>
-            ) : null}
           </div>
         </DialogContent>
       </Dialog>

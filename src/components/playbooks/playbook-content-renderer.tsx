@@ -341,18 +341,39 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
           }
         }
 
-        // 7. Lists: - item or 1. item
-        if (block.startsWith("- ") || block.startsWith("* ") || /^\d+\.\s/.test(block)) {
-          const items = block.split(/\n/);
+        // 7. Horizontal rule: ---
+        if (/^([-*_]){3,}$/.test(block)) {
+          return <hr key={idx} className="my-5 border-border/70" />;
+        }
+
+        // 8. Lists: ordered (1. item) vs unordered (- / * / • item), preserving nesting, numbering, & mixed sub-bullets
+        const blockLines = block.split(/\n/);
+        const isOrderedList = /^\s*\d+\.\s/.test(blockLines[0]);
+        const isUnorderedList = /^\s*([-*•])\s/.test(blockLines[0]);
+
+        if (isOrderedList || isUnorderedList) {
+          const ListTag = isOrderedList ? "ol" : "ul";
+          const listClass = isOrderedList
+            ? "list-decimal pl-5 my-2.5 space-y-1.5 text-foreground/90"
+            : "list-disc pl-5 my-2.5 space-y-1.5 text-foreground/90";
+
           return (
-            <ul key={idx} className="list-disc pl-5 my-2.5 space-y-1.5 text-foreground/90">
-              {items.map((item, itemIdx) => {
-                const isChecklist = item.includes("- [ ]") || item.includes("- [x]");
+            <ListTag key={idx} className={listClass}>
+              {blockLines.map((rawLine, itemIdx) => {
+                const indentSpaces = rawLine.match(/^(\s*)/)?.[1].length || 0;
+                const nestLevel = Math.min(3, Math.floor(indentSpaces / 2));
+                const trimmedLine = rawLine.trim();
+                const isChecklist = /^[-*]\s*\[[ xX]\]\s*/.test(trimmedLine);
+
                 if (isChecklist) {
-                  const isChecked = item.includes("- [x]");
-                  const cleanItem = item.replace(/^[-*]\s*\[[ x]\]\s*/, "");
+                  const isChecked = /^[-*]\s*\[[xX]\]/.test(trimmedLine);
+                  const cleanItem = trimmedLine.replace(/^[-*]\s*\[[ xX]\]\s*/, "");
                   return (
-                    <li key={itemIdx} className="list-none flex items-start gap-2 -ml-5">
+                    <li
+                      key={itemIdx}
+                      style={nestLevel > 0 ? { marginLeft: `${nestLevel * 1.25}rem` } : undefined}
+                      className="list-none flex items-start gap-2 -ml-5"
+                    >
                       <input
                         type="checkbox"
                         checked={isChecked}
@@ -363,17 +384,39 @@ export function PlaybookContentRenderer({ content }: PlaybookContentRendererProp
                     </li>
                   );
                 }
-                const cleanItem = item.replace(/^([-*]|\d+\.)\s+/, "");
-                return <li key={itemIdx}>{parseInline(cleanItem)}</li>;
+
+                const lineIsBullet = /^[-*•]\s+/.test(trimmedLine);
+                const cleanItem = trimmedLine.replace(/^([-*•]|\d+\.)\s+/, "");
+                return (
+                  <li
+                    key={itemIdx}
+                    style={nestLevel > 0 ? { marginLeft: `${nestLevel * 1.25}rem` } : undefined}
+                    className={
+                      isOrderedList && lineIsBullet
+                        ? "list-disc"
+                        : !isOrderedList && /^\d+\.\s+/.test(trimmedLine)
+                          ? "list-decimal"
+                          : undefined
+                    }
+                  >
+                    {parseInline(cleanItem)}
+                  </li>
+                );
               })}
-            </ul>
+            </ListTag>
           );
         }
 
-        // 8. Default Paragraph
+        // 9. Default Paragraph (preserve single line breaks cleanly)
+        const paraLines = block.split("\n");
         return (
           <p key={idx} className="my-2.5 text-foreground/90 leading-relaxed">
-            {parseInline(block)}
+            {paraLines.map((line, lIdx) => (
+              <React.Fragment key={lIdx}>
+                {lIdx > 0 && <br />}
+                {parseInline(line)}
+              </React.Fragment>
+            ))}
           </p>
         );
       })}
