@@ -23,6 +23,8 @@ import {
   Sparkles,
   Tag,
   Users,
+  ClipboardCheck,
+  UserPlus,
 } from "lucide-react";
 import type {
   PlaybookProduct,
@@ -30,6 +32,7 @@ import type {
   PlaybookRecord,
   PlaybookGroup,
 } from "@/lib/playbooks.functions";
+import type { PlaybookQuizRecord } from "@/lib/playbooks-lms.functions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -52,6 +55,7 @@ interface PlaybookBuilderViewProps {
   product: PlaybookProduct;
   sections: PlaybookSection[];
   groups: PlaybookGroup[];
+  quizzes?: PlaybookQuizRecord[];
   onBack: () => void;
   onAddSection: (sectionName: string) => Promise<void>;
   onRenameSection: (oldName: string, newName: string) => Promise<void>;
@@ -62,12 +66,16 @@ interface PlaybookBuilderViewProps {
   onViewVersions: (lesson: PlaybookRecord) => void;
   onViewAck: (lesson: PlaybookRecord) => void;
   onMarkReviewed: (lesson: PlaybookRecord) => void;
+  onAddQuiz?: (sectionName: string) => void;
+  onEditQuiz?: (quiz: PlaybookQuizRecord) => void;
+  onAssignCourse?: () => void;
 }
 
 export function PlaybookBuilderView({
   product,
   sections,
   groups,
+  quizzes = [],
   onBack,
   onAddSection,
   onRenameSection,
@@ -78,6 +86,9 @@ export function PlaybookBuilderView({
   onViewVersions,
   onViewAck,
   onMarkReviewed,
+  onAddQuiz,
+  onEditQuiz,
+  onAssignCourse,
 }: PlaybookBuilderViewProps) {
   // Collapsed state for sections (default all open)
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
@@ -165,6 +176,29 @@ export function PlaybookBuilderView({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {onAssignCourse && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onAssignCourse}
+              className="h-8 px-3 rounded-xl border-gold/40 bg-gold/10 hover:bg-gold/20 text-gold text-xs font-bold cursor-pointer flex items-center gap-1.5"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              <span>Assign to People</span>
+            </Button>
+          )}
+
+          <Link to="/playbooks" search={{ course: product.slug }}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-8 px-3 rounded-xl border-border bg-surface-1 hover:bg-surface-2 text-xs font-semibold cursor-pointer flex items-center gap-1.5"
+            >
+              <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+              <span>Preview as Agent</span>
+            </Button>
+          </Link>
+
           <Button
             onClick={() => setAddSectionOpen(true)}
             size="sm"
@@ -316,6 +350,18 @@ export function PlaybookBuilderView({
 
                     {/* Section Action Buttons */}
                     <div className="flex items-center gap-1.5">
+                      {onAddQuiz && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onAddQuiz(section.name)}
+                          className="h-7 px-2.5 rounded-lg border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold cursor-pointer flex items-center gap-1"
+                        >
+                          <ClipboardCheck className="h-3 w-3" />
+                          <span>Add Quiz</span>
+                        </Button>
+                      )}
+
                       <Button
                         size="sm"
                         variant="outline"
@@ -508,6 +554,52 @@ export function PlaybookBuilderView({
                           );
                         })
                       )}
+
+                      {/* Section Quizzes Attached to this Section */}
+                      {quizzes
+                        .filter((qz) => qz.section_name === section.name)
+                        .map((qz) => (
+                          <div
+                            key={qz.id}
+                            className="px-3.5 py-2.5 flex items-center justify-between gap-3 bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08] transition-colors rounded-xl"
+                          >
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
+                              <span className="h-6 w-6 rounded-md bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/30">
+                                <ClipboardCheck className="h-3.5 w-3.5" />
+                              </span>
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span
+                                    onClick={() => onEditQuiz?.(qz)}
+                                    className="text-sm font-bold text-foreground hover:text-emerald-400 transition-colors cursor-pointer truncate"
+                                  >
+                                    Quiz: {qz.title}
+                                  </span>
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-surface-2 border border-border text-muted-foreground">
+                                    {qz.questions.length} Qs • Pass {qz.passing_score}%
+                                  </span>
+                                  {qz.required_to_advance && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                                      Required
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {onEditQuiz && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => onEditQuiz(qz)}
+                                className="h-7 px-2.5 text-xs text-emerald-400 hover:bg-emerald-500/15 cursor-pointer flex items-center gap-1 shrink-0"
+                              >
+                                <Edit className="h-3 w-3" />
+                                <span>Edit Quiz</span>
+                              </Button>
+                            )}
+                          </div>
+                        ))}
                     </div>
                   )}
                 </div>

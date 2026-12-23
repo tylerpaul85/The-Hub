@@ -29,6 +29,16 @@ export interface HubCardDefinition {
 
 export const DEFAULT_HUB_CARDS: HubCardDefinition[] = [
   {
+    id: "playbooks-courses",
+    title: "Courses & Playbooks",
+    subtitle: "GHL-style training catalog, assigned playbooks, quizzes & Ask AI search",
+    category: "clients",
+    defaultBadge: "Training & AI",
+    actionLabel: "Open Academy",
+    icon: BookOpen,
+    to: "/playbooks",
+  },
+  {
     id: "market-stats",
     title: "Market Stats",
     subtitle: "Monthly MLS stats, infographic reports & ready-to-post graphics",

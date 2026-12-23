@@ -2,6 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { OFFICIAL_PRODUCTS_CURRICULUM } from "./playbooks-curriculum.data";
 
+function slugify(text: string): string {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export interface PlaybookGroup {
   id: string;
   name: string;
@@ -955,13 +962,42 @@ export const upsertAdminPlaybook = createServerFn({ method: "POST" })
       const now = new Date().toISOString();
       let playbookId = data.id;
 
+      // Resolve Course (category / category_id) vs Section (subcategory) cleanly
+      const courseName = (data.product || data.category || "General").trim();
+      const sectionName = (data.subcategory || (data.product ? data.category : "01 General") || "01 General").trim();
+
+      let categoryId: string | null = null;
+      const { data: catMatch } = await sb
+        .from("playbook_categories")
+        .select("id")
+        .eq("name", courseName)
+        .maybeSingle();
+      if (catMatch?.id) categoryId = catMatch.id;
+
+      const generatedSlug =
+        slugify(data.title) || `playbook-${Date.now().toString(36)}`;
+
       if (!playbookId) {
+        // Ensure unique slug
+        const { data: slugTaken } = await sb
+          .from("playbooks")
+          .select("id")
+          .eq("slug", generatedSlug)
+          .maybeSingle();
+        const finalSlug = slugTaken?.id
+          ? `${generatedSlug}-${Date.now().toString(36).slice(-4)}`
+          : generatedSlug;
+
         // Create new playbook
         const { data: created, error } = await sb
           .from("playbooks")
           .insert({
             title: data.title,
-            category: data.category,
+            slug: finalSlug,
+            category: courseName,
+            category_id: categoryId,
+            subcategory: sectionName,
+            sort_order: data.sort_order ?? 99,
             summary: data.summary || null,
             content: data.content || "",
             tags: data.tags || [],
@@ -983,25 +1019,29 @@ export const upsertAdminPlaybook = createServerFn({ method: "POST" })
           title: data.title,
           summary: data.summary || null,
           content: data.content || "",
-          category: data.category,
+          category: courseName,
           tags: data.tags || [],
           change_summary: data.change_summary || "Initial version created",
           created_by: data.created_by,
         });
       } else {
         // Update existing playbook
+        const updatePayload: Record<string, unknown> = {
+          title: data.title,
+          category: courseName,
+          subcategory: sectionName,
+          summary: data.summary || null,
+          content: data.content || "",
+          tags: data.tags || [],
+          owner: data.owner || "Matt Smith",
+          status: data.status,
+          updated_at: now,
+        };
+        if (categoryId) updatePayload.category_id = categoryId;
+
         const { error: updateErr } = await sb
           .from("playbooks")
-          .update({
-            title: data.title,
-            category: data.category,
-            summary: data.summary || null,
-            content: data.content || "",
-            tags: data.tags || [],
-            owner: data.owner || "Matt Smith",
-            status: data.status,
-            updated_at: now,
-          })
+          .update(updatePayload)
           .eq("id", playbookId);
 
         if (updateErr) throw updateErr;
@@ -1023,7 +1063,7 @@ export const upsertAdminPlaybook = createServerFn({ method: "POST" })
           title: data.title,
           summary: data.summary || null,
           content: data.content || "",
-          category: data.category,
+          category: courseName,
           tags: data.tags || [],
           change_summary: data.change_summary || `Version ${nextVerNum} update`,
           created_by: data.created_by,
@@ -1639,10 +1679,20 @@ export const listAdminProducts = createServerFn({ method: "GET" }).handler(async
 
   if (sb) {
     try {
-      const { data: dbCategories } = await sb
-        .from("playbook_categories")
-        .select("*")
-        .order("sort_order", { ascending: true });
+      const [{ data: dbCategories }, { data: dbAssignments }] = await Promise.all([
+        sb
+          .from("playbook_categories")
+          .select("*")
+          .order("sort_order", { ascending: true }),
+        sb.from("playbook_person_assignments").select("category_id, agent_email"),
+      ]);
+
+      const assignedByCat = new Map<string, Set<string>>();
+      for (const a of dbAssignments || []) {
+        if (!a.category_id) continue;
+        if (!assignedByCat.has(a.category_id)) assignedByCat.set(a.category_id, new Set());
+        assignedByCat.get(a.category_id)!.add(String(a.agent_email || "").toLowerCase());
+      }
 
       if (Array.isArray(dbCategories) && dbCategories.length > 0) {
         return dbCategories.map((cat: any) => {
@@ -1663,7 +1713,7 @@ export const listAdminProducts = createServerFn({ method: "GET" }).handler(async
             lessons_count: stats.lessons,
             published_count: stats.published,
             draft_count: stats.draft,
-            members_count: 0,
+            members_count: assignedByCat.get(cat.id)?.size || 0,
             status: (cat.status || "published") as "published" | "draft",
             assigned_groups: [{ id: "grp-1", name: "All Agents" }],
             created_at: cat.created_at || new Date().toISOString(),

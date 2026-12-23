@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -29,6 +29,9 @@ import {
   LayoutGrid,
   List,
   FolderSync,
+  ExternalLink,
+  GraduationCap,
+  Download,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/page-header";
@@ -61,6 +64,18 @@ import { PlaybookEditorDialog } from "@/components/playbooks/playbook-editor-dia
 import { PlaybookVersionDialog } from "@/components/playbooks/playbook-version-dialog";
 import { PlaybookAcknowledgmentDialog } from "@/components/playbooks/playbook-acknowledgment-dialog";
 import { PlaybookGroupsManager } from "@/components/playbooks/playbook-groups-manager";
+import { PlaybookQuizEditorDialog } from "@/components/playbooks/playbook-quiz-editor-dialog";
+import {
+  PlaybookAssignmentsTracker,
+  AssignPlaybookDialog,
+} from "@/components/playbooks/playbook-assignments-tracker";
+import { PlaybookAiAssistant } from "@/components/playbooks/playbook-ai-assistant";
+import {
+  listQuizzesForCourseFn,
+  seedOfficialCurriculumIfEmptyFn,
+  listAiQueriesFn,
+  type PlaybookQuizRecord,
+} from "@/lib/playbooks-lms.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/playbooks")({
   ssr: false,
@@ -84,9 +99,14 @@ function AdminPlaybooksPage() {
   const createSectionFn = useServerFn(createPlaybookSection);
   const renameSectionFn = useServerFn(renamePlaybookSection);
   const deleteSectionFn = useServerFn(deletePlaybookSection);
+  const listQuizzesFn = useServerFn(listQuizzesForCourseFn);
+  const seedCurriculumFn = useServerFn(seedOfficialCurriculumIfEmptyFn);
+  const listAiLogFn = useServerFn(listAiQueriesFn);
 
   // Main UI state
-  const [activeTab, setActiveTab] = useState<"products" | "table" | "groups">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "tracker" | "ai" | "table" | "groups">(
+    "products",
+  );
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -110,6 +130,12 @@ function AdminPlaybooksPage() {
 
   const [ackOpen, setAckOpen] = useState(false);
   const [ackPlaybook, setAckPlaybook] = useState<PlaybookRecord | null>(null);
+
+  const [quizEditorOpen, setQuizEditorOpen] = useState(false);
+  const [quizSectionName, setQuizSectionName] = useState("");
+  const [editingQuiz, setEditingQuiz] = useState<PlaybookQuizRecord | null>(null);
+  const [assignCourseOpen, setAssignCourseOpen] = useState(false);
+  const [seedingOfficial, setSeedingOfficial] = useState(false);
 
   // Query products
   const {
@@ -156,6 +182,39 @@ function AdminPlaybooksPage() {
       }),
     enabled: isAdmin && !!selectedProduct,
   });
+
+  // Query quizzes for selected product
+  const { data: courseQuizzes = [], refetch: refetchCourseQuizzes } = useQuery({
+    queryKey: ["admin-course-quizzes", selectedProduct?.name],
+    queryFn: () =>
+      listQuizzesFn({
+        data: { productName: selectedProduct!.name },
+      }),
+    enabled: isAdmin && !!selectedProduct,
+  });
+
+  // Query AI questions log when AI tab is open
+  const { data: aiQueries = [] } = useQuery({
+    queryKey: ["admin-playbook-ai-queries"],
+    queryFn: () => listAiLogFn(),
+    enabled: isAdmin && activeTab === "ai",
+  });
+
+  const handleSeedOfficialCourses = async () => {
+    setSeedingOfficial(true);
+    try {
+      const res = await seedCurriculumFn({ data: { force: true } });
+      toast.success(
+        `Loaded ${res.coursesUpserted ?? 8} official MSREG courses & ${res.lessonsUpserted ?? 0} lessons!`,
+      );
+      refetchProducts();
+      refetchPlaybooks();
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to load official courses");
+    } finally {
+      setSeedingOfficial(false);
+    }
+  };
 
   // Calculate overdue count
   const overdueCount = useMemo(() => {
@@ -370,6 +429,7 @@ function AdminPlaybooksPage() {
             product={productDetails?.product || selectedProduct}
             sections={productDetails?.sections || []}
             groups={groups}
+            quizzes={courseQuizzes}
             onBack={() => {
               setSelectedProduct(null);
               refetchProducts();
@@ -384,8 +444,46 @@ function AdminPlaybooksPage() {
             onViewVersions={handleOpenVersions}
             onViewAck={handleOpenAckReport}
             onMarkReviewed={handleMarkReviewed}
+            onAddQuiz={(secName) => {
+              setQuizSectionName(secName);
+              setEditingQuiz(null);
+              setQuizEditorOpen(true);
+            }}
+            onEditQuiz={(quiz) => {
+              setQuizSectionName(quiz.section_name);
+              setEditingQuiz(quiz);
+              setQuizEditorOpen(true);
+            }}
+            onAssignCourse={() => setAssignCourseOpen(true)}
           />
         )}
+
+        {/* Section Quiz Builder Dialog */}
+        <PlaybookQuizEditorDialog
+          open={quizEditorOpen}
+          onOpenChange={setQuizEditorOpen}
+          categoryId={selectedProduct?.id || null}
+          productName={selectedProduct?.name || ""}
+          sectionName={quizSectionName}
+          existingQuiz={editingQuiz}
+          onSaved={() => {
+            refetchCourseQuizzes();
+          }}
+        />
+
+        {/* Assign Course Dialog */}
+        <AssignPlaybookDialog
+          open={assignCourseOpen}
+          onOpenChange={setAssignCourseOpen}
+          products={products}
+          playbooks={playbooks}
+          defaultProductId={selectedProduct?.id || null}
+          defaultProductName={selectedProduct?.name || null}
+          assignedBy={user?.email || "Admin"}
+          onAssigned={() => {
+            qc.invalidateQueries({ queryKey: ["playbooks-assignments-progress"] });
+          }}
+        />
 
         {/* Playbook Editor Dialog */}
         <PlaybookEditorDialog
@@ -428,17 +526,39 @@ function AdminPlaybooksPage() {
     <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       {/* Page Header with GHL Auto-Importer & Scraper CTA */}
       <PageHeader
-        title="Playbooks Course Builder & Manager"
-        subtitle="Manage agent operating playbooks, modular course sections, GHL sync, and agent team access."
+        title="Course Catalog & Playbooks Manager"
+        subtitle="Build GHL-style courses, attach section quizzes, assign playbooks to specific people, track exact progress, and power AI search."
         actions={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/playbooks">
+              <Button
+                variant="outline"
+                className="text-xs h-9 border-border bg-surface-1 hover:bg-surface-2 cursor-pointer gap-1.5"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-gold" />
+                <span>Agent Portal</span>
+              </Button>
+            </Link>
+
+            {playbooks.length === 0 && (
+              <Button
+                variant="outline"
+                disabled={seedingOfficial}
+                onClick={handleSeedOfficialCourses}
+                className="text-xs h-9 border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 cursor-pointer gap-1.5"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{seedingOfficial ? "Loading..." : "Load 8 MSREG Courses"}</span>
+              </Button>
+            )}
+
             {/* GHL Auto-Importer & Scraper Button */}
             <Button
               onClick={() => setGhlImportOpen(true)}
               className="bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-black font-extrabold text-xs h-9 shadow-md cursor-pointer border border-amber-300/40 gap-1.5"
             >
               <Zap className="h-4 w-4 fill-black" />
-              <span>GHL Auto-Importer & Scraper</span>
+              <span>GHL Importer</span>
             </Button>
 
             {/* Create New Playbook Product */}
@@ -446,7 +566,7 @@ function AdminPlaybooksPage() {
               onClick={handleOpenCreateProduct}
               className="bg-gold text-navy hover:bg-gold/90 font-bold text-xs h-9 shadow-xs cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5 mr-1" /> Create Playbook
+              <Plus className="h-3.5 w-3.5 mr-1" /> New Course
             </Button>
           </div>
         }
@@ -475,11 +595,10 @@ function AdminPlaybooksPage() {
               setActiveTab("table");
               setOverdueOnly(!overdueOnly);
             }}
-            className={`text-xs h-8 border-amber-500/40 shrink-0 ${
-              overdueOnly
-                ? "bg-amber-500 text-navy font-bold hover:bg-amber-400"
-                : "bg-surface-1/60 hover:bg-surface-2 text-amber-300"
-            }`}
+            className={`text-xs h-8 border-amber-500/40 shrink-0 ${overdueOnly
+              ? "bg-amber-500 text-navy font-bold hover:bg-amber-400"
+              : "bg-surface-1/60 hover:bg-surface-2 text-amber-300"
+              }`}
           >
             {overdueOnly ? "Show All in Table" : "View Overdue in Table"}
           </Button>
@@ -489,12 +608,18 @@ function AdminPlaybooksPage() {
       {/* Main Navigation Tabs: Playbooks Grid vs All Lessons Table vs Access Groups */}
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-border pb-3">
-          <TabsList className="bg-surface-2 p-1 border border-border">
+          <TabsList className="bg-surface-2 p-1 border border-border flex-wrap h-auto">
             <TabsTrigger value="products" className="text-xs font-semibold gap-1.5">
-              <LayoutGrid className="h-3.5 w-3.5" /> Playbook Products ({products.length})
+              <LayoutGrid className="h-3.5 w-3.5" /> Courses ({products.length})
+            </TabsTrigger>
+            <TabsTrigger value="tracker" className="text-xs font-semibold gap-1.5">
+              <GraduationCap className="h-3.5 w-3.5" /> People &amp; Progress
+            </TabsTrigger>
+            <TabsTrigger value="ai" className="text-xs font-semibold gap-1.5">
+              <Sparkles className="h-3.5 w-3.5" /> Ask AI &amp; Insights
             </TabsTrigger>
             <TabsTrigger value="table" className="text-xs font-semibold gap-1.5">
-              <List className="h-3.5 w-3.5" /> All Lessons Table ({playbooks.length})
+              <List className="h-3.5 w-3.5" /> All Lessons ({playbooks.length})
             </TabsTrigger>
             <TabsTrigger value="groups" className="text-xs font-semibold gap-1.5">
               <Users className="h-3.5 w-3.5" /> Access Groups ({groups.length})
@@ -505,7 +630,7 @@ function AdminPlaybooksPage() {
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-2 border border-border text-[11px]">
               <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>GHL Course Engine Ready</span>
+              <span>AI Knowledge Reader Active</span>
             </span>
           </div>
         </div>
@@ -630,11 +755,10 @@ function AdminPlaybooksPage() {
               <button
                 type="button"
                 onClick={() => setOverdueOnly(!overdueOnly)}
-                className={`h-9 px-3 rounded-md text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${
-                  overdueOnly
-                    ? "bg-amber-500 text-navy border-amber-500 font-bold"
-                    : "bg-surface-2 border-border text-muted-foreground hover:text-foreground"
-                }`}
+                className={`h-9 px-3 rounded-md text-xs font-semibold border transition-all cursor-pointer inline-flex items-center gap-1.5 ${overdueOnly
+                  ? "bg-amber-500 text-navy border-amber-500 font-bold"
+                  : "bg-surface-2 border-border text-muted-foreground hover:text-foreground"
+                  }`}
               >
                 <Clock className="h-3 w-3" />
                 <span>Overdue (6m+)</span>
@@ -686,15 +810,14 @@ function AdminPlaybooksPage() {
                         pb.status === "published"
                           ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                           : pb.status === "draft"
-                          ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-                          : "bg-muted text-muted-foreground border-border";
+                            ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+                            : "bg-muted text-muted-foreground border-border";
 
                       return (
                         <tr
                           key={pb.id}
-                          className={`hover:bg-surface-2/60 transition-colors ${
-                            isOverdue ? "bg-amber-500/[0.03]" : ""
-                          }`}
+                          className={`hover:bg-surface-2/60 transition-colors ${isOverdue ? "bg-amber-500/[0.03]" : ""
+                            }`}
                         >
                           {/* Title & Summary */}
                           <td className="p-4 max-w-sm">
@@ -779,9 +902,8 @@ function AdminPlaybooksPage() {
                           <td className="p-4 whitespace-nowrap">
                             <div className="space-y-1">
                               <span
-                                className={`text-[11px] font-medium block ${
-                                  isOverdue ? "text-amber-400 font-bold" : "text-foreground"
-                                }`}
+                                className={`text-[11px] font-medium block ${isOverdue ? "text-amber-400 font-bold" : "text-foreground"
+                                  }`}
                               >
                                 {pb.last_reviewed_at
                                   ? new Date(pb.last_reviewed_at).toLocaleDateString()
@@ -871,6 +993,68 @@ function AdminPlaybooksPage() {
               </div>
             </div>
           )}
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* TAB: PEOPLE & PROGRESS TRACKER                                    */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="tracker">
+          <PlaybookAssignmentsTracker
+            products={products}
+            playbooks={playbooks}
+            currentUserEmail={user?.email || "Admin"}
+          />
+        </TabsContent>
+
+        {/* ----------------------------------------------------------------- */}
+        {/* TAB: ASK AI & AGENT QUESTIONS LOG                                 */}
+        {/* ----------------------------------------------------------------- */}
+        <TabsContent value="ai" className="space-y-6">
+          <PlaybookAiAssistant
+            agentEmail={user?.email || undefined}
+            agentName={(user?.user_metadata as any)?.full_name || user?.email || "Admin"}
+          />
+
+          <div className="rounded-2xl border border-border bg-surface-1 overflow-hidden">
+            <div className="px-5 py-3.5 border-b border-border bg-surface-2/60 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">
+                  Recent Questions Agents Asked AI
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Use this log to see what agents are searching for and spot topics that need new playbooks.
+                </p>
+              </div>
+              <Badge variant="outline" className="text-[10px]">
+                {aiQueries.length} logged
+              </Badge>
+            </div>
+
+            {aiQueries.length === 0 ? (
+              <div className="p-8 text-center text-xs text-muted-foreground">
+                No agent questions logged yet. Try asking a question above!
+              </div>
+            ) : (
+              <div className="divide-y divide-border/50">
+                {aiQueries.map((q: any) => (
+                  <div key={q.id} className="px-5 py-3.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold text-foreground">&ldquo;{q.question}&rdquo;</p>
+                      <span className="text-[10px] text-muted-foreground shrink-0">
+                        {q.agent_name || q.agent_email || "Guest"} •{" "}
+                        {new Date(q.created_at).toLocaleString()}
+                      </span>
+                    </div>
+                    {q.answer_summary && (
+                      <p className="text-[11px] text-muted-foreground line-clamp-2">
+                        {q.answer_summary}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </TabsContent>
 
         {/* ----------------------------------------------------------------- */}

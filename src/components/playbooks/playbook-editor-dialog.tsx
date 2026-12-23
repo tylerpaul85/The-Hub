@@ -24,6 +24,7 @@ import {
   type PlaybookRecord,
   type PlaybookGroup,
 } from "@/lib/playbooks.functions";
+import { updateLessonRichFieldsFn } from "@/lib/playbooks-lms.functions";
 import { PlaybookContentRenderer } from "./playbook-content-renderer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -64,6 +65,7 @@ export function PlaybookEditorDialog({
   defaultCategory,
 }: PlaybookEditorDialogProps) {
   const upsertFn = useServerFn(upsertAdminPlaybook);
+  const updateRichFn = useServerFn(updateLessonRichFieldsFn);
 
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("General");
@@ -74,6 +76,8 @@ export function PlaybookEditorDialog({
   const [status, setStatus] = useState<"draft" | "published" | "archived">("draft");
   const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [changeSummary, setChangeSummary] = useState("");
+  const [lessonVideoUrl, setLessonVideoUrl] = useState("");
+  const [estimatedMinutes, setEstimatedMinutes] = useState(5);
 
   const [viewMode, setViewMode] = useState<"edit" | "preview" | "split">("edit");
   const [isSaving, setIsSaving] = useState(false);
@@ -97,6 +101,8 @@ export function PlaybookEditorDialog({
       setStatus(playbook.status || "draft");
       setSelectedGroupIds(playbook.assigned_group_ids || []);
       setChangeSummary("");
+      setLessonVideoUrl((playbook as any).video_url || "");
+      setEstimatedMinutes(Number((playbook as any).estimated_minutes || 5));
     } else {
       setTitle("");
       setCategory(defaultCategory || "General");
@@ -106,9 +112,11 @@ export function PlaybookEditorDialog({
       );
       setTagsInput(defaultProduct ? `${defaultProduct.split(" ")[0]}, SOP` : "");
       setOwner("Matt Smith");
-      setStatus("draft");
+      setStatus("published");
       setSelectedGroupIds(groups.map((g) => g.id).slice(0, 1));
       setChangeSummary("");
+      setLessonVideoUrl("");
+      setEstimatedMinutes(5);
     }
   }, [playbook, groups, open, defaultCategory, defaultProduct]);
 
@@ -199,7 +207,7 @@ export function PlaybookEditorDialog({
 
     setIsSaving(true);
     try {
-      await upsertFn({
+      const saved = await upsertFn({
         data: {
           id: playbook?.id,
           title: title.trim(),
@@ -216,6 +224,17 @@ export function PlaybookEditorDialog({
           created_by: currentUser,
         },
       });
+
+      const savedId = (saved as any)?.id || playbook?.id;
+      if (savedId) {
+        await updateRichFn({
+          data: {
+            playbookId: savedId,
+            videoUrl: lessonVideoUrl.trim() || null,
+            estimatedMinutes: Math.max(1, Number(estimatedMinutes) || 5),
+          },
+        }).catch(() => {});
+      }
 
       toast.success(playbook ? "Playbook updated!" : "Playbook created!");
       onSaved();
@@ -345,6 +364,32 @@ export function PlaybookEditorDialog({
                   value={tagsInput}
                   onChange={(e) => setTagsInput(e.target.value)}
                   placeholder="e.g. Listings, Scripts, In-Home"
+                  className="bg-surface-1 border-border text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5 md:col-span-2">
+                <Label className="text-xs font-semibold text-muted-foreground">
+                  Lesson Hero Video URL (Optional — YouTube, Vimeo, Loom, or MP4)
+                </Label>
+                <Input
+                  value={lessonVideoUrl}
+                  onChange={(e) => setLessonVideoUrl(e.target.value)}
+                  placeholder="https://www.loom.com/share/... or YouTube / Vimeo URL"
+                  className="bg-surface-1 border-border text-xs"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold text-muted-foreground">
+                  Est. Time (Minutes)
+                </Label>
+                <Input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={estimatedMinutes}
+                  onChange={(e) => setEstimatedMinutes(Math.max(1, Number(e.target.value) || 5))}
                   className="bg-surface-1 border-border text-xs"
                 />
               </div>
